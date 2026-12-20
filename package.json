@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check:credits": "node scripts/check-credits.ts",
+    "check": "npm run typecheck && npm run lint && npm test && npm run check:credits"
   },
   "dependencies": {
     "phaser": "3.90.0"
