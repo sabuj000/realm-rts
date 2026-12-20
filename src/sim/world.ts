@@ -7,7 +7,9 @@
  * Later milestones add units, buildings, resources and player commands.
  */
 import { createRng, restoreRng } from './rng.ts'
+import type { Command } from './commands.ts'
 import { generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
+import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
 
 /** Smallest and largest allowed map side, in tiles. */
 const MIN_MAP_SIZE = 16
@@ -27,6 +29,8 @@ export type World = {
   readonly mapHeight: number
   /** The ground; generated from the seed and never changed during a game. */
   readonly terrain: Terrain
+  /** Every unit on the map, sorted by id. */
+  readonly units: readonly Unit[]
 }
 
 /** Settings for a new game. */
@@ -57,14 +61,20 @@ export function createWorld(config: WorldConfig): World {
     mapWidth: config.mapWidth,
     mapHeight: config.mapHeight,
     terrain,
+    units: startingUnits(),
   }
 }
 
-/** Returns the world one tick later. Never changes its argument. */
-export function step(world: World): World {
+/**
+ * Returns the world one tick later: applies `commands` in order, then moves
+ * every unit. Never changes its argument.
+ */
+export function step(world: World, commands: readonly Command[] = []): World {
   const rng = restoreRng(world.rngState)
-  // Milestone 1 has no rules that need randomness yet; drawing one number per
-  // tick proves the generator state is carried from tick to tick.
+  // No rule needs randomness yet; drawing one number per tick proves the
+  // generator state is carried from tick to tick.
   rng.next()
-  return { ...world, tick: world.tick + 1, rngState: rng.state() }
+  let units = world.units
+  for (const command of commands) units = applyMove(units, world.terrain, command)
+  return { ...world, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(units) }
 }

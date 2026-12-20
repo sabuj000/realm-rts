@@ -127,33 +127,48 @@ function rebuild(cameFrom: Int32Array, goal: number, start: number, width: numbe
 }
 
 /**
+ * Marks every tile a unit standing on `from` can walk to (including `from`),
+ * as a 0/1 array indexed `y * width + x`. All zeros if `from` is blocked.
+ */
+export function reachableFrom(terrain: Terrain, from: TilePoint): Uint8Array {
+  const { width } = terrain
+  const reached = new Uint8Array(width * terrain.height)
+  if (!isWalkable(terrain, from.x, from.y)) return reached
+  reached[from.y * width + from.x] = 1
+  const queue: TilePoint[] = [from]
+  // An index into the queue instead of shift(), which is slow on large arrays.
+  for (let head = 0; head < queue.length; head++) {
+    const p = queue[head]!
+    for (const [dx, dy] of NEIGHBOURS) {
+      if (!canStep(terrain, p.x, p.y, dx, dy)) continue
+      const i = (p.y + dy) * width + (p.x + dx)
+      if (reached[i]) continue
+      reached[i] = 1
+      queue.push({ x: p.x + dx, y: p.y + dy })
+    }
+  }
+  return reached
+}
+
+/**
  * Finds the walkable tile reachable from `from` that is closest to `near` in a
  * straight line; ties go to the smaller y, then the smaller x. `near` may be
  * blocked or off the map. Returns `null` if `from` itself is blocked.
  */
 export function nearestWalkable(terrain: Terrain, near: TilePoint, from: TilePoint): TilePoint | null {
   if (!isWalkable(terrain, from.x, from.y)) return null
-  const { width } = terrain
-  const seen = new Uint8Array(width * terrain.height)
-  seen[from.y * width + from.x] = 1
-  const queue: TilePoint[] = [from]
-  let best = from
+  const reached = reachableFrom(terrain, from)
+  let best: TilePoint = from
   let bestDistance = Infinity
-
-  // Breadth-first search over everything reachable, keeping the closest tile found.
-  for (let head = 0; head < queue.length; head++) {
-    const p = queue[head]!
-    const distance = Math.hypot(p.x - near.x, p.y - near.y)
-    if (distance < bestDistance || (distance === bestDistance && (p.y < best.y || (p.y === best.y && p.x < best.x)))) {
-      best = p
-      bestDistance = distance
-    }
-    for (const [dx, dy] of NEIGHBOURS) {
-      if (!canStep(terrain, p.x, p.y, dx, dy)) continue
-      const i = (p.y + dy) * width + (p.x + dx)
-      if (seen[i]) continue
-      seen[i] = 1
-      queue.push({ x: p.x + dx, y: p.y + dy })
+  // Scanning in row order (y, then x) means a later tile at the same distance never wins: that is the tie rule.
+  for (let y = 0; y < terrain.height; y++) {
+    for (let x = 0; x < terrain.width; x++) {
+      if (!reached[y * terrain.width + x]) continue
+      const distance = Math.hypot(x - near.x, y - near.y)
+      if (distance < bestDistance) {
+        best = { x, y }
+        bestDistance = distance
+      }
     }
   }
   return best

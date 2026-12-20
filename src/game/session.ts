@@ -4,6 +4,7 @@
  * This is the only place where the pure simulation (`src/sim/`) meets wall-clock
  * time. The renderer calls `update` every frame and reads `world()` to draw.
  */
+import type { Command } from '../sim/commands.ts'
 import { createFixedStepper } from '../sim/loop.ts'
 import { createWorld, step, type World, type WorldConfig } from '../sim/world.ts'
 
@@ -15,17 +16,24 @@ export type Session = {
   update(elapsedMs: number): number
   /** Fraction of the next tick already elapsed, in [0, 1), for smooth drawing. */
   alpha(): number
+  /** Queues a player order; it is applied on the next tick that runs. */
+  issue(command: Command): void
 }
 
 /** Starts a new game from `config`. */
 export function createSession(config: WorldConfig): Session {
   let world = createWorld(config)
+  let pending: Command[] = []
   const stepper = createFixedStepper(() => {
-    world = step(world)
+    world = step(world, pending)
+    pending = [] // each order is applied exactly once
   })
   return {
     world: () => world,
     update: (elapsedMs) => stepper.advance(elapsedMs),
     alpha: () => stepper.alpha(),
+    issue: (command) => {
+      pending.push(command)
+    },
   }
 }
