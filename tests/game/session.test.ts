@@ -24,4 +24,11 @@ describe('session', () => {
     for (let i = 0; i < 60; i++) s.update(50)
     expect([s.world().units[0]!.x, s.world().units[0]!.y]).toEqual([12.5, 8.5])
   })
+  it('keeps the world from one tick earlier for smooth drawing', () => {
+    const s = createSession({ seed: 5, mapWidth: 64, mapHeight: 64 })
+    expect(s.previousWorld()).toBe(s.world())
+    s.update(150) // three ticks
+    expect(s.world().tick).toBe(3)
+    expect(s.previousWorld().tick).toBe(2)
+  })
 })

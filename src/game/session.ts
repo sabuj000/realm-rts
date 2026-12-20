@@ -12,6 +12,8 @@ import { createWorld, step, type World, type WorldConfig } from '../sim/world.ts
 export type Session = {
   /** The current world state. */
   world(): World
+  /** The world one tick before `world()` (the same world before the first tick); drawing blends the two using `alpha()`. */
+  previousWorld(): World
   /** Adds the milliseconds since the last frame, runs any whole ticks, and returns how many ran. */
   update(elapsedMs: number): number
   /** Fraction of the next tick already elapsed, in [0, 1), for smooth drawing. */
@@ -23,13 +25,16 @@ export type Session = {
 /** Starts a new game from `config`. */
 export function createSession(config: WorldConfig): Session {
   let world = createWorld(config)
+  let previous = world
   let pending: Command[] = []
   const stepper = createFixedStepper(() => {
+    previous = world
     world = step(world, pending)
     pending = [] // each order is applied exactly once
   })
   return {
     world: () => world,
+    previousWorld: () => previous,
     update: (elapsedMs) => stepper.advance(elapsedMs),
     alpha: () => stepper.alpha(),
     issue: (command) => {
