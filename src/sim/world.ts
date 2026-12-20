@@ -15,6 +15,7 @@ import { advanceCombat, applyAttack, type Shot } from './combat.ts'
 import type { Command } from './commands.ts'
 import { advanceGathering, applyDeliver, applyGather } from './gathering.ts'
 import { ENEMY_START, generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
+import { advanceRaids } from './raids.ts'
 import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
 
 /** Smallest and largest allowed map side, in tiles. */
@@ -123,7 +124,7 @@ function applyCommand(world: World, command: Command): World {
 
 /**
  * Returns the world one tick later: applies `commands` in order, then
- * construction, then gathering, then training, then combat, then moves every unit. Never changes its argument.
+ * construction, then gathering, then training, then raids, then combat, then moves every unit. Never changes its argument.
  */
 export function step(world: World, commands: readonly Command[] = []): World {
   const rng = restoreRng(world.rngState)
@@ -132,6 +133,6 @@ export function step(world: World, commands: readonly Command[] = []): World {
   rng.next()
   let next = world
   for (const command of commands) next = applyCommand(next, command)
-  next = advanceCombat(advanceTraining(advanceGathering(advanceConstruction(next))))
+  next = advanceCombat(advanceRaids(advanceTraining(advanceGathering(advanceConstruction(next)))))
   return { ...next, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(next.units, next.terrain) }
 }
