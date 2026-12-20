@@ -63,6 +63,9 @@ export function buildingStats(kind: BuildingKind): BuildingStats {
   return data.buildings[kind] as BuildingStats
 }
 
+/** The most units one building's training queue may hold. */
+export const QUEUE_LIMIT: number = data.queueLimit
+
 /** Why a building can't go somewhere: see `placementProblem`. */
 export type PlacementProblem = 'cost' | 'blocked' | 'unit' | 'outside'
 
@@ -215,7 +218,7 @@ export function applyTrain(world: World, command: TrainCommand): World {
   const b = world.buildings.find((b) => b.id === command.buildingId)
   const owner = world.players[command.player]
   if (!b || !owner || b.owner !== command.player || !isComplete(b)) return world
-  if (!buildingStats(b.kind).trains.includes(command.kind) || b.queue.length >= data.queueLimit) return world
+  if (!buildingStats(b.kind).trains.includes(command.kind) || b.queue.length >= QUEUE_LIMIT) return world
   const stats = statsOf(command.kind)
   if (!canAfford(owner.stock, stats.cost)) return world
   const queued: Building = { ...b, queue: [...b.queue, { kind: command.kind, ticksLeft: stats.trainTicks }] }

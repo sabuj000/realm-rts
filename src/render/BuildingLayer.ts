@@ -1,0 +1,125 @@
+/**
+ * Draws the ground, resource tiles and buildings.
+ *
+ * The ground is redrawn only when the world's terrain changes (a building is
+ * placed or a resource runs out), which `step` signals by handing over a new
+ * terrain object. Buildings are few, so they are redrawn every frame. Both
+ * cameras see these graphics, so the minimap shows them too; the letters on
+ * buildings are kept off the minimap, where they would be unreadable.
+ */
+import Phaser from 'phaser'
+import { buildingStats, footprint, isComplete, type BuildingKind } from '../sim/buildings.ts'
+import { Tile, type Terrain } from '../sim/terrain.ts'
+import type { World } from '../sim/world.ts'
+import { TILE_PX } from './coords.ts'
+
+/** Two grass tones, alternated in a checkerboard so scrolling is visible. */
+const GRASS_COLORS = [0x4f7a3a, 0x58853f] as const
+const FOREST_COLOR = 0x2f5a2a
+const WATER_COLOR = 0x2e5e8c
+const BERRY_COLOR = 0xd94f8a
+const STONE_COLOR = 0x9ca3af
+const GOLD_COLOR = 0xeab308
+/** Fill colour per player; the same as the units'. */
+const PLAYER_COLORS = [0x3b82f6, 0xef4444] as const
+const OUTLINE_COLOR = 0x111827
+const SELECTED_COLOR = 0xffffff
+const PROGRESS_COLOR = 0x22c55e
+/** The letter drawn on each kind of building. */
+const LETTERS: Readonly<Record<BuildingKind, string>> = { townCenter: 'T', house: 'H', farm: 'F', lumberCamp: 'L', mine: 'M' }
+/** Where berry dots sit inside a tile, as fractions of the tile. */
+const BERRY_DOTS = [[0.3, 0.3], [0.7, 0.35], [0.45, 0.7]] as const
+
+/** Graphics for the ground and the buildings on it. */
+export class BuildingLayer {
+  /** The ground and resource tiles. */
+  readonly ground: Phaser.GameObjects.Graphics
+  /** Building squares, outlines and progress bars. */
+  readonly buildings: Phaser.GameObjects.Graphics
+  /** Building letters; the scene hides this from the minimap camera. */
+  readonly labels: Phaser.GameObjects.Container
+  private readonly scene: Phaser.Scene
+  private readonly letters = new Map<number, Phaser.GameObjects.Text>()
+  private drawnTerrain: Terrain | null = null
+
+  /** Adds the layer's graphics to `scene`. */
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene
+    this.ground = scene.add.graphics().setDepth(0)
+    this.buildings = scene.add.graphics().setDepth(1)
+    this.labels = scene.add.container().setDepth(2)
+  }
+
+  /** Redraws for `world`; the ground only if its terrain changed. */
+  draw(world: World, selectedBuilding: number | null): void {
+    if (world.terrain !== this.drawnTerrain) {
+      this.drawGround(world.terrain)
+      this.drawnTerrain = world.terrain
+    }
+    const g = this.buildings.clear()
+    const seen = new Set<number>()
+    for (const b of world.buildings) {
+      seen.add(b.id)
+      const r = footprint(b)
+      const x = r.x * TILE_PX
+      const y = r.y * TILE_PX
+      const w = r.w * TILE_PX
+      const h = r.h * TILE_PX
+      const done = isComplete(b)
+      // An unfinished building is see-through, with a bar showing how far along it is.
+      g.fillStyle(PLAYER_COLORS[b.owner] ?? PLAYER_COLORS[0], done ? 1 : 0.5).fillRect(x + 2, y + 2, w - 4, h - 4)
+      g.lineStyle(2, b.id === selectedBuilding ? SELECTED_COLOR : OUTLINE_COLOR).strokeRect(x + 2, y + 2, w - 4, h - 4)
+      if (!done) {
+        g.fillStyle(OUTLINE_COLOR).fillRect(x + 6, y + h - 12, w - 12, 6)
+        g.fillStyle(PROGRESS_COLOR).fillRect(x + 6, y + h - 12, ((w - 12) * b.progress) / buildingStats(b.kind).buildTicks, 6)
+      }
+      this.letterFor(b.id, b.kind).setPosition(x + w / 2, y + h / 2).setAlpha(done ? 1 : 0.6)
+    }
+    // Drop the letters of buildings that are gone (an emptied farm).
+    for (const [id, text] of this.letters) {
+      if (seen.has(id)) continue
+      text.destroy()
+      this.letters.delete(id)
+    }
+  }
+
+  /** The letter text for building `id`, created the first time it is needed. */
+  private letterFor(id: number, kind: BuildingKind): Phaser.GameObjects.Text {
+    let text = this.letters.get(id)
+    if (!text) {
+      text = this.scene.add
+        .text(0, 0, LETTERS[kind], { fontFamily: 'system-ui, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#ffffff' })
+        .setOrigin(0.5)
+      this.labels.add(text)
+      this.letters.set(id, text)
+    }
+    return text
+  }
+
+  /** Draws every tile of `terrain` into the ground graphics. */
+  private drawGround(terrain: Terrain): void {
+    const g = this.ground.clear()
+    for (let y = 0; y < terrain.height; y++) {
+      for (let x = 0; x < terrain.width; x++) {
+        const type = terrain.tiles[y * terrain.width + x]
+        const px = x * TILE_PX
+        const py = y * TILE_PX
+        g.fillStyle(groundColor(type, x, y)).fillRect(px, py, TILE_PX, TILE_PX)
+        if (type === Tile.Berries) {
+          for (const [fx, fy] of BERRY_DOTS) g.fillStyle(BERRY_COLOR).fillCircle(px + fx * TILE_PX, py + fy * TILE_PX, TILE_PX * 0.14)
+        }
+      }
+    }
+  }
+}
+
+/** The base colour of a tile; berry bushes and building sites sit on grass. */
+function groundColor(type: number | undefined, x: number, y: number): number {
+  switch (type) {
+    case Tile.Forest: return FOREST_COLOR
+    case Tile.Water: return WATER_COLOR
+    case Tile.Stone: return STONE_COLOR
+    case Tile.Gold: return GOLD_COLOR
+    default: return GRASS_COLORS[(x + y) % 2] ?? GRASS_COLORS[0]
+  }
+}

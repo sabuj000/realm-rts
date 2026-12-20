@@ -1,29 +1,33 @@
 /**
- * The map screen: draws terrain and units, scrolls the camera, shows the
- * minimap, and turns mouse and keyboard input into selections and orders.
+ * The map screen: draws the ground, buildings and units, scrolls the camera,
+ * shows the minimap and the HUD, and turns mouse and keyboard input into
+ * selections and orders.
  *
  * Rendering and input only: the world changes solely through commands handed
  * to the session.
  */
 import Phaser from 'phaser'
+import { placementOrigin, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../game/orders.ts'
 import { createSession, type Session } from '../game/session.ts'
-import { isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
-import { Tile, type Terrain } from '../sim/terrain.ts'
+import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
+import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
+import { canAfford } from '../sim/economy.ts'
+import { BUILD_KEYS, Hud } from '../ui/hud.ts'
+import { BuildingLayer } from './BuildingLayer.ts'
 import { minimapToWorldPx, TILE_PX, worldPxToTile } from './coords.ts'
 import { Minimap } from './Minimap.ts'
 import { UnitLayer } from './UnitLayer.ts'
 
-/** Map size in tiles for the milestone 2 prototype. */
+/** Map size in tiles for the prototype. */
 const MAP_TILES = 64
 /** Camera scroll speed in pixels per second. */
 const SCROLL_PX_PER_S = 600
 /** The human player's number. */
 const HUMAN = 0
-/** Two grass tones, alternated in a checkerboard so scrolling is visible. */
-const GRASS_COLORS = [0x4f7a3a, 0x58853f] as const
-const FOREST_COLOR = 0x2f5a2a
-const WATER_COLOR = 0x2e5e8c
 const DRAG_BOX_COLOR = 0xffffff
+/** Placement ghost colours: allowed and not allowed. */
+const GHOST_OK = 0x22c55e
+const GHOST_BAD = 0xef4444
 
 /** Arrow keys plus WASD, read every frame for camera scrolling. */
 type ScrollKeys = {
@@ -35,12 +39,19 @@ type ScrollKeys = {
 export class MapScene extends Phaser.Scene {
   private readonly seed: number
   private session!: Session
-  private label!: Phaser.GameObjects.Text
+  private hud!: Hud
   private keys!: ScrollKeys
+  private ground!: BuildingLayer
   private units!: UnitLayer
   private minimap!: Minimap
   private dragBox!: Phaser.GameObjects.Graphics
+  private ghost!: Phaser.GameObjects.Graphics
+  /** Selected units; empty while a building is selected. */
   private selected = new Set<number>()
+  /** The selected building, if any; never set together with units. */
+  private selectedBuilding: number | null = null
+  /** The building being placed, while placement mode is on. */
+  private placing: BuildingKind | null = null
   private groups: ControlGroups = new Map()
   /** Screen point where a left-button selection started, while the button is held. */
   private dragStart: { x: number; y: number } | null = null
@@ -57,12 +68,10 @@ export class MapScene extends Phaser.Scene {
   create(): void {
     this.session = createSession({ seed: this.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES })
     const terrain = this.session.world().terrain
-    drawTerrain(this, terrain) // seen by both the main camera and the minimap
+    this.ground = new BuildingLayer(this) // seen by both the main camera and the minimap
     this.units = new UnitLayer(this)
-    this.dragBox = this.add.graphics().setScrollFactor(0)
-    this.label = this.add
-      .text(12, 12, '', { fontFamily: 'system-ui, sans-serif', fontSize: '16px', color: '#ffffff', backgroundColor: '#00000088', padding: { x: 8, y: 4 } })
-      .setScrollFactor(0) // pinned to the screen, not the map
+    this.ghost = this.add.graphics().setDepth(4)
+    this.dragBox = this.add.graphics().setScrollFactor(0).setDepth(5)
 
     const main = this.cameras.main
     // Bounds stop the main view at the map's edges.
@@ -70,8 +79,19 @@ export class MapScene extends Phaser.Scene {
     this.minimap = new Minimap(this, terrain)
     // Each camera draws only its own overlays.
     main.ignore([this.units.onMinimap, this.minimap.viewOutline])
-    this.minimap.camera.ignore([this.units.onMap, this.dragBox, this.label, this.minimap.frame])
+    this.minimap.camera.ignore([this.units.onMap, this.dragBox, this.ghost, this.ground.labels, this.minimap.frame])
     this.scale.on('resize', (size: Phaser.Structs.Size) => this.minimap.layout(size.width, size.height))
+
+    const parent = this.game.canvas.parentElement
+    if (!parent) throw new Error('The game canvas has no parent element')
+    this.hud = new Hud(parent, {
+      build: (kind) => this.startPlacing(kind),
+      train: () => this.train(),
+      cancelTrain: (index) => {
+        if (this.selectedBuilding !== null) this.session.issue({ type: 'cancelTrain', player: HUMAN, buildingId: this.selectedBuilding, index })
+      },
+    })
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.hud.destroy())
 
     const keyboard = this.input.keyboard
     if (!keyboard) throw new Error('Keyboard input is not available')
@@ -98,12 +118,75 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.scrollY += dy * distance
 
     const world = this.session.world()
+    // Units and buildings can disappear (a farm runs out); keep only what still exists.
+    if (this.selectedBuilding !== null && !world.buildings.some((b) => b.id === this.selectedBuilding)) this.selectedBuilding = null
+    this.ground.draw(world, this.selectedBuilding)
     this.units.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected)
+    this.drawGhost()
     this.minimap.drawView(this.cameras.main)
-    this.label.setText(`Realm RTS prototype · tick ${world.tick} · selected ${this.selected.size}`)
+    this.hud.update({ world, player: HUMAN, selectedUnits: this.selected, selectedBuilding: this.selectedBuilding, placing: this.placing })
   }
 
-  /** Left button: start steering the minimap or a selection. Right button: order the selection to move. */
+  /** The tile coordinates (fractional) under a screen point. */
+  private tileAt(x: number, y: number): { x: number; y: number } {
+    return worldPxToTile(this.cameras.main.getWorldPoint(x, y))
+  }
+
+  /** The selected units that are the human's workers. */
+  private selectedWorkers(): number[] {
+    return this.session.world().units.filter((u) => this.selected.has(u.id) && u.owner === HUMAN && u.kind === 'worker').map((u) => u.id)
+  }
+
+  /** Turns on placement mode for `kind`, if workers are selected and the player can pay. */
+  private startPlacing(kind: BuildingKind): void {
+    if (this.selectedWorkers().length === 0) return
+    const stock = this.session.world().players[HUMAN]?.stock
+    if (!stock || !canAfford(stock, buildingStats(kind).cost)) {
+      this.hud.showMessage(PROBLEM_TEXT.cost)
+      return
+    }
+    this.placing = kind
+  }
+
+  /** Draws the placement ghost under the pointer: green where the building may go, red where not. */
+  private drawGhost(): void {
+    this.ghost.clear()
+    const p = this.input.activePointer
+    if (!this.placing || this.minimap.contains(p.x, p.y)) return
+    const at = placementOrigin(this.placing, this.tileAt(p.x, p.y))
+    const size = buildingStats(this.placing).size * TILE_PX
+    const ok = placementProblem(this.session.world(), HUMAN, this.placing, at.x, at.y) === null
+    const color = ok ? GHOST_OK : GHOST_BAD
+    this.ghost.fillStyle(color, 0.35).fillRect(at.x * TILE_PX, at.y * TILE_PX, size, size)
+    this.ghost.lineStyle(2, color, 0.9).strokeRect(at.x * TILE_PX, at.y * TILE_PX, size, size)
+  }
+
+  /** Places the building being placed at the pointer, or shows why it can't go there. Shift keeps placing. */
+  private place(p: Phaser.Input.Pointer): void {
+    const kind = this.placing!
+    const at = placementOrigin(kind, this.tileAt(p.x, p.y))
+    const problem = placementProblem(this.session.world(), HUMAN, kind, at.x, at.y)
+    if (problem) {
+      this.hud.showMessage(PROBLEM_TEXT[problem])
+      return
+    }
+    this.session.issue({ type: 'build', player: HUMAN, kind, x: at.x, y: at.y, workerIds: this.selectedWorkers() })
+    const shift = (p.event as MouseEvent | undefined)?.shiftKey ?? false
+    if (!shift) this.placing = null
+  }
+
+  /** Queues a worker at the selected building, or shows why it can't. */
+  private train(): void {
+    if (this.selectedBuilding === null) return
+    const problem = trainProblem(this.session.world(), HUMAN, this.selectedBuilding)
+    if (problem) this.hud.showMessage(problem)
+    else this.session.issue({ type: 'train', player: HUMAN, buildingId: this.selectedBuilding, kind: 'worker' })
+  }
+
+  /**
+   * Left button: place a building, or start steering the minimap or a
+   * selection. Right button: cancel placement, or order the selected units.
+   */
   private onPointerDown(p: Phaser.Input.Pointer): void {
     if (this.minimap.contains(p.x, p.y)) {
       // Clicks on the minimap only move the view; they never select or give orders.
@@ -114,12 +197,17 @@ export class MapScene extends Phaser.Scene {
       return
     }
     if (p.rightButtonDown()) {
-      if (this.selected.size === 0) return
-      const target = worldPxToTile(this.cameras.main.getWorldPoint(p.x, p.y))
-      this.session.issue({ type: 'move', player: HUMAN, unitIds: [...this.selected], target })
+      if (this.placing) {
+        this.placing = null
+        return
+      }
+      const order = rightClickOrder(this.session.world(), HUMAN, [...this.selected], this.tileAt(p.x, p.y))
+      if (order) this.session.issue(order)
       return
     }
-    if (p.leftButtonDown()) this.dragStart = { x: p.x, y: p.y }
+    if (!p.leftButtonDown()) return
+    if (this.placing) this.place(p)
+    else this.dragStart = { x: p.x, y: p.y }
   }
 
   /** Updates the minimap steering or the selection box while the left button is held. */
@@ -138,7 +226,11 @@ export class MapScene extends Phaser.Scene {
     this.dragBox.fillStyle(DRAG_BOX_COLOR, 0.12).fillRect(x, y, w, h).lineStyle(1, DRAG_BOX_COLOR, 0.9).strokeRect(x, y, w, h)
   }
 
-  /** Finishes a click or box selection when the left button is released; Shift adds to the current selection. */
+  /**
+   * Finishes a click or box selection when the left button is released. A
+   * click picks a unit, or else a building; a box picks units only. Shift adds
+   * units to the current selection.
+   */
   private onPointerUp(p: Phaser.Input.Pointer): void {
     // Only the left button ends steering or a selection; releasing the right button mid-drag must not.
     if (p.button !== 0) return
@@ -148,29 +240,53 @@ export class MapScene extends Phaser.Scene {
     this.dragStart = null
     this.dragBox.clear()
 
-    const units = this.session.world().units
-    const main = this.cameras.main
+    const world = this.session.world()
     let picked: number[]
+    let building: number | null = null
     if (isClick(start, p)) {
-      const id = unitAt(units, HUMAN, worldPxToTile(main.getWorldPoint(p.x, p.y)))
+      const point = this.tileAt(p.x, p.y)
+      const id = unitAt(world.units, HUMAN, point)
       picked = id === null ? [] : [id]
+      if (id === null) building = buildingAt(world.buildings, HUMAN, point)
     } else {
-      const a = worldPxToTile(main.getWorldPoint(start.x, start.y))
-      const b = worldPxToTile(main.getWorldPoint(p.x, p.y))
-      picked = unitsInBox(units, HUMAN, { x1: a.x, y1: a.y, x2: b.x, y2: b.y })
+      const a = this.tileAt(start.x, start.y)
+      const b = this.tileAt(p.x, p.y)
+      picked = unitsInBox(world.units, HUMAN, { x1: a.x, y1: a.y, x2: b.x, y2: b.y })
     }
     const shift = (p.event as MouseEvent | undefined)?.shiftKey ?? false
+    if (building !== null) {
+      this.selected = new Set()
+      this.selectedBuilding = building
+      return
+    }
+    this.selectedBuilding = null
     this.selected = new Set(shift ? [...this.selected, ...picked] : picked)
   }
 
   /**
-   * Ctrl+1–9 or Alt+1–9 saves the selection as a group, 1–9 selects a group,
-   * Escape clears the selection. Alt is offered because some browsers on
-   * Windows keep Ctrl+number for switching tabs.
+   * Keyboard commands:
+   * - H, F, L and M start placing a building, and Q trains a worker.
+   * - Ctrl+1–9 or Alt+1–9 saves the selection as a group, and 1–9 selects a
+   *   group. Alt is offered because some browsers on Windows keep Ctrl+number
+   *   for switching tabs.
+   * - Escape cancels placement, or else clears the selection.
    */
   private onKey(event: KeyboardEvent): void {
     if (event.code === 'Escape') {
-      this.selected = new Set()
+      if (this.placing) this.placing = null
+      else {
+        this.selected = new Set()
+        this.selectedBuilding = null
+      }
+      return
+    }
+    const build = BUILD_KEYS.find((k) => k.code === event.code)
+    if (build && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      this.startPlacing(build.kind)
+      return
+    }
+    if (event.code === 'KeyQ' && !event.ctrlKey && !event.metaKey) {
+      this.train()
       return
     }
     // event.code ("Digit1") is the physical key, so it works on every keyboard layout and with Alt on macOS.
@@ -182,6 +298,7 @@ export class MapScene extends Phaser.Scene {
       this.groups = saveGroup(this.groups, key, [...this.selected])
     } else {
       this.selected = new Set(recallGroup(this.groups, key, this.session.world().units))
+      this.selectedBuilding = null
     }
   }
 
@@ -191,17 +308,4 @@ export class MapScene extends Phaser.Scene {
     const point = minimapToWorldPx({ x: p.x, y: p.y }, this.minimap.bounds, terrain)
     this.cameras.main.centerOn(point.x, point.y)
   }
-}
-
-/** Draws the terrain once into a single Graphics object; it never changes during a game. */
-function drawTerrain(scene: Phaser.Scene, terrain: Terrain): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics()
-  for (let y = 0; y < terrain.height; y++) {
-    for (let x = 0; x < terrain.width; x++) {
-      const type = terrain.tiles[y * terrain.width + x]
-      const color = type === Tile.Forest ? FOREST_COLOR : type === Tile.Water ? WATER_COLOR : (GRASS_COLORS[(x + y) % 2] ?? GRASS_COLORS[0])
-      g.fillStyle(color).fillRect(x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX)
-    }
-  }
-  return g
 }

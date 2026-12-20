@@ -1,10 +1,11 @@
 /**
- * Selection: which units a click or a dragged box picks, and control groups
+ * Selection: which units or building a click or a dragged box picks, and control groups
  * (saved selections recalled with the number keys).
  *
  * This is interface state, not game state: it lives outside the world and is
  * never sent to the simulation. All positions are in tiles.
  */
+import { footprint, type Building } from '../sim/buildings.ts'
 import { statsOf, type Unit } from '../sim/units.ts'
 
 /** A rectangle in tiles; the corners may be given in any order (any drag direction). */
@@ -27,6 +28,18 @@ export function unitAt(units: readonly Unit[], player: number, point: { x: numbe
     if (Math.hypot(u.x - point.x, u.y - point.y) <= statsOf(u.kind).radius) hit = u.id // later ids override earlier ones
   }
   return hit
+}
+
+/** Returns the id of `player`'s building covering the tile under `point`, or `null`. */
+export function buildingAt(buildings: readonly Building[], player: number, point: { x: number; y: number }): number | null {
+  const x = Math.floor(point.x)
+  const y = Math.floor(point.y)
+  for (const b of buildings) {
+    if (b.owner !== player) continue
+    const r = footprint(b)
+    if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return b.id
+  }
+  return null
 }
 
 /** Returns the ids of `player`'s units whose centres lie inside `box`, sorted. */
