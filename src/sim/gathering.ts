@@ -8,7 +8,7 @@
  * at a time in id order, so two workers on one tile can never take more than
  * it holds, and results never depend on chance.
  */
-import { buildingStats, footprint, isBeside, isComplete, type Building } from './buildings.ts'
+import { buildingStats, distanceSqToRect, footprint, isBeside, isComplete, type Building } from './buildings.ts'
 import type { ConstructCommand, GatherCommand } from './commands.ts'
 import { add, fullAmount, resourceOfTile, type ResourceKind, type Stock } from './economy.ts'
 import { findPathToRect, reachableFrom, type TileRect } from './pathfinding.ts'
@@ -45,13 +45,6 @@ function farmAt(buildings: readonly Building[], owner: number, p: TilePoint): Bu
     const r = footprint(b)
     return p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h
   })
-}
-
-/** Squared distance from point (px, py) to the nearest point of `rect`. */
-function distanceSq(rect: TileRect, px: number, py: number): number {
-  const dx = Math.max(rect.x - px, 0, px - (rect.x + rect.w))
-  const dy = Math.max(rect.y - py, 0, py - (rect.y + rect.h))
-  return dx * dx + dy * dy
 }
 
 /** The rectangle to stand beside to gather from `task`'s target, or null if it has run out. */
@@ -94,7 +87,7 @@ function findSource(
     for (const b of buildings) {
       if (!isOpenFarm(b, owner)) continue
       const rect = footprint(b)
-      const d = distanceSq(rect, near.x + 0.5, near.y + 0.5)
+      const d = distanceSqToRect(rect, near.x + 0.5, near.y + 0.5)
       if (d <= SEARCH_RANGE * SEARCH_RANGE) candidates.push({ target: { x: b.x, y: b.y }, rect, d })
     }
   } else {
@@ -135,7 +128,7 @@ function headToResource(work: Work, u: Unit, task: GatherTask): Unit {
 function dropOffsFor(buildings: readonly Building[], u: Unit, kind: ResourceKind): Building[] {
   return buildings
     .filter((b) => b.owner === u.owner && isComplete(b) && buildingStats(b.kind).dropOff.includes(kind))
-    .map((b) => ({ b, d: distanceSq(footprint(b), u.x, u.y) }))
+    .map((b) => ({ b, d: distanceSqToRect(footprint(b), u.x, u.y) }))
     .sort((a, b) => a.d - b.d || a.b.id - b.b.id)
     .map(({ b }) => b)
 }
@@ -237,7 +230,7 @@ function deliverTick(work: Work, u: Unit, buildingId: number): Unit {
 
 /** One tick of gathering and delivering for every worker that has stopped walking. */
 export function advanceGathering(world: World): World {
-  if (!world.units.some((u) => (u.task.type === 'gather' || u.task.type === 'deliver') && u.path.length === 0)) return world
+  if (!world.units.some((u) => (u.task.type === 'gather' && u.path.length === 0) || u.task.type === 'deliver')) return world
   const work: Work = {
     terrain: world.terrain,
     terrainCopied: false,
@@ -247,6 +240,11 @@ export function advanceGathering(world: World): World {
     stocks: world.players.map((p) => p.stock),
   }
   const units = world.units.map((u) => {
+    // Walking to deliver at a building that is gone: stop now, keeping the load.
+    const task = u.task
+    if (task.type === 'deliver' && !work.buildings.some((b) => b.id === task.buildingId)) {
+      return { ...u, path: [], task: { type: 'idle' as const } }
+    }
     if (u.path.length > 0) return u
     if (u.task.type === 'gather') return gatherTick(work, u, u.task)
     if (u.task.type === 'deliver') return deliverTick(work, u, u.task.buildingId)

@@ -7,6 +7,7 @@
  */
 import unitStats from '../data/units.json' with { type: 'json' }
 import type { MoveCommand } from './commands.ts'
+import type { Target } from './combat.ts'
 import type { Cost, ResourceKind } from './economy.ts'
 import { findPath, nearestWalkable } from './pathfinding.ts'
 import { canStep, isWalkable, NEIGHBOURS, PLAYER_START, type Terrain, type TilePoint } from './terrain.ts'
@@ -59,9 +60,22 @@ export type GatherTask = {
   readonly timer: number
 }
 
+/** Chasing and striking one target until it is gone. */
+export type AttackTask = {
+  readonly type: 'attack'
+  readonly target: Target
+  /** Ticks until the unit may strike again; it strikes at 0. */
+  readonly cooldown: number
+  /** The target unit's tile when the current path was planned; null for a building or before the first plan. */
+  readonly chaseTile: TilePoint | null
+  /** Ticks until a moved target may cause a new path, so a chase doesn't search every tick. */
+  readonly repathIn: number
+}
+
 /**
  * What a unit is doing. `move` lasts until it arrives; `build` until its
- * building is finished; `deliver` until its load is dropped off.
+ * building is finished; `deliver` until its load is dropped off; `attack`
+ * until its target is gone.
  */
 export type Task =
   | { readonly type: 'idle' }
@@ -69,6 +83,7 @@ export type Task =
   | { readonly type: 'build'; readonly buildingId: number }
   | GatherTask
   | { readonly type: 'deliver'; readonly buildingId: number }
+  | AttackTask
 
 /** Resources a worker is carrying back to a drop-off. */
 export type Load = { readonly kind: ResourceKind; readonly amount: number }

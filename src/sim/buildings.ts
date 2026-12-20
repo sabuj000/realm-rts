@@ -141,6 +141,13 @@ function touches(rect: TileRect, p: TilePoint, margin: number): boolean {
   return p.x >= rect.x - margin && p.x < rect.x + rect.w + margin && p.y >= rect.y - margin && p.y < rect.y + rect.h + margin
 }
 
+/** Squared distance from the point (px, py), in tiles, to the nearest point of `rect`; 0 inside it. */
+export function distanceSqToRect(rect: TileRect, px: number, py: number): number {
+  const dx = Math.max(rect.x - px, 0, px - (rect.x + rect.w))
+  const dy = Math.max(rect.y - py, 0, py - (rect.y + rect.h))
+  return dx * dx + dy * dy
+}
+
 /** True if a unit standing on `p` can build or use a building covering `rect`. */
 export function isBeside(rect: TileRect, p: TilePoint): boolean {
   return touches(rect, p, 1) && !touches(rect, p, 0)
@@ -198,9 +205,11 @@ export function advanceConstruction(world: World): World {
   const buildings = new Map(world.buildings.map((b) => [b.id, b]))
   let changed = false
   const units = world.units.map((u): Unit => {
-    if (u.task.type !== 'build' || u.path.length > 0) return u
+    if (u.task.type !== 'build') return u
     const b = buildings.get(u.task.buildingId)
-    if (!b || isComplete(b)) return { ...u, task: { type: 'idle' } }
+    // A site destroyed or finished while builders walk to it stops them at once.
+    if (!b || isComplete(b)) return { ...u, path: [], task: { type: 'idle' } }
+    if (u.path.length > 0) return u
     const rect = footprint(b)
     const at = { x: Math.floor(u.x), y: Math.floor(u.y) }
     if (!isBeside(rect, at)) {
