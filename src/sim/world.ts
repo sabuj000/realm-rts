@@ -7,8 +7,9 @@
  */
 import { createRng, restoreRng } from './rng.ts'
 import { STARTING_STOCK, type Stock } from './economy.ts'
-import { advanceConstruction, applyBuild, applyConstruct, footprint, startingBuildings, withBuildingTiles, type Building } from './buildings.ts'
+import { advanceConstruction, applyBuild, applyConstruct, footprint, isComplete, startingBuildings, withBuildingTiles, type Building } from './buildings.ts'
 import type { Command } from './commands.ts'
+import { advanceGathering, applyDeliver, applyGather } from './gathering.ts'
 import { generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
 import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
 
@@ -93,14 +94,18 @@ function applyCommand(world: World, command: Command): World {
       return { ...world, units: applyMove(world.units, world.terrain, command) }
     case 'build':
       return applyBuild(world, command)
-    case 'construct':
-      return applyConstruct(world, command)
+    case 'construct': {
+      const b = world.buildings.find((b) => b.id === command.buildingId)
+      return b && isComplete(b) ? applyDeliver(world, command) : applyConstruct(world, command)
+    }
+    case 'gather':
+      return applyGather(world, command)
   }
 }
 
 /**
  * Returns the world one tick later: applies `commands` in order, then
- * construction, then moves every unit. Never changes its argument.
+ * construction, then gathering, then moves every unit. Never changes its argument.
  */
 export function step(world: World, commands: readonly Command[] = []): World {
   const rng = restoreRng(world.rngState)
@@ -109,6 +114,6 @@ export function step(world: World, commands: readonly Command[] = []): World {
   rng.next()
   let next = world
   for (const command of commands) next = applyCommand(next, command)
-  next = advanceConstruction(next)
+  next = advanceGathering(advanceConstruction(next))
   return { ...next, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(next.units, next.terrain) }
 }

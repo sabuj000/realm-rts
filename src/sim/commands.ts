@@ -29,7 +29,10 @@ export type BuildCommand = {
   readonly workerIds: readonly number[]
 }
 
-/** Send workers to help build one of the player's unfinished buildings. */
+/**
+ * Send workers to a building: to help build it if unfinished, or, if it is a
+ * finished drop-off, to drop off the loads they carry there.
+ */
 export type ConstructCommand = {
   readonly type: 'construct'
   readonly player: number
@@ -37,5 +40,15 @@ export type ConstructCommand = {
   readonly workerIds: readonly number[]
 }
 
-/** Any player order. Later tasks and milestones add gather, train and attack. */
-export type Command = MoveCommand | BuildCommand | ConstructCommand
+/** Send workers to gather from a resource tile or one of the player's farms. */
+export type GatherCommand = {
+  readonly type: 'gather'
+  readonly player: number
+  readonly workerIds: readonly number[]
+  /** The tile clicked; fractions are dropped. */
+  readonly x: number
+  readonly y: number
+}
+
+/** Any player order. Later tasks and milestones add train and attack. */
+export type Command = MoveCommand | BuildCommand | ConstructCommand | GatherCommand

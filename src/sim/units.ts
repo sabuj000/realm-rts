@@ -15,13 +15,31 @@ import { canStep, isWalkable, NEIGHBOURS, PLAYER_START, type Terrain, type TileP
 export type UnitKind = keyof typeof unitStats
 
 /**
+ * A worker's gathering cycle: walk to the target, work beside it until the
+ * load is full, carry the load to a drop-off, and walk back.
+ */
+export type GatherTask = {
+  readonly type: 'gather'
+  readonly kind: ResourceKind
+  /** True when the target is a farm, so a worker only moves on to other farms. */
+  readonly fromFarm: boolean
+  /** The resource tile, or a tile of the farm. */
+  readonly target: TilePoint
+  readonly phase: 'toResource' | 'working' | 'toDropOff'
+  /** Ticks spent working toward the next unit of resource. */
+  readonly timer: number
+}
+
+/**
  * What a unit is doing. `move` lasts until it arrives; `build` until its
- * building is finished.
+ * building is finished; `deliver` until its load is dropped off.
  */
 export type Task =
   | { readonly type: 'idle' }
   | { readonly type: 'move' }
   | { readonly type: 'build'; readonly buildingId: number }
+  | GatherTask
+  | { readonly type: 'deliver'; readonly buildingId: number }
 
 /** Resources a worker is carrying back to a drop-off. */
 export type Load = { readonly kind: ResourceKind; readonly amount: number }
@@ -42,7 +60,7 @@ export type Unit = {
 }
 
 /** Stats for a unit type, from `src/data/units.json`. */
-export function statsOf(kind: UnitKind): { speed: number; radius: number } {
+export function statsOf(kind: UnitKind): (typeof unitStats)[UnitKind] {
   return unitStats[kind]
 }
 
