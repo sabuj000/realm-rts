@@ -1,0 +1,32 @@
+{
+  "name": "realm-rts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An original, open-source real-time strategy game for the browser.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "check:credits": "node scripts/check-credits.ts",
+    "check:build": "node scripts/check-build.ts",
+    "check": "npm run typecheck && npm run lint && npm test && npm run check:credits"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

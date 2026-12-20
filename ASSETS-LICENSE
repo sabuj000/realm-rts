@@ -1,0 +1,14 @@
+Realm RTS asset license
+
+The source code of Realm RTS is licensed under the MIT License (see LICENSE).
+
+Original art, audio and other media created for Realm RTS and stored in the
+assets/ folder are licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Attribution: "Realm RTS contributors", with a link to
+https://github.com/sabuj000/realm-rts
+
+Third-party assets keep their own licenses. Each one is listed, with its
+author, source and license, in CREDITS.md.
