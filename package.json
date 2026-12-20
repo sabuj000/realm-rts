@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "check:credits": "node scripts/check-credits.ts",
+    "check:build": "node scripts/check-build.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run check:credits"
   },
   "dependencies": {
