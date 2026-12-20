@@ -7,7 +7,10 @@
  */
 import { createRng, restoreRng } from './rng.ts'
 import { STARTING_STOCK, type Stock } from './economy.ts'
-import { advanceConstruction, applyBuild, applyConstruct, footprint, isComplete, startingBuildings, withBuildingTiles, type Building } from './buildings.ts'
+import {
+  advanceConstruction, advanceTraining, applyBuild, applyCancelTrain, applyConstruct, applyTrain, footprint, isComplete, startingBuildings,
+  withBuildingTiles, type Building,
+} from './buildings.ts'
 import type { Command } from './commands.ts'
 import { advanceGathering, applyDeliver, applyGather } from './gathering.ts'
 import { generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
@@ -100,12 +103,16 @@ function applyCommand(world: World, command: Command): World {
     }
     case 'gather':
       return applyGather(world, command)
+    case 'train':
+      return applyTrain(world, command)
+    case 'cancelTrain':
+      return applyCancelTrain(world, command)
   }
 }
 
 /**
  * Returns the world one tick later: applies `commands` in order, then
- * construction, then gathering, then moves every unit. Never changes its argument.
+ * construction, then gathering, then training, then moves every unit. Never changes its argument.
  */
 export function step(world: World, commands: readonly Command[] = []): World {
   const rng = restoreRng(world.rngState)
@@ -114,6 +121,6 @@ export function step(world: World, commands: readonly Command[] = []): World {
   rng.next()
   let next = world
   for (const command of commands) next = applyCommand(next, command)
-  next = advanceGathering(advanceConstruction(next))
+  next = advanceTraining(advanceGathering(advanceConstruction(next)))
   return { ...next, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(next.units, next.terrain) }
 }

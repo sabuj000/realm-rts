@@ -6,6 +6,7 @@
  * means a game can be replayed from its seed and its list of commands.
  */
 import type { BuildingKind } from './buildings.ts'
+import type { UnitKind } from './units.ts'
 
 /** Order some of a player's units to walk to a point. */
 export type MoveCommand = {
@@ -50,5 +51,22 @@ export type GatherCommand = {
   readonly y: number
 }
 
-/** Any player order. Later tasks and milestones add train and attack. */
-export type Command = MoveCommand | BuildCommand | ConstructCommand | GatherCommand
+/** Queue a unit at one of the player's finished buildings; the cost is paid now. */
+export type TrainCommand = {
+  readonly type: 'train'
+  readonly player: number
+  readonly buildingId: number
+  readonly kind: UnitKind
+}
+
+/** Remove an item from a building's training queue and refund its cost in full. */
+export type CancelTrainCommand = {
+  readonly type: 'cancelTrain'
+  readonly player: number
+  readonly buildingId: number
+  /** Position in the queue; 0 is the unit being trained now. */
+  readonly index: number
+}
+
+/** Any player order. A later milestone adds attack. */
+export type Command = MoveCommand | BuildCommand | ConstructCommand | GatherCommand | TrainCommand | CancelTrainCommand

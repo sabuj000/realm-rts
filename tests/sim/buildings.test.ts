@@ -45,7 +45,7 @@ function ticksToBuild(workers: number[]): { ticks: number; world: World } {
 describe('buildings', () => {
   it('starts with a complete town center and cap 5', () => {
     const w = newWorld()
-    expect(w.buildings).toEqual([{ id: 6, owner: 0, kind: 'townCenter', x: 7, y: 4, progress: 1200 }])
+    expect(w.buildings).toEqual([{ id: 6, owner: 0, kind: 'townCenter', x: 7, y: 4, progress: 1200, queue: [] }])
     expect(isComplete(w.buildings[0]!)).toBe(true)
     for (let y = 4; y <= 6; y++) for (let x = 7; x <= 9; x++) expect(tileAt(w, x, y)).toBe(Tile.Building)
     expect(w.nextId).toBe(7)
@@ -58,7 +58,7 @@ describe('buildings', () => {
     expect(placementProblem(w0, 0, 'house', 10, 10)).toBeNull()
     const w = step(w0, [build('house', 10, 10)])
     expect(w.players[0]!.stock.wood).toBe(170)
-    expect(buildingById(w, 7)).toEqual({ id: 7, owner: 0, kind: 'house', x: 10, y: 10, progress: 0 })
+    expect(buildingById(w, 7)).toEqual({ id: 7, owner: 0, kind: 'house', x: 10, y: 10, progress: 0, queue: [] })
     expect(w.nextId).toBe(8)
     for (const [x, y] of [[10, 10], [11, 10], [10, 11], [11, 11]] as const) expect(tileAt(w, x, y)).toBe(Tile.Building)
     expect(tileAt(w0, 10, 10)).toBe(Tile.Grass) // the old world's terrain is untouched

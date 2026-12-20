@@ -8,11 +8,11 @@
  * building adds 1 to `progress` per tick until it reaches `buildTicks`.
  */
 import data from '../data/buildings.json' with { type: 'json' }
-import type { BuildCommand, ConstructCommand } from './commands.ts'
-import { canAfford, spend, type Cost, type ResourceKind } from './economy.ts'
+import type { BuildCommand, CancelTrainCommand, ConstructCommand, TrainCommand } from './commands.ts'
+import { canAfford, refund, spend, type Cost, type ResourceKind } from './economy.ts'
 import { findPathToRect, type TileRect } from './pathfinding.ts'
-import { PLAYER_START, Tile, type Terrain, type TilePoint } from './terrain.ts'
-import type { Unit } from './units.ts'
+import { isWalkable, PLAYER_START, Tile, type Terrain, type TilePoint } from './terrain.ts'
+import { statsOf, type Unit, type UnitKind } from './units.ts'
 import type { World } from './world.ts'
 
 /** Building types. */
@@ -31,6 +31,15 @@ export type Building = {
   readonly progress: number
   /** Food left in a farm; absent for other kinds. */
   readonly food?: number
+  /** Units waiting to be trained, in order; the first one is in training. */
+  readonly queue: readonly QueueItem[]
+}
+
+/** One unit in a building's training queue. */
+export type QueueItem = {
+  readonly kind: UnitKind
+  /** Ticks of training left; counts down only while the owner is below the population cap. */
+  readonly ticksLeft: number
 }
 
 /** Stats for a building type, from `src/data/buildings.json`. */
@@ -45,6 +54,8 @@ export type BuildingStats = {
   readonly dropOff: readonly ResourceKind[]
   /** Food a new building of this kind holds (farms). */
   readonly food: number
+  /** Unit types it can train once complete. */
+  readonly trains: readonly UnitKind[]
 }
 
 /** Stats for a building type. */
@@ -75,6 +86,7 @@ export function startingBuildings(firstId: number): Building[] {
     x: PLAYER_START.x - 1,
     y: PLAYER_START.y - 4,
     progress: buildingStats('townCenter').buildTicks,
+    queue: [],
   }]
 }
 
@@ -136,7 +148,7 @@ export function applyBuild(world: World, command: BuildCommand): World {
   const { player, kind, x, y } = command
   if (!(kind in data.buildings) || placementProblem(world, player, kind, x, y) !== null) return world
   const stats = buildingStats(kind)
-  const b: Building = { id: world.nextId, owner: player, kind, x, y, progress: 0, ...(stats.food > 0 ? { food: stats.food } : {}) }
+  const b: Building = { id: world.nextId, owner: player, kind, x, y, progress: 0, ...(stats.food > 0 ? { food: stats.food } : {}), queue: [] }
   const terrain = withBuildingTiles(world.terrain, footprint(b))
   return {
     ...world,
@@ -196,4 +208,88 @@ export function population(world: World, player: number): number {
   let n = 0
   for (const u of world.units) if (u.owner === player) n++
   return n
+}
+
+/** Applies a train order: queues the unit and pays for it, if the building can train it now. */
+export function applyTrain(world: World, command: TrainCommand): World {
+  const b = world.buildings.find((b) => b.id === command.buildingId)
+  const owner = world.players[command.player]
+  if (!b || !owner || b.owner !== command.player || !isComplete(b)) return world
+  if (!buildingStats(b.kind).trains.includes(command.kind) || b.queue.length >= data.queueLimit) return world
+  const stats = statsOf(command.kind)
+  if (!canAfford(owner.stock, stats.cost)) return world
+  const queued: Building = { ...b, queue: [...b.queue, { kind: command.kind, ticksLeft: stats.trainTicks }] }
+  return {
+    ...world,
+    players: world.players.map((p, i) => (i === command.player ? { ...p, stock: spend(p.stock, stats.cost) } : p)),
+    buildings: world.buildings.map((x) => (x.id === b.id ? queued : x)),
+  }
+}
+
+/** Applies a cancel order: removes one queued unit and refunds its full cost. */
+export function applyCancelTrain(world: World, command: CancelTrainCommand): World {
+  const b = world.buildings.find((b) => b.id === command.buildingId)
+  const item = b?.queue[command.index]
+  if (!b || !item || b.owner !== command.player) return world
+  const cost = statsOf(item.kind).cost
+  const rest: Building = { ...b, queue: b.queue.filter((_, i) => i !== command.index) }
+  return {
+    ...world,
+    players: world.players.map((p, i) => (i === command.player ? { ...p, stock: refund(p.stock, cost) } : p)),
+    buildings: world.buildings.map((x) => (x.id === b.id ? rest : x)),
+  }
+}
+
+/**
+ * Where a unit trained at `b` appears: the walkable tile beside it with no
+ * unit on it that is nearest its bottom-centre (ties to the lower row, then
+ * column), or null if every such tile is taken.
+ */
+export function spawnTile(terrain: Terrain, units: readonly Unit[], b: Building): TilePoint | null {
+  const rect = footprint(b)
+  const occupied = new Set(units.map((u) => Math.floor(u.y) * terrain.width + Math.floor(u.x)))
+  // Doubled coordinates keep the bottom-centre, and every distance, in whole numbers.
+  const cx = 2 * rect.x + rect.w
+  const cy = 2 * (rect.y + rect.h)
+  let best: TilePoint | null = null
+  let bestD = Infinity
+  for (let y = rect.y - 1; y <= rect.y + rect.h; y++) {
+    for (let x = rect.x - 1; x <= rect.x + rect.w; x++) {
+      if (!isBeside(rect, { x, y }) || !isWalkable(terrain, x, y) || occupied.has(y * terrain.width + x)) continue
+      const d = (2 * x + 1 - cx) ** 2 + (2 * y + 1 - cy) ** 2
+      // Rows and columns are scanned in increasing order, so a strict `<` keeps the tie-break.
+      if (d < bestD) {
+        best = { x, y }
+        bestD = d
+      }
+    }
+  }
+  return best
+}
+
+/**
+ * One tick of training. In id order, each building's first queued unit counts
+ * down while its owner is below the population cap; at 0 the unit appears
+ * beside the building, or waits there at 0 until a tile is free.
+ */
+export function advanceTraining(world: World): World {
+  if (!world.buildings.some((b) => b.queue.length > 0)) return world
+  let units = world.units
+  let nextId = world.nextId
+  const caps = new Map<number, number>()
+  const buildings = world.buildings.map((b) => {
+    const first = b.queue[0]
+    if (!first) return b
+    const counts = { ...world, units }
+    if (!caps.has(b.owner)) caps.set(b.owner, populationCap(world, b.owner))
+    if (population(counts, b.owner) >= caps.get(b.owner)!) return b
+    const ticksLeft = Math.max(0, first.ticksLeft - 1)
+    if (ticksLeft > 0) return { ...b, queue: [{ ...first, ticksLeft }, ...b.queue.slice(1)] }
+    const tile = spawnTile(world.terrain, units, b)
+    if (!tile) return first.ticksLeft === 0 ? b : { ...b, queue: [{ ...first, ticksLeft: 0 }, ...b.queue.slice(1)] }
+    const unit: Unit = { id: nextId++, owner: b.owner, kind: first.kind, x: tile.x + 0.5, y: tile.y + 0.5, path: [], task: { type: 'idle' }, carrying: null }
+    units = [...units, unit] // new ids are the largest, so appending keeps units sorted
+    return { ...b, queue: b.queue.slice(1) }
+  })
+  return { ...world, units, buildings, nextId }
 }
