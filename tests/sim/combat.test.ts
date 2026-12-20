@@ -218,4 +218,41 @@ describe('combat', () => {
       expect(ms).toBeLessThan(1500)
     })
   })
+
+  describe('review fixes', () => {
+    it('a unit strikes at most once per attackTicks, however often its orders change', () => {
+      let w = arena([make(1, 0, 'swordsman', 10.5, 10.5), make(2, 1, 'cavalry', 11.5, 10.5)], openGrass())
+      for (let i = 0; i < 80; i++) {
+        const order: Command = i % 2 === 0 ? attack(0, [1], 'unit', 2) : { type: 'move', player: 0, unitIds: [1], target: { x: 10.5, y: 10.5 } }
+        w = step(w, [order])
+      }
+      // Swordsman against cavalry does 7 − 2 = 5 per strike: two strikes in 80 ticks at most.
+      expect(unit(w, 2)!.hp).toBeGreaterThanOrEqual(100)
+    })
+
+    it('an attack-mover that picked a building turns on enemy units that attack it', () => {
+      const house: Building = { id: 50, owner: 1, kind: 'house', x: 12, y: 10, progress: buildingStats('house').buildTicks, queue: [], hp: 500 }
+      let w: World = { ...arena([make(1, 0, 'swordsman', 10.5, 10.5)], openGrass()), buildings: [house] }
+      w = step(w, [{ type: 'attackMove', player: 0, unitIds: [1], target: { x: 30.5, y: 10.5 } }])
+      expect(unit(w, 1)!.task).toMatchObject({ type: 'attack', target: { kind: 'building', id: 50 } })
+      w = { ...w, units: [...w.units, make(2, 1, 'spearman', 9.5, 10.5)] }
+      w = step(w, [attack(1, [2], 'unit', 1)])
+      w = run(w, 200)
+      expect(unit(w, 2)?.hp ?? 0).toBeLessThan(statsOf('spearman').hp)
+    })
+
+    it('a building the player ordered attacked stays the target', () => {
+      const house: Building = { id: 50, owner: 1, kind: 'house', x: 12, y: 10, progress: buildingStats('house').buildTicks, queue: [], hp: 500 }
+      let w: World = { ...arena([make(1, 0, 'swordsman', 11.5, 10.5), make(2, 1, 'worker', 9.5, 10.5)], openGrass()), buildings: [house] }
+      w = run(step(w, [attack(0, [1], 'building', 50)]), 100)
+      expect(unit(w, 1)!.task).toMatchObject({ type: 'attack', target: { kind: 'building', id: 50 } })
+    })
+
+    it('an archer ordered at a target across water walks to the near bank and shoots', () => {
+      let w = arena([make(1, 0, 'archer', 2.5, 10.5), make(2, 1, 'spearman', 12.5, 10.5)], splitByWater())
+      w = step(w, [attack(0, [1], 'unit', 2)])
+      w = run(w, 300)
+      expect(unit(w, 2)?.hp ?? 0).toBeLessThan(statsOf('spearman').hp)
+    })
+  })
 })

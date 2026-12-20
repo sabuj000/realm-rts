@@ -64,14 +64,14 @@ export type GatherTask = {
 export type AttackTask = {
   readonly type: 'attack'
   readonly target: Target
-  /** Ticks until the unit may strike again; it strikes at 0. */
-  readonly cooldown: number
   /** The target unit's tile when the current path was planned; null for a building or before the first plan. */
   readonly chaseTile: TilePoint | null
   /** Ticks until a moved target may cause a new path, so a chase doesn't search every tick. */
   readonly repathIn: number
   /** Where an attack-move was heading; the unit walks on there once the target is gone. */
   readonly goal?: TilePoint
+  /** True when the unit picked the target itself; only then may it trade a building for an enemy unit. */
+  readonly auto?: boolean
 }
 
 /**
@@ -107,6 +107,11 @@ export type Unit = {
   readonly carrying: Load | null
   /** Hit points left; the unit dies at 0. */
   readonly hp: number
+  /**
+   * Ticks until the unit may strike again; absent or 0 when ready. Kept on the
+   * unit, not its task, so changing orders can't make it strike sooner.
+   */
+  readonly cooldown?: number
 }
 
 /** Stats for a unit type, from `src/data/units.json`. */

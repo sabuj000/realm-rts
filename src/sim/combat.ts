@@ -9,8 +9,8 @@
  */
 import { buildingStats, distanceSqToRect, footprint, isComplete, type Building } from './buildings.ts'
 import type { AttackCommand } from './commands.ts'
-import { findPath, findPathToRect, type TileRect } from './pathfinding.ts'
-import { Tile, type TilePoint } from './terrain.ts'
+import { findPath, findPathToRect, reachableFrom, type TileRect } from './pathfinding.ts'
+import { Tile, type Terrain, type TilePoint } from './terrain.ts'
 import { statsOf, tileOf, type AttackTask, type Unit, type UnitClass, type UnitKind } from './units.ts'
 import type { World } from './world.ts'
 
@@ -105,11 +105,36 @@ function nearestEnemyUnit(units: readonly Unit[], owner: number, x: number, y: n
   return best
 }
 
-/** A fresh attack task on `target`, keeping the cooldown of an attack already under way so re-ordering can't strike faster. */
-function attackTask(u: Unit, target: Target, goal?: TilePoint): AttackTask {
-  const cooldown = u.task.type === 'attack' ? u.task.cooldown : 0
-  const task: AttackTask = { type: 'attack', target, cooldown, chaseTile: null, repathIn: 0 }
-  return goal ? { ...task, goal } : task
+/** A fresh attack task on `target`, carrying an attack-move's goal if there is one; `auto` when the unit chose the target itself. */
+function attackTask(target: Target, goal?: TilePoint, auto = false): AttackTask {
+  const task: AttackTask = { type: 'attack', target, chaseTile: null, repathIn: 0 }
+  const aimed = auto ? { ...task, auto } : task
+  return goal ? { ...aimed, goal } : aimed
+}
+
+/**
+ * For a ranged unit that can't walk to its target (across water, say): a path
+ * to the reachable tile nearest the unit from which the target is in range,
+ * or null if there is none.
+ */
+function pathToFiringSpot(terrain: Terrain, from: TilePoint, target: Resolved, range: number): TilePoint[] | null {
+  const reach = reachableFrom(terrain, from)
+  const r = Math.ceil(range)
+  const limit = range * range
+  let best: TilePoint | null = null
+  let bestD = Infinity
+  for (let y = Math.max(0, Math.floor(target.y) - r - 1); y <= Math.min(terrain.height - 1, Math.floor(target.y) + r + 1); y++) {
+    for (let x = Math.max(0, Math.floor(target.x) - r - 1); x <= Math.min(terrain.width - 1, Math.floor(target.x) + r + 1); x++) {
+      if (!reach[y * terrain.width + x] || distanceSqTo(target, x + 0.5, y + 0.5) > limit) continue
+      const d = (x - from.x) ** 2 + (y - from.y) ** 2
+      // Rows and columns are scanned in increasing order, so a strict `<` keeps the tie-break.
+      if (d < bestD) {
+        best = { x, y }
+        bestD = d
+      }
+    }
+  }
+  return best ? findPath(terrain, from, best) : null
 }
 
 /** What `u` does when its attack ends: walk on to an attack-move's goal, or else stand idle. */
@@ -128,7 +153,7 @@ export function applyAttack(world: World, command: AttackCommand): World {
   const units = world.units.map((u) => {
     if (!ids.has(u.id) || u.owner !== command.player) return u
     changed = true
-    return { ...u, path: [], task: attackTask(u, command.target) }
+    return { ...u, path: [], task: attackTask(command.target) }
   })
   return changed ? { ...world, units } : world
 }
@@ -142,51 +167,54 @@ function indexOf(world: World): Index {
 type Hits = { units: Map<number, number>; buildings: Map<number, number>; shots: Shot[] }
 
 /**
- * One tick for `u`: drop a vanished target, let an idle soldier (now and then)
- * or an attack-mover (every tick) pick one, then strike if in range or walk
- * toward the target if not.
+ * One tick for `u`: count down its cooldown, drop a vanished target, let an
+ * idle soldier (now and then) or an attack-mover (every tick) pick one, let a
+ * unit hitting a building (now and then) turn on an enemy unit in sight, then
+ * strike if ready and in range, or walk toward the target if not in range.
  */
-function fight(world: World, index: Index, u: Unit, hits: Hits): Unit {
-  const task0 = u.task
-  if (task0.type === 'attack' && !resolve(index, task0.target)) return afterAttack(world, u, task0)
-  let task = task0
-  let walker = u
-  const scans = task.type === 'attackMove' || (task.type === 'idle' && u.kind !== 'worker' && (world.tick + u.id) % SCAN_EVERY === 0)
-  if (scans) {
-    const found = nearestEnemy(world, u.owner, u.x, u.y, statsOf(u.kind).sight)
+function fight(world: World, index: Index, unit: Unit, hits: Hits): Unit {
+  const ready = (unit.cooldown ?? 0) === 0
+  let u = ready ? unit : { ...unit, cooldown: unit.cooldown! - 1 }
+  let task = u.task
+  if (task.type === 'attack' && !resolve(index, task.target)) return afterAttack(world, u, task)
+  const stats = statsOf(u.kind)
+  const now = (world.tick + u.id) % SCAN_EVERY === 0
+  if (task.type === 'attackMove' || (task.type === 'idle' && u.kind !== 'worker' && now)) {
+    const found = nearestEnemy(world, u.owner, u.x, u.y, stats.sight)
     if (found) {
-      task = attackTask(u, found, task.type === 'attackMove' ? task.goal : undefined)
-      walker = { ...u, path: [] } // drop an attack-move's path so the chase plans one to the target
+      task = attackTask(found, task.type === 'attackMove' ? task.goal : undefined, true)
+      u = { ...u, path: [] } // drop an attack-move's path so the chase plans one to the target
+    }
+  } else if (task.type === 'attack' && task.auto && task.target.kind === 'building' && now) {
+    // A building can wait; enemy units nearby can't. A target the player chose is kept.
+    const foe = nearestEnemyUnit(world.units, u.owner, u.x, u.y, stats.sight)
+    if (foe) {
+      task = attackTask({ kind: 'unit', id: foe.id }, task.goal, true)
+      u = { ...u, path: [] }
     }
   }
   if (task.type !== 'attack') return u
-  u = walker
 
   const target = resolve(index, task.target)!
-  const stats = statsOf(u.kind)
   if (distanceSqTo(target, u.x, u.y) <= stats.range * stats.range) {
-    let cooldown = task.cooldown
-    if (cooldown === 0) {
-      const key = task.target.id
-      const pool = task.target.kind === 'unit' ? hits.units : hits.buildings
-      pool.set(key, (pool.get(key) ?? 0) + damage(u.kind, target.defence))
-      if (stats.range > MELEE_REACH) hits.shots.push({ from: { x: u.x, y: u.y }, to: { x: target.x, y: target.y } })
-      cooldown = stats.attackTicks
-    }
-    return { ...u, path: [], task: { ...task, cooldown: Math.max(0, cooldown - 1) } }
+    if (!ready) return { ...u, path: [], task }
+    const pool = task.target.kind === 'unit' ? hits.units : hits.buildings
+    pool.set(task.target.id, (pool.get(task.target.id) ?? 0) + damage(u.kind, target.defence))
+    if (stats.range > MELEE_REACH) hits.shots.push({ from: { x: u.x, y: u.y }, to: { x: target.x, y: target.y } })
+    return { ...u, path: [], task, cooldown: stats.attackTicks - 1 }
   }
 
-  const cooldown = Math.max(0, task.cooldown - 1)
   const chaseTile = target.rect ? null : { x: Math.floor(target.x), y: Math.floor(target.y) }
   const moved = chaseTile !== null && (task.chaseTile === null || chaseTile.x !== task.chaseTile.x || chaseTile.y !== task.chaseTile.y)
   if (u.path.length > 0 && !(moved && task.repathIn <= 0)) {
-    return { ...u, task: { ...task, cooldown, repathIn: Math.max(0, task.repathIn - 1) } }
+    return { ...u, task: { ...task, repathIn: Math.max(0, task.repathIn - 1) } }
   }
   const at = tileOf(u)
-  const path = target.rect ? findPathToRect(world.terrain, at, target.rect) : findPath(world.terrain, at, chaseTile!)
+  let path = target.rect ? findPathToRect(world.terrain, at, target.rect) : findPath(world.terrain, at, chaseTile!)
+  if ((!path || path.length === 0) && stats.range > MELEE_REACH) path = pathToFiringSpot(world.terrain, at, target, stats.range)
   // No way there (or already as close as walking gets, yet out of reach): give up rather than wait forever.
   if (!path || path.length === 0) return afterAttack(world, u, task)
-  return { ...u, path, task: { ...task, cooldown, chaseTile, repathIn: REPATH_EVERY } }
+  return { ...u, path, task: { ...task, chaseTile, repathIn: REPATH_EVERY } }
 }
 
 /** True for a finished building that shoots (a tower). */
@@ -217,7 +245,7 @@ function guard(world: World, b: Building, hits: Hits): Building {
  * to grass and its training queue is lost.
  */
 export function advanceCombat(world: World): World {
-  const busy = world.units.some((u) => u.task.type === 'attack' || u.task.type === 'attackMove' || (u.kind !== 'worker' && u.task.type === 'idle'))
+  const busy = world.units.some((u) => u.task.type === 'attack' || u.task.type === 'attackMove' || (u.kind !== 'worker' && u.task.type === 'idle') || (u.cooldown ?? 0) > 0)
     || world.buildings.some(shoots)
   if (!busy) return world.shots.length === 0 ? world : { ...world, shots: [] }
 

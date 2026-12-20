@@ -30,10 +30,10 @@ const DRAG_BOX_COLOR = 0xffffff
 const GHOST_OK = 0x22c55e
 const GHOST_BAD = 0xef4444
 
-/** Arrow keys plus WASD, read every frame for camera scrolling. */
+/** Arrow keys plus W, S and D, read every frame for camera scrolling; A is attack-move. */
 type ScrollKeys = {
   arrows: Phaser.Types.Input.Keyboard.CursorKeys
-  wasd: Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>
+  wasd: Record<'W' | 'S' | 'D', Phaser.Input.Keyboard.Key>
 }
 
 /** Phaser scene for the playable map. */
@@ -98,7 +98,7 @@ export class MapScene extends Phaser.Scene {
 
     const keyboard = this.input.keyboard
     if (!keyboard) throw new Error('Keyboard input is not available')
-    this.keys = { arrows: keyboard.createCursorKeys(), wasd: keyboard.addKeys('W,A,S,D') as ScrollKeys['wasd'] }
+    this.keys = { arrows: keyboard.createCursorKeys(), wasd: keyboard.addKeys('W,S,D') as ScrollKeys['wasd'] }
     keyboard.on('keydown', (event: KeyboardEvent) => this.onKey(event))
 
     this.input.mouse?.disableContextMenu() // right-click gives orders, not the browser menu
@@ -114,9 +114,8 @@ export class MapScene extends Phaser.Scene {
     this.session.update(delta)
 
     const { arrows, wasd } = this.keys
-    // With units selected, A means attack-move, so it doesn't also scroll.
-    const aScrolls = this.selected.size === 0
-    const dx = Number(arrows.right.isDown || wasd.D.isDown) - Number(arrows.left.isDown || (aScrolls && wasd.A.isDown))
+    // A is the attack-move key, so it never scrolls: a key that scrolls or arms an army depending on the selection invites misclicks.
+    const dx = Number(arrows.right.isDown || wasd.D.isDown) - Number(arrows.left.isDown)
     const dy = Number(arrows.down.isDown || wasd.S.isDown) - Number(arrows.up.isDown || wasd.W.isDown)
     const distance = (SCROLL_PX_PER_S * delta) / 1000
     this.cameras.main.scrollX += dx * distance
