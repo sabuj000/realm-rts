@@ -7,6 +7,7 @@
  * Later milestones add units, buildings, resources and player commands.
  */
 import { createRng, restoreRng } from './rng.ts'
+import { generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
 
 /** Smallest and largest allowed map side, in tiles. */
 const MIN_MAP_SIZE = 16
@@ -24,6 +25,8 @@ export type World = {
   readonly mapWidth: number
   /** Map height in tiles. */
   readonly mapHeight: number
+  /** The ground; generated from the seed and never changed during a game. */
+  readonly terrain: Terrain
 }
 
 /** Settings for a new game. */
@@ -44,12 +47,16 @@ function assertMapSize(name: string, size: number): void {
 export function createWorld(config: WorldConfig): World {
   assertMapSize('mapWidth', config.mapWidth)
   assertMapSize('mapHeight', config.mapHeight)
+  const rng = createRng(config.seed)
+  // Terrain draws from the same generator first, so the seed alone decides the map.
+  const terrain = generateTerrain(config.mapWidth, config.mapHeight, rng, PLAYER_START)
   return {
     tick: 0,
     seed: config.seed,
-    rngState: createRng(config.seed).state(),
+    rngState: rng.state(),
     mapWidth: config.mapWidth,
     mapHeight: config.mapHeight,
+    terrain,
   }
 }
 
