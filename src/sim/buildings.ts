@@ -149,7 +149,8 @@ function sendBuilders(units: readonly Unit[], terrain: Terrain, player: number, 
 /** Applies a build order: places the building if `placementProblem` allows it, then sends the workers. */
 export function applyBuild(world: World, command: BuildCommand): World {
   const { player, kind, x, y } = command
-  if (!(kind in data.buildings) || placementProblem(world, player, kind, x, y) !== null) return world
+  // `hasOwn`, not `in`: a replayed or hand-written order could name 'toString' or '__proto__'.
+  if (!Object.hasOwn(data.buildings, kind) || placementProblem(world, player, kind, x, y) !== null) return world
   const stats = buildingStats(kind)
   const b: Building = { id: world.nextId, owner: player, kind, x, y, progress: 0, ...(stats.food > 0 ? { food: stats.food } : {}), queue: [] }
   const terrain = withBuildingTiles(world.terrain, footprint(b))

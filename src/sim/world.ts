@@ -107,6 +107,8 @@ function applyCommand(world: World, command: Command): World {
       return applyTrain(world, command)
     case 'cancelTrain':
       return applyCancelTrain(world, command)
+    default:
+      return world // an unknown order, e.g. from an old replay, changes nothing
   }
 }
 

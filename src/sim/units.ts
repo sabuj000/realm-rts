@@ -149,7 +149,11 @@ function nextStepBlocked(terrain: Terrain, u: Unit, next: TilePoint): boolean {
 /** A new path to the reachable tile nearest the end of the old one; empty if there is none. */
 function replan(terrain: Terrain, u: Unit): readonly TilePoint[] {
   const from = tileOf(u)
-  const end = nearestWalkable(terrain, u.path[u.path.length - 1]!, from)
+  const oldEnd = u.path[u.path.length - 1]!
+  // Usually the end is still open and reachable; the whole-map nearestWalkable scan is only for when it isn't.
+  const direct = findPath(terrain, from, oldEnd)
+  if (direct) return direct
+  const end = nearestWalkable(terrain, oldEnd, from)
   return end ? (findPath(terrain, from, end) ?? []) : []
 }
 

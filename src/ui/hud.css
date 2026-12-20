@@ -61,14 +61,14 @@
   padding: 4px 8px;
   cursor: pointer;
 }
-.hud button:hover:not(:disabled) {
+.hud button:hover:not([aria-disabled='true']) {
   background: #4b5563;
 }
 .hud button:focus-visible {
   outline: 2px solid #facc15;
   outline-offset: 2px;
 }
-.hud button:disabled {
+.hud button[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }

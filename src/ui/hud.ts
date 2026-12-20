@@ -57,6 +57,8 @@ export function costText(cost: Cost): string {
 /** Creates an element with a class and optional text. */
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag)
+  // Let go of focus after a click, so Space or Enter later doesn't press the button again (and spend again).
+  if (node instanceof HTMLButtonElement) node.addEventListener('click', () => node.blur())
   node.className = className
   node.textContent = text
   return node
@@ -168,7 +170,7 @@ export class Hud {
       const stock = view.world.players[view.player]?.stock
       for (const { kind, cost, button } of items) {
         const affordable = stock !== undefined && canAfford(stock, cost)
-        button.disabled = !affordable
+        setUnavailable(button, !affordable)
         button.title = affordable ? `Place a ${BUILDING_NAMES[kind].toLowerCase()}` : PROBLEM_TEXT.cost
         button.classList.toggle('active', view.placing === kind)
       }
@@ -216,7 +218,7 @@ export class Hud {
       const now = v.world.buildings.find((x) => x.id === b.id)
       if (!now) return
       const problem = trainProblem(v.world, v.player, now.id)
-      train.disabled = problem !== null
+      setUnavailable(train, problem !== null)
       train.title = problem ?? 'Train a worker'
       now.queue.forEach((item, i) => {
         const fill = bars[i]
@@ -226,6 +228,14 @@ export class Hud {
       setText(note, full ? 'Population is full: build houses to keep training' : '')
     }
   }
+}
+
+/**
+ * Marks a button as unavailable without disabling it: a disabled button
+ * ignores clicks, but a click should still show the reason on the message line.
+ */
+function setUnavailable(button: HTMLButtonElement, unavailable: boolean): void {
+  button.setAttribute('aria-disabled', String(unavailable))
 }
 
 /** Sets an element's text only when it differs, to avoid needless layout work every frame. */

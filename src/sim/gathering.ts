@@ -157,7 +157,10 @@ function headToDropOff(work: Work, u: Unit, task: GatherTask): Unit {
   const at = tileOf(u)
   const options = dropOffsFor(work.buildings, u, kind)
   if (options.some((b) => isBeside(footprint(b), at))) return headToResource(work, deliver(work, u), task)
+  // A failed search scans the worker's whole region, so rule out walled-off drop-offs with one flood fill first.
+  const reach = options.length > 1 ? reachableFrom(work.terrain, at) : null
   for (const b of options) {
+    if (reach && !reachableBeside(work.terrain, reach, footprint(b))) continue
     const path = findPathToRect(work.terrain, at, footprint(b))
     if (path) return { ...u, path, task: { ...task, phase: 'toDropOff', timer: 0 } }
   }

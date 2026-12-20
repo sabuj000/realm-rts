@@ -140,4 +140,13 @@ describe('buildings', () => {
       { type: 'construct', player: 0, buildingId: 99, workerIds: [1] },
     ] as const) expect(step(w, [command])).toEqual(step(w))
   })
+
+  it('ignores unknown building kinds and command types without throwing', () => {
+    const w = newWorld()
+    for (const kind of ['toString', 'constructor', '__proto__', 'castle']) {
+      const command = { type: 'build', player: 0, kind, x: 10, y: 10, workerIds: [1] } as unknown as Command
+      expect(step(w, [command])).toEqual(step(w))
+    }
+    expect(step(w, [{ type: 'dance', player: 0 } as unknown as Command])).toEqual(step(w))
+  })
 })
