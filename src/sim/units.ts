@@ -6,7 +6,7 @@
  * found by A*, and may overlap while walking; each gets its own tile to stop on.
  */
 import unitStats from '../data/units.json' with { type: 'json' }
-import type { MoveCommand } from './commands.ts'
+import type { AttackMoveCommand, MoveCommand } from './commands.ts'
 import type { Target } from './combat.ts'
 import type { Cost, ResourceKind } from './economy.ts'
 import { findPath, nearestWalkable } from './pathfinding.ts'
@@ -70,16 +70,20 @@ export type AttackTask = {
   readonly chaseTile: TilePoint | null
   /** Ticks until a moved target may cause a new path, so a chase doesn't search every tick. */
   readonly repathIn: number
+  /** Where an attack-move was heading; the unit walks on there once the target is gone. */
+  readonly goal?: TilePoint
 }
 
 /**
  * What a unit is doing. `move` lasts until it arrives; `build` until its
  * building is finished; `deliver` until its load is dropped off; `attack`
- * until its target is gone.
+ * until its target is gone; `attackMove` until it arrives, stopping to fight
+ * any enemy it sees on the way.
  */
 export type Task =
   | { readonly type: 'idle' }
   | { readonly type: 'move' }
+  | { readonly type: 'attackMove'; readonly goal: TilePoint }
   | { readonly type: 'build'; readonly buildingId: number }
   | GatherTask
   | { readonly type: 'deliver'; readonly buildingId: number }
@@ -161,8 +165,12 @@ export function tileOf(unit: Unit): TilePoint {
   return { x: Math.floor(unit.x), y: Math.floor(unit.y) }
 }
 
-/** Applies a move order: each of the player's listed units gets a path to its own tile near the target. */
-export function applyMove(units: readonly Unit[], terrain: Terrain, command: MoveCommand): readonly Unit[] {
+/**
+ * Applies a move or attack-move order: each of the player's listed units gets
+ * a path to its own tile near the target. In an attack-move, soldiers remember
+ * that tile as their goal; workers just move.
+ */
+export function applyMove(units: readonly Unit[], terrain: Terrain, command: MoveCommand | AttackMoveCommand): readonly Unit[] {
   const ids = new Set(command.unitIds)
   const movers = units.filter((u) => ids.has(u.id) && u.owner === command.player) // `units` is sorted by id
   if (movers.length === 0) return units
@@ -175,11 +183,18 @@ export function applyMove(units: readonly Unit[], terrain: Terrain, command: Mov
   // Terrain generation makes all grass one region, but buildings can wall some of it off; movers
   // cut off from the first one find no path and stay where they are.
   const targets = formationTiles(terrain, center, movers.length, tileOf(movers[0]!))
-  const paths = new Map(movers.map((u, i) => {
+  const orders = new Map(movers.map((u, i) => {
     const target = targets[i]
-    return [u.id, target ? (findPath(terrain, tileOf(u), target) ?? []) : []] as const
+    const path = target ? (findPath(terrain, tileOf(u), target) ?? []) : []
+    const task: Task = command.type === 'attackMove' && u.kind !== 'worker'
+      ? { type: 'attackMove', goal: path[path.length - 1] ?? tileOf(u) }
+      : { type: 'move' }
+    return [u.id, { path, task }] as const
   }))
-  return units.map((u) => (paths.has(u.id) ? { ...u, path: paths.get(u.id)!, task: { type: 'move' } } : u))
+  return units.map((u) => {
+    const order = orders.get(u.id)
+    return order ? { ...u, path: order.path, task: order.task } : u
+  })
 }
 
 /**
@@ -204,16 +219,21 @@ function replan(terrain: Terrain, u: Unit): readonly TilePoint[] {
   return end ? (findPath(terrain, from, end) ?? []) : []
 }
 
+/** True for tasks that end when the walk ends. */
+function arriving(task: Task): boolean {
+  return task.type === 'move' || task.type === 'attackMove'
+}
+
 /**
  * Moves every walking unit one tick along its path, first finding a new path
- * for any whose way is now blocked. A unit that arrives from a move order goes idle.
+ * for any whose way is now blocked. A unit that arrives from a move or attack-move goes idle.
  */
 export function moveUnits(units: readonly Unit[], terrain: Terrain): readonly Unit[] {
   return units.map((walker) => {
     let u = walker
     if (u.path[0] && nextStepBlocked(terrain, u, u.path[0])) u = { ...u, path: replan(terrain, u) }
     const next = u.path[0]
-    if (!next) return u.task.type === 'move' ? { ...u, task: { type: 'idle' } } : u
+    if (!next) return arriving(u.task) ? { ...u, task: { type: 'idle' } } : u
     const tx = next.x + 0.5
     const ty = next.y + 0.5
     const distance = Math.hypot(tx - u.x, ty - u.y)
@@ -221,7 +241,7 @@ export function moveUnits(units: readonly Unit[], terrain: Terrain): readonly Un
     // Close enough to reach this tick: land exactly on the centre so positions don't drift.
     if (distance <= speed + ARRIVE_EPSILON) {
       const path = u.path.slice(1)
-      return { ...u, x: tx, y: ty, path, task: path.length === 0 && u.task.type === 'move' ? { type: 'idle' } : u.task }
+      return { ...u, x: tx, y: ty, path, task: path.length === 0 && arriving(u.task) ? { type: 'idle' } : u.task }
     }
     return { ...u, x: u.x + ((tx - u.x) / distance) * speed, y: u.y + ((ty - u.y) / distance) * speed }
   })

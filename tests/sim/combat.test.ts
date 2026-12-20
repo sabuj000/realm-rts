@@ -1,6 +1,6 @@
 // Tests for combat: damage, attacking, chasing, simultaneous strikes and death.
 import { describe, it, expect } from 'vitest'
-import { buildingStats, populationCap } from '../../src/sim/buildings.ts'
+import { buildingStats, populationCap, type Building } from '../../src/sim/buildings.ts'
 import { damage } from '../../src/sim/combat.ts'
 import type { Command } from '../../src/sim/commands.ts'
 import { Tile, type Terrain } from '../../src/sim/terrain.ts'
@@ -16,6 +16,16 @@ function arena(units: Unit[], terrain?: Terrain): World {
   const w0 = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
   const w: World = { ...w0, units, nextId: 100 }
   return terrain ? { ...w, terrain, buildings: [] } : w
+}
+
+/** All grass. */
+function openGrass(): Terrain {
+  return { width: 64, height: 64, tiles: new Uint8Array(64 * 64) }
+}
+
+/** A complete tower for `owner` at (x, y), or an unfinished one. */
+function tower(id: number, owner: number, x: number, y: number, complete = true): Building {
+  return { id, owner, kind: 'tower', x, y, progress: complete ? buildingStats('tower').buildTicks : 0, queue: [], hp: buildingStats('tower').hp }
 }
 
 /** All grass, with a column of water at x = 8 splitting the map in two. */
@@ -139,5 +149,73 @@ describe('combat', () => {
     const a = play()
     expect(a.units.length).toBeLessThan(16)
     expect(a).toEqual(play())
+  })
+
+  describe('attack-move and towers', () => {
+    const attackMove = (unitIds: number[], x: number, y: number): Command => ({ type: 'attackMove', player: 0, unitIds, target: { x, y } })
+    const move = (unitIds: number[], x: number, y: number): Command => ({ type: 'move', player: 0, unitIds, target: { x, y } })
+    const marchers = () => [make(1, 0, 'spearman', 5.5, 10.5), make(2, 0, 'spearman', 5.5, 11.5), make(3, 1, 'worker', 12.5, 10.5)]
+
+    it('attack-moving soldiers fight enemies on the way, then carry on to the goal', () => {
+      let w = step(arena(marchers(), openGrass()), [attackMove([1, 2], 25.5, 10.5)])
+      expect(unit(w, 1)!.task).toMatchObject({ type: 'attackMove' })
+      w = run(w, 800)
+      expect(unit(w, 3)).toBeUndefined()
+      for (const id of [1, 2]) {
+        expect(unit(w, id)!.task).toEqual({ type: 'idle' })
+        expect(unit(w, id)!.x).toBeGreaterThan(22)
+      }
+    })
+
+    it('an attack-mover that sees an enemy building stops to attack it', () => {
+      const camp: Building = { id: 50, owner: 1, kind: 'house', x: 9, y: 4, progress: buildingStats('house').buildTicks, queue: [], hp: 40 }
+      let w: World = { ...arena([make(1, 0, 'swordsman', 5.5, 10.5)], openGrass()), buildings: [camp] }
+      w = run(step(w, [attackMove([1], 25.5, 10.5)]), 300)
+      expect(w.buildings.find((b) => b.id === 50)).toBeUndefined()
+    })
+
+    it('workers in an attack-move just move', () => {
+      const w = step(arena([make(1, 0, 'worker', 5.5, 10.5)], openGrass()), [attackMove([1], 25.5, 10.5)])
+      expect(unit(w, 1)!.task).toEqual({ type: 'move' })
+    })
+
+    it('a plain move walks past enemies without fighting', () => {
+      const w = run(step(arena(marchers(), openGrass()), [move([1, 2], 25.5, 10.5)]), 400)
+      expect(unit(w, 3)!.hp).toBe(25)
+      expect(unit(w, 1)!.x).toBeGreaterThan(22)
+    })
+
+    it('a tower shoots the nearest enemy in range and not one out of range', () => {
+      const units = [make(1, 1, 'worker', 12.5, 10.5), make(2, 1, 'worker', 14.5, 10.5), make(3, 1, 'worker', 20.5, 10.5)]
+      let w: World = { ...arena(units, openGrass()), buildings: [tower(50, 0, 10, 10)] }
+      w = step(w)
+      expect(w.units.map((u) => u.hp)).toEqual([18, 25, 25])
+      expect(w.shots).toEqual([{ from: { x: 10.5, y: 10.5 }, to: { x: 12.5, y: 10.5 } }])
+      w = run(w, 300)
+      expect(unit(w, 1)).toBeUndefined()
+      expect(unit(w, 3)!.hp).toBe(25)
+    })
+
+    it('an unfinished tower does not shoot', () => {
+      const w = run({ ...arena([make(1, 1, 'worker', 12.5, 10.5)], openGrass()), buildings: [tower(50, 0, 10, 10, false)] }, 100)
+      expect(unit(w, 1)!.hp).toBe(25)
+    })
+
+    it('60 against 60 for 600 ticks takes under 1500 ms', () => {
+      const kinds: UnitKind[] = ['spearman', 'swordsman', 'archer', 'cavalry']
+      const units: Unit[] = []
+      for (let i = 0; i < 60; i++) units.push(make(1 + i, 0, kinds[i % 4]!, 2.5 + (i % 12), 20.5 + Math.floor(i / 12)))
+      for (let i = 0; i < 60; i++) units.push(make(101 + i, 1, kinds[i % 4]!, 2.5 + (i % 12), 40.5 + Math.floor(i / 12)))
+      let w = arena(units, openGrass())
+      const start = performance.now()
+      w = step(w, [
+        attackMove(units.slice(0, 60).map((u) => u.id), 8.5, 42.5),
+        { type: 'attackMove', player: 1, unitIds: units.slice(60).map((u) => u.id), target: { x: 8.5, y: 22.5 } },
+      ])
+      w = run(w, 600)
+      const ms = performance.now() - start
+      expect(w.units.length).toBeLessThan(120)
+      expect(ms).toBeLessThan(1500)
+    })
   })
 })

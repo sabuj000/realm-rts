@@ -100,6 +100,7 @@ export function createWorld(config: WorldConfig): World {
 function applyCommand(world: World, command: Command): World {
   switch (command.type) {
     case 'move':
+    case 'attackMove':
       return { ...world, units: applyMove(world.units, world.terrain, command) }
     case 'build':
       return applyBuild(world, command)

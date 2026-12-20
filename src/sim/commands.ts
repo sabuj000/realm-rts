@@ -19,6 +19,18 @@ export type MoveCommand = {
   readonly target: { readonly x: number; readonly y: number }
 }
 
+/**
+ * Order some of a player's units to walk to a point, fighting any enemy they
+ * see on the way. Workers in the group just walk.
+ */
+export type AttackMoveCommand = {
+  readonly type: 'attackMove'
+  readonly player: number
+  readonly unitIds: readonly number[]
+  /** Destination in tiles; may be fractional, blocked or off the map. */
+  readonly target: { readonly x: number; readonly y: number }
+}
+
 /** Place a new building and send workers to build it. */
 export type BuildCommand = {
   readonly type: 'build'
@@ -78,4 +90,4 @@ export type AttackCommand = {
 }
 
 /** Any player order. */
-export type Command = MoveCommand | BuildCommand | ConstructCommand | GatherCommand | TrainCommand | CancelTrainCommand | AttackCommand
+export type Command = MoveCommand | AttackMoveCommand | BuildCommand | ConstructCommand | GatherCommand | TrainCommand | CancelTrainCommand | AttackCommand

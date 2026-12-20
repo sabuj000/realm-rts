@@ -35,6 +35,8 @@ export type Building = {
   readonly queue: readonly QueueItem[]
   /** Hit points left; the building is destroyed at 0. */
   readonly hp: number
+  /** Towers only: ticks until it may strike again; absent until it first strikes. */
+  readonly cooldown?: number
 }
 
 /** One unit in a building's training queue. */
