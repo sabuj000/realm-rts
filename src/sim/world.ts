@@ -4,9 +4,9 @@
  * Worlds are immutable values. `step` returns a new world instead of changing
  * the old one, so any past state can be kept for replays or debugging, and two
  * runs from the same seed can be compared with a plain equality check.
- * Later milestones add units, buildings, resources and player commands.
  */
 import { createRng, restoreRng } from './rng.ts'
+import { STARTING_STOCK, type Stock } from './economy.ts'
 import type { Command } from './commands.ts'
 import { generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
 import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
@@ -27,10 +27,21 @@ export type World = {
   readonly mapWidth: number
   /** Map height in tiles. */
   readonly mapHeight: number
-  /** The ground; generated from the seed and never changed during a game. */
+  /** The ground; generated from the seed, then changed (by copying) as buildings go up and resources run out. */
   readonly terrain: Terrain
   /** Every unit on the map, sorted by id. */
   readonly units: readonly Unit[]
+  /** Per-player state, indexed by player number; player 0 is the human. */
+  readonly players: readonly PlayerState[]
+  /** The next unused id for a unit or building. */
+  readonly nextId: number
+  /** Amount already gathered from each resource tile, by tile index; untouched tiles are absent. */
+  readonly taken: ReadonlyMap<number, number>
+}
+
+/** What one player owns besides units and buildings. */
+export type PlayerState = {
+  readonly stock: Stock
 }
 
 /** Settings for a new game. */
@@ -54,6 +65,7 @@ export function createWorld(config: WorldConfig): World {
   const rng = createRng(config.seed)
   // Terrain draws from the same generator first, so the seed alone decides the map.
   const terrain = generateTerrain(config.mapWidth, config.mapHeight, rng, PLAYER_START)
+  const units = startingUnits()
   return {
     tick: 0,
     seed: config.seed,
@@ -61,7 +73,10 @@ export function createWorld(config: WorldConfig): World {
     mapWidth: config.mapWidth,
     mapHeight: config.mapHeight,
     terrain,
-    units: startingUnits(),
+    units,
+    players: [{ stock: STARTING_STOCK }],
+    nextId: Math.max(...units.map((u) => u.id)) + 1,
+    taken: new Map(),
   }
 }
 

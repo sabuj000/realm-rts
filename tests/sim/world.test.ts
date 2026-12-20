@@ -34,4 +34,12 @@ describe('world', () => {
     expect(w.terrain.height).toBe(64)
     expect(w.terrain.tiles.length).toBe(64 * 64)
   })
+  it('gives player 0 the starting stock', () => {
+    const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+    expect(w.players[0]!.stock).toEqual({ food: 200, wood: 200, stone: 150, gold: 100 })
+  })
+  it('starts nextId above every starting id', () => {
+    const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+    for (const u of w.units) expect(w.nextId).toBeGreaterThan(u.id)
+  })
 })

@@ -64,4 +64,33 @@ describe('terrain', () => {
     expect(isWalkable(t, 64, 0)).toBe(false)
     expect(isWalkable(t, 0, 64)).toBe(false)
   })
+
+  /** Counts tiles of `type` whose distance from the start is 7 to 11. */
+  const nearStart = (t: Terrain, type: number) => {
+    let n = 0
+    t.tiles.forEach((v, i) => {
+      const d = Math.hypot((i % t.width) - PLAYER_START.x, Math.floor(i / t.width) - PLAYER_START.y)
+      if (v === type && d >= 7 && d <= 11) n++
+    })
+    return n
+  }
+
+  it.each(SEEDS)('places berries, stone and gold 7–11 tiles from the start (seed %s)', (seed) => {
+    const t = make(seed)
+    expect(nearStart(t, Tile.Berries)).toBeGreaterThanOrEqual(6)
+    expect(nearStart(t, Tile.Stone)).toBeGreaterThanOrEqual(4)
+    expect(nearStart(t, Tile.Gold)).toBeGreaterThanOrEqual(4)
+  })
+
+  it.each(SEEDS)('every resource tile touches a grass tile reachable from the start (seed %s)', (seed) => {
+    const t = make(seed)
+    const seen = reachable(t)
+    t.tiles.forEach((v, i) => {
+      if (v !== Tile.Berries && v !== Tile.Stone && v !== Tile.Gold) return
+      const x = i % t.width
+      const y = Math.floor(i / t.width)
+      const touches = MOVES.some(([dx, dy]) => isWalkable(t, x + dx, y + dy) && seen.has((y + dy) * t.width + x + dx))
+      expect(touches).toBe(true)
+    })
+  })
 })
