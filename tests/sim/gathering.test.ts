@@ -180,7 +180,7 @@ describe('gathering', () => {
     const play = () => {
       const w0 = newWorld()
       const extra: Unit[] = Array.from({ length: 15 }, (_, i) => ({
-        id: 7 + i, owner: 0, kind: 'worker', x: 4.5 + (i % 9), y: 10.5 + Math.floor(i / 9), path: [], task: { type: 'idle' }, carrying: null,
+        id: 7 + i, owner: 0, kind: 'worker', x: 4.5 + (i % 9), y: 10.5 + Math.floor(i / 9), path: [], task: { type: 'idle' }, carrying: null, hp: 25,
       }))
       let w: World = { ...w0, units: [...w0.units, ...extra], nextId: 22 }
       const ids = w.units.map((u) => u.id)

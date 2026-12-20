@@ -7,12 +7,41 @@
  */
 import unitStats from '../data/units.json' with { type: 'json' }
 import type { MoveCommand } from './commands.ts'
-import type { ResourceKind } from './economy.ts'
+import type { Cost, ResourceKind } from './economy.ts'
 import { findPath, nearestWalkable } from './pathfinding.ts'
 import { canStep, isWalkable, NEIGHBOURS, PLAYER_START, type Terrain, type TilePoint } from './terrain.ts'
 
-/** Unit types. Milestone 2 has one placeholder type. */
+/** Unit types. */
 export type UnitKind = keyof typeof unitStats
+
+/** What a unit counts as when damage bonuses are worked out; every building counts as `building`. */
+export type UnitClass = 'worker' | 'infantry' | 'archer' | 'cavalry'
+
+/** Stats for a unit type, from `src/data/units.json`. Distances are in tiles, times in ticks. */
+export type UnitStats = {
+  readonly class: UnitClass
+  readonly cost: Cost
+  readonly trainTicks: number
+  readonly hp: number
+  /** Damage per strike before bonus and armor. */
+  readonly attack: number
+  /** Taken off every strike this unit receives. */
+  readonly armor: number
+  /** How far it strikes, centre to centre (or to a building's edge). */
+  readonly range: number
+  /** Tiles per tick. */
+  readonly speed: number
+  readonly radius: number
+  /** How far it notices enemies on its own. */
+  readonly sight: number
+  /** Ticks between strikes. */
+  readonly attackTicks: number
+  /** Extra damage against each class it counters. */
+  readonly bonus: Readonly<Partial<Record<UnitClass | 'building', number>>>
+  /** Workers only: how much one load holds, and ticks per unit gathered. */
+  readonly carry?: number
+  readonly gatherTicks?: number
+}
 
 /**
  * A worker's gathering cycle: walk to the target, work beside it until the
@@ -57,11 +86,13 @@ export type Unit = {
   readonly path: readonly TilePoint[]
   readonly task: Task
   readonly carrying: Load | null
+  /** Hit points left; the unit dies at 0. */
+  readonly hp: number
 }
 
 /** Stats for a unit type, from `src/data/units.json`. */
-export function statsOf(kind: UnitKind): (typeof unitStats)[UnitKind] {
-  return unitStats[kind]
+export function statsOf(kind: UnitKind): UnitStats {
+  return unitStats[kind] as UnitStats
 }
 
 /** Below this distance a unit counts as having arrived; guards against rounding. */
@@ -78,6 +109,7 @@ export function startingUnits(): Unit[] {
     path: [],
     task: { type: 'idle' as const },
     carrying: null,
+    hp: statsOf('worker').hp,
   }))
 }
 

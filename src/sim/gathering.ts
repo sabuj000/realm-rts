@@ -213,13 +213,15 @@ function gatherTick(work: Work, u: Unit, task: GatherTask): Unit {
 
   const rect = sourceRect(work.terrain, work.buildings, u.owner, task)
   if (!rect || !isBeside(rect, tileOf(u))) return headToResource(work, u, task)
-  const stats = statsOf(u.kind)
-  if (task.timer + 1 < stats.gatherTicks) return { ...u, task: { ...task, timer: task.timer + 1 } }
+  // Only workers get gather tasks, and every worker has these stats.
+  const gatherTicks = statsOf(u.kind).gatherTicks!
+  const carry = statsOf(u.kind).carry!
+  if (task.timer + 1 < gatherTicks) return { ...u, task: { ...task, timer: task.timer + 1 } }
   takeOne(work, u.owner, task)
   // A load of a different resource is dropped, so a worker only ever carries one kind.
   const amount = (u.carrying?.kind === task.kind ? u.carrying.amount : 0) + 1
   const loaded: Unit = { ...u, carrying: { kind: task.kind, amount }, task: { ...task, timer: 0 } }
-  return amount >= stats.carry ? headToDropOff(work, loaded, task) : loaded
+  return amount >= carry ? headToDropOff(work, loaded, task) : loaded
 }
 
 /** One tick of work for a worker taking its load to a building it was sent to. */

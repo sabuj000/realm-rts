@@ -13,7 +13,7 @@ function firstTile(w: World, type: number): TilePoint {
   return { x: i % w.mapWidth, y: Math.floor(i / w.mapWidth) }
 }
 
-/** `w` with a house placed at (10, 10), unfinished, as building 7. */
+/** `w` with a house placed at (10, 10), unfinished, as building 8. */
 const withSite = (w: World) => step(w, [{ type: 'build', player: 0, kind: 'house', x: 10, y: 10, workerIds: [] }])
 
 describe('rightClickOrder', () => {
@@ -31,7 +31,7 @@ describe('rightClickOrder', () => {
 
   it('on an unfinished own building gives construct', () => {
     const w = withSite(newWorld())
-    expect(rightClickOrder(w, 0, [1, 2], { x: 10.5, y: 11.2 })).toEqual({ type: 'construct', player: 0, buildingId: 7, workerIds: [1, 2] })
+    expect(rightClickOrder(w, 0, [1, 2], { x: 10.5, y: 11.2 })).toEqual({ type: 'construct', player: 0, buildingId: 8, workerIds: [1, 2] })
   })
 
   it('on a drop-off while carrying gives construct', () => {

@@ -22,6 +22,11 @@ export const BUILDING_NAMES: Readonly<Record<BuildingKind, string>> = {
   farm: 'Farm',
   lumberCamp: 'Lumber camp',
   mine: 'Mine',
+  barracks: 'Barracks',
+  archeryRange: 'Archery range',
+  stable: 'Stable',
+  tower: 'Tower',
+  raiderCamp: 'Raider camp',
 }
 
 /** Buildings workers can place, with their hotkeys (matched against `KeyboardEvent.code`). */

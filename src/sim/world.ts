@@ -13,7 +13,7 @@ import {
 } from './buildings.ts'
 import type { Command } from './commands.ts'
 import { advanceGathering, applyDeliver, applyGather } from './gathering.ts'
-import { generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
+import { ENEMY_START, generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
 import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
 
 /** Smallest and largest allowed map side, in tiles. */
@@ -72,8 +72,9 @@ export function createWorld(config: WorldConfig): World {
   const rng = createRng(config.seed)
   // Terrain draws from the same generator first, so the seed alone decides the map.
   const units = startingUnits()
-  const buildings = startingBuildings(units.length + 1)
-  let terrain = generateTerrain(config.mapWidth, config.mapHeight, rng, PLAYER_START)
+  const enemy = ENEMY_START(config.mapWidth, config.mapHeight)
+  const buildings = startingBuildings(units.length + 1, enemy)
+  let terrain = generateTerrain(config.mapWidth, config.mapHeight, rng, PLAYER_START, enemy ? [enemy] : [])
   for (const b of buildings) terrain = withBuildingTiles(terrain, footprint(b))
   return {
     tick: 0,
@@ -84,7 +85,8 @@ export function createWorld(config: WorldConfig): World {
     terrain,
     units,
     buildings,
-    players: [{ stock: STARTING_STOCK }],
+    // Player 1 is the raider camp's owner; it has a stock so later milestones can give it an economy.
+    players: [{ stock: STARTING_STOCK }, { stock: STARTING_STOCK }],
     nextId: buildings[buildings.length - 1]!.id + 1,
     taken: new Map(),
   }

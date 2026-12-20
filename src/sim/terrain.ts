@@ -56,29 +56,47 @@ export function canStep(terrain: Terrain, x: number, y: number, dx: number, dy: 
   return isWalkable(terrain, x + dx, y) && isWalkable(terrain, x, y + dy)
 }
 
-/** Generates the terrain for a `width` × `height` map, keeping `start` clear and reachable. */
-export function generateTerrain(width: number, height: number, rng: Rng, start: TilePoint): Terrain {
+/** Maps narrower or shorter than this have no enemy corner: the two starts would overlap. */
+const MIN_ENEMY_MAP_SIZE = 40
+
+/** The enemy's start, in the corner opposite the player's, or `null` on maps too small for one. */
+export function ENEMY_START(width: number, height: number): TilePoint | null {
+  if (width < MIN_ENEMY_MAP_SIZE || height < MIN_ENEMY_MAP_SIZE) return null
+  return { x: width - 1 - PLAYER_START.x, y: height - 1 - PLAYER_START.y }
+}
+
+/**
+ * Generates the terrain for a `width` × `height` map, keeping `start` and
+ * every point in `others` clear, stocked with start resources, and reachable
+ * from `start`.
+ */
+export function generateTerrain(width: number, height: number, rng: Rng, start: TilePoint, others: readonly TilePoint[] = []): Terrain {
   const tiles = new Uint8Array(width * height) // starts as all grass (0)
   const terrain: Terrain = { width, height, tiles }
+  const starts = [start, ...others]
   const forests = Math.round((width * height) / TILES_PER_FOREST)
   const lakes = Math.round(forests / 2)
 
   for (let i = 0; i < forests + lakes; i++) {
     const type = i < forests ? Tile.Forest : Tile.Water
-    paintDisc(terrain, rng.int(0, width - 1), rng.int(0, height - 1), rng.int(MIN_PATCH_RADIUS, MAX_PATCH_RADIUS), type, start)
+    paintDisc(terrain, rng.int(0, width - 1), rng.int(0, height - 1), rng.int(MIN_PATCH_RADIUS, MAX_PATCH_RADIUS), type, starts)
   }
-  placeStartResources(terrain, rng, start)
-  scatterResources(terrain, rng, start)
+  // A road between the starts, carved before resources are placed and kept free of them,
+  // so no lake, forest or deposit can cut one start off from the other.
+  const road = new Set<number>()
+  for (const other of others) carvePath(terrain, other, start, new Set(), road)
+  for (const s of starts) placeStartResources(terrain, rng, s, road)
+  scatterResources(terrain, rng, starts, road)
   fillUnreachable(terrain, start)
   return terrain
 }
 
-/** Fills a disc of tiles with `type`, except near `start`. */
-function paintDisc(terrain: Terrain, cx: number, cy: number, radius: number, type: TileType, start: TilePoint): void {
+/** Fills a disc of tiles with `type`, except near any of `starts`. */
+function paintDisc(terrain: Terrain, cx: number, cy: number, radius: number, type: TileType, starts: readonly TilePoint[]): void {
   for (let y = Math.max(0, cy - radius); y <= Math.min(terrain.height - 1, cy + radius); y++) {
     for (let x = Math.max(0, cx - radius); x <= Math.min(terrain.width - 1, cx + radius); x++) {
       if (Math.hypot(x - cx, y - cy) > radius) continue
-      if (Math.hypot(x - start.x, y - start.y) <= START_CLEAR_RADIUS) continue
+      if (starts.some((s) => Math.hypot(x - s.x, y - s.y) <= START_CLEAR_RADIUS)) continue
       terrain.tiles[y * terrain.width + x] = type
     }
   }
@@ -135,7 +153,7 @@ const PLACEMENT_TRIES = 200
  * from the start, so every game opens with the same choices. Obstacles
  * touching them are cleared so workers can reach them.
  */
-function placeStartResources(terrain: Terrain, rng: Rng, start: TilePoint): void {
+function placeStartResources(terrain: Terrain, rng: Rng, start: TilePoint, road: ReadonlySet<number>): void {
   const features: Feature[] = [
     { type: Tile.Berries, offsets: BERRY_CLUMP },
     { type: Tile.Stone, offsets: DEPOSIT },
@@ -150,7 +168,8 @@ function placeStartResources(terrain: Terrain, rng: Rng, start: TilePoint): void
       const cells = feature.offsets.map(([dx, dy]) => ({ x: ax + dx, y: ay + dy }))
       const fits = cells.every((c) => {
         const d = Math.hypot(c.x - start.x, c.y - start.y)
-        return awayFromEdge(terrain, c.x, c.y) && d >= START_RESOURCE_MIN && d <= START_RESOURCE_MAX && !used.has(c.y * terrain.width + c.x)
+        const i = c.y * terrain.width + c.x
+        return awayFromEdge(terrain, c.x, c.y) && d >= START_RESOURCE_MIN && d <= START_RESOURCE_MAX && !used.has(i) && !road.has(i)
       })
       if (!fits) continue
       for (const c of cells) {
@@ -164,8 +183,8 @@ function placeStartResources(terrain: Terrain, rng: Rng, start: TilePoint): void
   }
 }
 
-/** Scatters more deposits and berry clumps over open grass, away from the start. */
-function scatterResources(terrain: Terrain, rng: Rng, start: TilePoint): void {
+/** Scatters more deposits and berry clumps over open grass, away from every start and off the road. */
+function scatterResources(terrain: Terrain, rng: Rng, starts: readonly TilePoint[], road: ReadonlySet<number>): void {
   const count = Math.round((terrain.width * terrain.height) / TILES_PER_SCATTERED)
   const features: Feature[] = [
     { type: Tile.Stone, offsets: DEPOSIT },
@@ -178,7 +197,9 @@ function scatterResources(terrain: Terrain, rng: Rng, start: TilePoint): void {
         const ax = rng.int(0, terrain.width - 1)
         const ay = rng.int(0, terrain.height - 1)
         const cells = feature.offsets.map(([dx, dy]) => ({ x: ax + dx, y: ay + dy }))
-        const fits = cells.every((c) => awayFromEdge(terrain, c.x, c.y) && isWalkable(terrain, c.x, c.y) && Math.hypot(c.x - start.x, c.y - start.y) > START_RESOURCE_MAX)
+        const fits = cells.every((c) =>
+          awayFromEdge(terrain, c.x, c.y) && isWalkable(terrain, c.x, c.y) && !road.has(c.y * terrain.width + c.x) &&
+          starts.every((s) => Math.hypot(c.x - s.x, c.y - s.y) > START_RESOURCE_MAX))
         if (!fits) continue
         for (const c of cells) terrain.tiles[c.y * terrain.width + c.x] = feature.type
         break
@@ -216,13 +237,15 @@ function awayFromEdge(terrain: Terrain, x: number, y: number): boolean {
  * Clears forest and water along an L-shaped line (across, then down or up)
  * from next to `from` to `to`, so a start resource is never sealed inside a
  * forest or behind a lake. Straight steps only, so the path never relies on
- * squeezing diagonally between obstacles.
+ * squeezing diagonally between obstacles. Every tile on the line is added to
+ * `record`, if given.
  */
-function carvePath(terrain: Terrain, from: TilePoint, to: TilePoint, keep: ReadonlySet<number>): void {
+function carvePath(terrain: Terrain, from: TilePoint, to: TilePoint, keep: ReadonlySet<number>, record?: Set<number>): void {
   let x = from.x
   let y = from.y
   const clear = () => {
     const i = y * terrain.width + x
+    record?.add(i)
     if (!keep.has(i) && (terrain.tiles[i] === Tile.Forest || terrain.tiles[i] === Tile.Water)) terrain.tiles[i] = Tile.Grass
   }
   while (x !== to.x) {

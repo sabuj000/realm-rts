@@ -1,5 +1,7 @@
 // Tests for the world state and its one-tick step function.
 import { describe, it, expect } from 'vitest'
+import { buildingStats, isComplete } from '../../src/sim/buildings.ts'
+import { statsOf } from '../../src/sim/units.ts'
 import { createWorld, step } from '../../src/sim/world.ts'
 
 /** Builds a 64×64 world and advances it `ticks` times. */
@@ -42,5 +44,22 @@ describe('world', () => {
     const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
     for (const u of w.units) expect(w.nextId).toBeGreaterThan(u.id)
     for (const b of w.buildings) expect(w.nextId).toBeGreaterThan(b.id)
+  })
+  it('player 1 has a raider camp in the far corner', () => {
+    const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+    expect(w.players).toHaveLength(2)
+    const camp = w.buildings.find((b) => b.owner === 1)!
+    expect(camp).toMatchObject({ id: 7, kind: 'raiderCamp', x: 54, y: 51, hp: 1800 })
+    expect(isComplete(camp)).toBe(true)
+    expect(w.nextId).toBe(8)
+  })
+  it('has no camp on maps too small for one', () => {
+    const w = createWorld({ seed: 1, mapWidth: 32, mapHeight: 32 })
+    expect(w.buildings.map((b) => b.kind)).toEqual(['townCenter'])
+  })
+  it('units and buildings start at full hp', () => {
+    const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+    for (const u of w.units) expect(u.hp).toBe(statsOf(u.kind).hp)
+    for (const b of w.buildings) expect(b.hp).toBe(buildingStats(b.kind).hp)
   })
 })
