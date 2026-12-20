@@ -11,8 +11,16 @@
 /** Licenses that allow free use, change and sharing, including commercially. */
 export const ALLOWED_LICENSES = ['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0'] as const
 
-/** Files that keep empty folders in git; they are not assets. */
-const IGNORED_FILES = new Set(['.gitkeep'])
+/**
+ * File names that are never assets: `.gitkeep` keeps empty folders in git,
+ * and the others are created by macOS Finder and Windows Explorer.
+ */
+const IGNORED_FILES = new Set(['.gitkeep', '.DS_Store', 'Thumbs.db', 'desktop.ini'])
+
+/** True if the file at `path` (relative to `assets/`) is not an asset and needs no credit. */
+export function isIgnoredAsset(path: string): boolean {
+  return IGNORED_FILES.has(path.split('/').pop() ?? '')
+}
 
 /** One row of the CREDITS.md table. */
 type CreditRow = { file: string; author: string; source: string; license: string }
@@ -57,7 +65,7 @@ function parseCredits(markdown: string): CreditRow[] {
 export function findCreditProblems(assetPaths: string[], creditsMarkdown: string): string[] {
   const problems: string[] = []
   const rows = parseCredits(creditsMarkdown)
-  const assets = new Set(assetPaths.filter((path) => !IGNORED_FILES.has(path.split('/').pop() ?? '')))
+  const assets = new Set(assetPaths.filter((path) => !isIgnoredAsset(path)))
   const credited = new Set(rows.map((row) => row.file))
 
   for (const asset of assets) {

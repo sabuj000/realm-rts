@@ -27,6 +27,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Never publish a version whose checks fail, even if CI hasn't finished yet.
+      - run: npm run check
       - run: npm run build
       - run: npm run check:build
       - uses: actions/upload-pages-artifact@v3

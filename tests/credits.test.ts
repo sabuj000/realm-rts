@@ -1,6 +1,6 @@
 // Tests for the asset credits check that keeps every asset's license on record.
 import { describe, it, expect } from 'vitest'
-import { findCreditProblems } from '../scripts/credits.ts'
+import { findCreditProblems, isIgnoredAsset } from '../scripts/credits.ts'
 
 /** Builds a CREDITS.md document with the given table rows. */
 const table = (...rows: string[]) =>
@@ -28,5 +28,16 @@ describe('findCreditProblems', () => {
   it('flags a credit for a file that does not exist', () => {
     const md = table('| gone.png | Jo | https://x.org | CC0-1.0 |')
     expect(findCreditProblems([], md)).toEqual(['gone.png: listed in CREDITS.md but not in assets/'])
+  })
+  it('ignores operating-system files such as .DS_Store, at any depth', () => {
+    expect(findCreditProblems(['.DS_Store', 'units/.DS_Store', 'units/Thumbs.db', 'desktop.ini'], table())).toEqual([])
+  })
+})
+
+describe('isIgnoredAsset', () => {
+  it('matches by file name, not by suffix', () => {
+    expect(isIgnoredAsset('units/.gitkeep')).toBe(true)
+    expect(isIgnoredAsset('units/.DS_Store')).toBe(true)
+    expect(isIgnoredAsset('tree.gitkeep')).toBe(false)
   })
 })

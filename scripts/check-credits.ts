@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { findCreditProblems } from './credits.ts'
+import { findCreditProblems, isIgnoredAsset } from './credits.ts'
 
 const ASSETS_DIR = 'assets'
 
@@ -20,5 +20,5 @@ if (problems.length > 0) {
   console.error(`\n${problems.length} credits problem(s). See CONTRIBUTING.md, "Assets".`)
   process.exit(1)
 }
-const counted = assetPaths.filter((path) => !path.endsWith('.gitkeep')).length
+const counted = assetPaths.filter((path) => !isIgnoredAsset(path)).length
 console.log(`Credits OK (${counted} files)`)
