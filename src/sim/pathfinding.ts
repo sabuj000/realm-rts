@@ -78,30 +78,70 @@ class OpenList {
  */
 export function findPath(terrain: Terrain, from: TilePoint, to: TilePoint): TilePoint[] | null {
   if (!isWalkable(terrain, to.x, to.y)) return null
-  if (from.x === to.x && from.y === to.y) return []
+  return search(terrain, from, (x, y) => x === to.x && y === to.y, (x, y) => octile(x, y, to.x, to.y))
+}
 
+/** A rectangle of tiles: top-left corner and size. */
+export type TileRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+
+/** How many tiles (x, y) lies outside `rect` on each axis; 0 when within its span. */
+function gapTo(rect: TileRect, x: number, y: number): [number, number] {
+  return [Math.max(rect.x - x, 0, x - (rect.x + rect.w - 1)), Math.max(rect.y - y, 0, y - (rect.y + rect.h - 1))]
+}
+
+/**
+ * Finds the shortest route to any walkable tile touching `rect` (diagonals
+ * count): how workers walk up to a resource, a building site or a drop-off.
+ * Returns `[]` if `from` already touches it, `null` if no touching tile is reachable.
+ */
+export function findPathToRect(terrain: Terrain, from: TilePoint, rect: TileRect): TilePoint[] | null {
+  return search(
+    terrain,
+    from,
+    (x, y) => {
+      const [gx, gy] = gapTo(rect, x, y)
+      return Math.max(gx, gy) === 1
+    },
+    (x, y) => {
+      // Distance to the nearest touching tile: one less than the gap on each axis.
+      const [gx, gy] = gapTo(rect, x, y)
+      return octile(Math.max(gx - 1, 0), Math.max(gy - 1, 0), 0, 0)
+    },
+  )
+}
+
+/**
+ * A* from `from` until a tile passes `isGoal`, guided by `estimate` (which
+ * must never overestimate the remaining cost, or paths may not be shortest).
+ */
+function search(
+  terrain: Terrain,
+  from: TilePoint,
+  isGoal: (x: number, y: number) => boolean,
+  estimate: (x: number, y: number) => number,
+): TilePoint[] | null {
+  if (isGoal(from.x, from.y)) return []
   const { width } = terrain
   const size = terrain.width * terrain.height
   const cost = new Float64Array(size).fill(Infinity) // best known cost from `from`
   const cameFrom = new Int32Array(size).fill(-1)
   const closed = new Uint8Array(size)
   const start = from.y * width + from.x
-  const goal = to.y * width + to.x
 
   const open = new OpenList()
   cost[start] = 0
-  const h0 = octile(from.x, from.y, to.x, to.y)
+  const h0 = estimate(from.x, from.y)
   open.push({ f: h0, h: h0, index: start })
 
   while (open.size > 0) {
     const current = open.pop()!
     // The same tile can be queued more than once; only its first (cheapest) visit counts.
     if (closed[current.index]) continue
-    if (current.index === goal) return rebuild(cameFrom, goal, start, width)
-    closed[current.index] = 1
-
     const x = current.index % width
     const y = (current.index - x) / width
+    if (isGoal(x, y)) return rebuild(cameFrom, current.index, start, width)
+    closed[current.index] = 1
+
     for (const [dx, dy] of NEIGHBOURS) {
       if (!canStep(terrain, x, y, dx, dy)) continue
       const next = (y + dy) * width + (x + dx)
@@ -110,7 +150,7 @@ export function findPath(terrain: Terrain, from: TilePoint, to: TilePoint): Tile
       if (g >= cost[next]!) continue
       cost[next] = g
       cameFrom[next] = current.index
-      const h = octile(x + dx, y + dy, to.x, to.y)
+      const h = estimate(x + dx, y + dy)
       open.push({ f: g + h, h, index: next })
     }
   }
