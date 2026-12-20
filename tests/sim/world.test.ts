@@ -28,4 +28,10 @@ describe('world', () => {
   it.each([15, 257, 32.5])('rejects map size %s', (size) => {
     expect(() => createWorld({ seed: 1, mapWidth: size, mapHeight: 64 })).toThrow(RangeError)
   })
+  it('has 64×64 terrain', () => {
+    const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+    expect(w.terrain.width).toBe(64)
+    expect(w.terrain.height).toBe(64)
+    expect(w.terrain.tiles.length).toBe(64 * 64)
+  })
 })

@@ -14,4 +14,21 @@ describe('session', () => {
     for (let i = 0; i < 60; i++) s.update(1000 / 60)
     expect(s.world().tick).toBe(20)
   })
+  it('delivers an issued command on the next tick, not before', () => {
+    const s = createSession({ seed: 5, mapWidth: 64, mapHeight: 64 })
+    s.issue({ type: 'move', player: 0, unitIds: [1], target: { x: 12.5, y: 8.5 } })
+    s.update(10) // less than one tick: the order waits
+    expect(s.world().units[0]!.path).toEqual([])
+    s.update(40) // completes the tick: the order is applied
+    expect(s.world().units[0]!.path.length).toBe(6)
+    for (let i = 0; i < 60; i++) s.update(50)
+    expect([s.world().units[0]!.x, s.world().units[0]!.y]).toEqual([12.5, 8.5])
+  })
+  it('keeps the world from one tick earlier for smooth drawing', () => {
+    const s = createSession({ seed: 5, mapWidth: 64, mapHeight: 64 })
+    expect(s.previousWorld()).toBe(s.world())
+    s.update(150) // three ticks
+    expect(s.world().tick).toBe(3)
+    expect(s.previousWorld().tick).toBe(2)
+  })
 })
