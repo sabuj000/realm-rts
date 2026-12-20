@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../../src/game/selection.ts'
 import type { Unit } from '../../src/sim/units.ts'
 
-const u = (id: number, x: number, y: number, owner = 0): Unit => ({ id, owner, kind: 'worker', x, y, path: [] })
+const u = (id: number, x: number, y: number, owner = 0): Unit => ({ id, owner, kind: 'worker', x, y, path: [], task: { type: 'idle' }, carrying: null })
 const units = [u(1, 2.5, 2.5), u(2, 2.7, 2.5), u(3, 6.5, 6.5), u(4, 4.5, 4.5, 1)]
 
 describe('unitAt', () => {

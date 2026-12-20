@@ -5,6 +5,7 @@
  * them to the simulation one tick at a time. Keeping orders as plain data
  * means a game can be replayed from its seed and its list of commands.
  */
+import type { BuildingKind } from './buildings.ts'
 
 /** Order some of a player's units to walk to a point. */
 export type MoveCommand = {
@@ -16,5 +17,25 @@ export type MoveCommand = {
   readonly target: { readonly x: number; readonly y: number }
 }
 
-/** Any player order. Later milestones add build, train, gather and attack. */
-export type Command = MoveCommand
+/** Place a new building and send workers to build it. */
+export type BuildCommand = {
+  readonly type: 'build'
+  readonly player: number
+  readonly kind: BuildingKind
+  /** Top-left tile of the building. */
+  readonly x: number
+  readonly y: number
+  /** Workers to send; may be empty, leaving the site for later. */
+  readonly workerIds: readonly number[]
+}
+
+/** Send workers to help build one of the player's unfinished buildings. */
+export type ConstructCommand = {
+  readonly type: 'construct'
+  readonly player: number
+  readonly buildingId: number
+  readonly workerIds: readonly number[]
+}
+
+/** Any player order. Later tasks and milestones add gather, train and attack. */
+export type Command = MoveCommand | BuildCommand | ConstructCommand

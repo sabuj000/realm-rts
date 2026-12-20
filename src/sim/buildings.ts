@@ -1,0 +1,199 @@
+/**
+ * Buildings: where they may be placed, how workers build them, and the
+ * population they allow.
+ *
+ * A building blocks its tiles (`Tile.Building`) from the moment it is placed,
+ * so pathfinding avoids it with no special case. Its position is its top-left
+ * tile. Construction is counted in worker-ticks: each worker next to the
+ * building adds 1 to `progress` per tick until it reaches `buildTicks`.
+ */
+import data from '../data/buildings.json' with { type: 'json' }
+import type { BuildCommand, ConstructCommand } from './commands.ts'
+import { canAfford, spend, type Cost, type ResourceKind } from './economy.ts'
+import { findPathToRect, type TileRect } from './pathfinding.ts'
+import { PLAYER_START, Tile, type Terrain, type TilePoint } from './terrain.ts'
+import type { Unit } from './units.ts'
+import type { World } from './world.ts'
+
+/** Building types. */
+export type BuildingKind = keyof typeof data.buildings
+
+/** One building on the map, finished or not. */
+export type Building = {
+  readonly id: number
+  /** Player number; 0 is the human player. */
+  readonly owner: number
+  readonly kind: BuildingKind
+  /** Top-left tile. */
+  readonly x: number
+  readonly y: number
+  /** Worker-ticks of construction done, from 0 to the kind's `buildTicks`. */
+  readonly progress: number
+  /** Food left in a farm; absent for other kinds. */
+  readonly food?: number
+}
+
+/** Stats for a building type, from `src/data/buildings.json`. */
+export type BuildingStats = {
+  /** Side length in tiles; every building is square. */
+  readonly size: number
+  readonly cost: Cost
+  readonly buildTicks: number
+  /** Population the completed building adds to its owner's cap. */
+  readonly population: number
+  /** Resources workers may drop off here once it is complete. */
+  readonly dropOff: readonly ResourceKind[]
+  /** Food a new building of this kind holds (farms). */
+  readonly food: number
+}
+
+/** Stats for a building type. */
+export function buildingStats(kind: BuildingKind): BuildingStats {
+  return data.buildings[kind] as BuildingStats
+}
+
+/** Why a building can't go somewhere: see `placementProblem`. */
+export type PlacementProblem = 'cost' | 'blocked' | 'unit' | 'outside'
+
+/** True once construction is finished. */
+export function isComplete(b: Building): boolean {
+  return b.progress >= buildingStats(b.kind).buildTicks
+}
+
+/** The tiles a building covers. */
+export function footprint(b: { readonly kind: BuildingKind; readonly x: number; readonly y: number }): TileRect {
+  const size = buildingStats(b.kind).size
+  return { x: b.x, y: b.y, w: size, h: size }
+}
+
+/** The player's town center at the start: complete, above the row of starting workers. */
+export function startingBuildings(firstId: number): Building[] {
+  return [{
+    id: firstId,
+    owner: 0,
+    kind: 'townCenter',
+    x: PLAYER_START.x - 1,
+    y: PLAYER_START.y - 4,
+    progress: buildingStats('townCenter').buildTicks,
+  }]
+}
+
+/** A copy of `terrain` with every tile of `rect` set to `Tile.Building`. */
+export function withBuildingTiles(terrain: Terrain, rect: TileRect): Terrain {
+  const tiles = terrain.tiles.slice()
+  for (let y = rect.y; y < rect.y + rect.h; y++) tiles.fill(Tile.Building, y * terrain.width + rect.x, y * terrain.width + rect.x + rect.w)
+  return { ...terrain, tiles }
+}
+
+/**
+ * Why `player` can't place a `kind` building with its top-left tile at (x, y),
+ * or `null` if they can. Checked in this order: the player can't afford it;
+ * part of it is off the map; a tile is not open grass; a unit stands on it.
+ */
+export function placementProblem(world: World, player: number, kind: BuildingKind, x: number, y: number): PlacementProblem | null {
+  const owner = world.players[player]
+  if (!owner || !canAfford(owner.stock, buildingStats(kind).cost)) return 'cost'
+  const rect = footprint({ kind, x, y })
+  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x + rect.w > world.mapWidth || y + rect.h > world.mapHeight) {
+    return 'outside'
+  }
+  for (let ty = y; ty < y + rect.h; ty++) {
+    for (let tx = x; tx < x + rect.w; tx++) if (world.terrain.tiles[ty * world.mapWidth + tx] !== Tile.Grass) return 'blocked'
+  }
+  for (const u of world.units) {
+    if (touches(rect, { x: Math.floor(u.x), y: Math.floor(u.y) }, 0)) return 'unit'
+  }
+  return null
+}
+
+/** True if `p` is within `margin` tiles of `rect` (diagonals count); margin 0 means inside it. */
+function touches(rect: TileRect, p: TilePoint, margin: number): boolean {
+  return p.x >= rect.x - margin && p.x < rect.x + rect.w + margin && p.y >= rect.y - margin && p.y < rect.y + rect.h + margin
+}
+
+/** True if a unit standing on `p` can build or use a building covering `rect`. */
+export function isBeside(rect: TileRect, p: TilePoint): boolean {
+  return touches(rect, p, 1) && !touches(rect, p, 0)
+}
+
+/**
+ * Sends the player's listed workers to build `b`: each gets the build task and
+ * a path to a tile beside it. Workers that can't reach it, or that aren't the
+ * player's, are left as they were.
+ */
+function sendBuilders(units: readonly Unit[], terrain: Terrain, player: number, workerIds: readonly number[], b: Building): readonly Unit[] {
+  const ids = new Set(workerIds)
+  const rect = footprint(b)
+  return units.map((u) => {
+    if (!ids.has(u.id) || u.owner !== player || u.kind !== 'worker') return u
+    const path = findPathToRect(terrain, { x: Math.floor(u.x), y: Math.floor(u.y) }, rect)
+    return path ? { ...u, path, task: { type: 'build', buildingId: b.id } } : u
+  })
+}
+
+/** Applies a build order: places the building if `placementProblem` allows it, then sends the workers. */
+export function applyBuild(world: World, command: BuildCommand): World {
+  const { player, kind, x, y } = command
+  if (!(kind in data.buildings) || placementProblem(world, player, kind, x, y) !== null) return world
+  const stats = buildingStats(kind)
+  const b: Building = { id: world.nextId, owner: player, kind, x, y, progress: 0, ...(stats.food > 0 ? { food: stats.food } : {}) }
+  const terrain = withBuildingTiles(world.terrain, footprint(b))
+  return {
+    ...world,
+    terrain,
+    players: world.players.map((p, i) => (i === player ? { ...p, stock: spend(p.stock, stats.cost) } : p)),
+    buildings: [...world.buildings, b], // ids only grow, so appending keeps the list sorted
+    nextId: world.nextId + 1,
+    units: sendBuilders(world.units, terrain, player, command.workerIds, b),
+  }
+}
+
+/** Applies an order to help build one of the player's unfinished buildings. */
+export function applyConstruct(world: World, command: ConstructCommand): World {
+  const b = world.buildings.find((b) => b.id === command.buildingId)
+  if (!b || b.owner !== command.player || isComplete(b)) return world
+  return { ...world, units: sendBuilders(world.units, world.terrain, command.player, command.workerIds, b) }
+}
+
+/**
+ * One tick of construction. Builders are handled in id order; each one beside
+ * its building adds 1 to its progress, never past `buildTicks`. A builder
+ * whose building is finished or gone goes idle; one that has stopped walking
+ * but isn't beside it (its path was changed around a new building) looks for
+ * a new path, and goes idle if there is none.
+ */
+export function advanceConstruction(world: World): World {
+  if (!world.units.some((u) => u.task.type === 'build')) return world
+  const buildings = new Map(world.buildings.map((b) => [b.id, b]))
+  let changed = false
+  const units = world.units.map((u): Unit => {
+    if (u.task.type !== 'build' || u.path.length > 0) return u
+    const b = buildings.get(u.task.buildingId)
+    if (!b || isComplete(b)) return { ...u, task: { type: 'idle' } }
+    const rect = footprint(b)
+    const at = { x: Math.floor(u.x), y: Math.floor(u.y) }
+    if (!isBeside(rect, at)) {
+      const path = findPathToRect(world.terrain, at, rect)
+      return path && path.length > 0 ? { ...u, path } : { ...u, task: { type: 'idle' } }
+    }
+    const done = { ...b, progress: b.progress + 1 }
+    buildings.set(b.id, done)
+    changed = true
+    return isComplete(done) ? { ...u, task: { type: 'idle' } } : u
+  })
+  return { ...world, units, buildings: changed ? world.buildings.map((b) => buildings.get(b.id)!) : world.buildings }
+}
+
+/** The most units `player` may have: the population of their completed buildings, up to the game's limit. */
+export function populationCap(world: World, player: number): number {
+  let sum = 0
+  for (const b of world.buildings) if (b.owner === player && isComplete(b)) sum += buildingStats(b.kind).population
+  return Math.min(data.populationLimit, sum)
+}
+
+/** How many units `player` has. */
+export function population(world: World, player: number): number {
+  let n = 0
+  for (const u of world.units) if (u.owner === player) n++
+  return n
+}

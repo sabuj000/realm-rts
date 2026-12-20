@@ -41,5 +41,6 @@ describe('world', () => {
   it('starts nextId above every starting id', () => {
     const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
     for (const u of w.units) expect(w.nextId).toBeGreaterThan(u.id)
+    for (const b of w.buildings) expect(w.nextId).toBeGreaterThan(b.id)
   })
 })
