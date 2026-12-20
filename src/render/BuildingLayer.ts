@@ -5,13 +5,15 @@
  * placed or a resource runs out), which `step` signals by handing over a new
  * terrain object. Buildings are few, so they are redrawn every frame. Both
  * cameras see these graphics, so the minimap shows them too; the letters on
- * buildings are kept off the minimap, where they would be unreadable.
+ * buildings are kept off the minimap, where they would be unreadable. A health
+ * bar shows over a damaged or selected building.
  */
 import Phaser from 'phaser'
 import { buildingStats, footprint, isComplete, type BuildingKind } from '../sim/buildings.ts'
 import { Tile, type Terrain } from '../sim/terrain.ts'
 import type { World } from '../sim/world.ts'
 import { TILE_PX } from './coords.ts'
+import { drawHealthBar } from './healthBar.ts'
 
 /** Two grass tones, alternated in a checkerboard so scrolling is visible. */
 const GRASS_COLORS = [0x4f7a3a, 0x58853f] as const
@@ -75,6 +77,8 @@ export class BuildingLayer {
         g.fillStyle(OUTLINE_COLOR).fillRect(x + 6, y + h - 12, w - 12, 6)
         g.fillStyle(PROGRESS_COLOR).fillRect(x + 6, y + h - 12, ((w - 12) * b.progress) / buildingStats(b.kind).buildTicks, 6)
       }
+      const maxHp = buildingStats(b.kind).hp
+      if (b.id === selectedBuilding || b.hp < maxHp) drawHealthBar(g, x + 6, y - 8, w - 12, b.hp / maxHp)
       this.letterFor(b.id, b.kind).setPosition(x + w / 2, y + h / 2).setAlpha(done ? 1 : 0.6)
     }
     // Drop the letters of buildings that are gone (an emptied farm).

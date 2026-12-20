@@ -9,7 +9,9 @@
 import { trainProblem, PROBLEM_TEXT } from '../game/orders.ts'
 import { buildingStats, isComplete, population, populationCap, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford, RESOURCE_KINDS, type Cost } from '../sim/economy.ts'
-import { statsOf } from '../sim/units.ts'
+import { TICK_RATE } from '../sim/constants.ts'
+import { nextRaidTick } from '../sim/raids.ts'
+import { statsOf, type UnitKind } from '../sim/units.ts'
 import type { World } from '../sim/world.ts'
 
 /** How long an error message stays on screen. */
@@ -35,7 +37,36 @@ export const BUILD_KEYS: readonly { kind: BuildingKind; key: string; code: strin
   { kind: 'farm', key: 'F', code: 'KeyF' },
   { kind: 'lumberCamp', key: 'L', code: 'KeyL' },
   { kind: 'mine', key: 'M', code: 'KeyM' },
+  { kind: 'barracks', key: 'B', code: 'KeyB' },
+  { kind: 'archeryRange', key: 'R', code: 'KeyR' },
+  { kind: 'stable', key: 'G', code: 'KeyG' },
+  { kind: 'tower', key: 'T', code: 'KeyT' },
 ]
+
+/** Hotkeys for a selected building's train buttons, in the order of its `trains` list. */
+export const TRAIN_KEYS: readonly { key: string; code: string }[] = [
+  { key: 'Q', code: 'KeyQ' },
+  { key: 'E', code: 'KeyE' },
+  { key: 'R', code: 'KeyR' },
+]
+
+/** Display names of unit types. */
+export const UNIT_NAMES: Readonly<Record<UnitKind, string>> = {
+  worker: 'Worker',
+  spearman: 'Spearman',
+  swordsman: 'Swordsman',
+  archer: 'Archer',
+  cavalry: 'Cavalry',
+}
+
+/** Unit type names for a count of more than one, in lower case. */
+const UNIT_PLURALS: Readonly<Record<UnitKind, string>> = {
+  worker: 'workers',
+  spearman: 'spearmen',
+  swordsman: 'swordsmen',
+  archer: 'archers',
+  cavalry: 'cavalry',
+}
 
 /** What the HUD shows: the world and the interface state around it. */
 export type HudView = {
@@ -50,13 +81,21 @@ export type HudView = {
 /** What the HUD's buttons do; the scene supplies these. */
 export type HudActions = {
   build(kind: BuildingKind): void
-  train(): void
+  train(kind: UnitKind): void
   cancelTrain(index: number): void
 }
 
 /** A cost as text, e.g. "30 wood" or "300 wood, 200 stone". */
 export function costText(cost: Cost): string {
   return RESOURCE_KINDS.filter((k) => (cost[k] ?? 0) > 0).map((k) => `${cost[k]} ${k}`).join(', ')
+}
+
+/** The raid line for the HUD bar: time to the next raid as m:ss, or that the camp has fallen. */
+export function raidText(world: World): string {
+  const next = nextRaidTick(world)
+  if (next === null) return 'Raider camp destroyed'
+  const seconds = Math.ceil((next - world.tick) / TICK_RATE)
+  return `Next raid ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 /** Creates an element with a class and optional text. */
@@ -75,6 +114,7 @@ export class Hud {
   private readonly stock = new Map<string, HTMLElement>()
   private readonly pop: HTMLElement
   private readonly tick: HTMLElement
+  private readonly raid: HTMLElement
   private readonly panel: HTMLDivElement
   private readonly message: HTMLDivElement
   private readonly actions: HudActions
@@ -103,8 +143,9 @@ export class Hud {
     const popItem = el('span', '', 'Population ')
     this.pop = el('b', '')
     popItem.append(this.pop)
+    this.raid = el('span', 'hud-raid')
     this.tick = el('span', 'hud-tick')
-    bar.append(popItem, this.tick)
+    bar.append(popItem, this.raid, this.tick)
 
     this.panel = el('div', 'hud-panel')
     this.message = el('div', 'hud-message')
@@ -119,6 +160,7 @@ export class Hud {
     const stock = world.players[player]?.stock
     for (const kind of RESOURCE_KINDS) setText(this.stock.get(kind)!, String(stock?.[kind] ?? 0))
     setText(this.pop, `${population(world, player)} / ${populationCap(world, player)}`)
+    setText(this.raid, raidText(world))
     setText(this.tick, `tick ${world.tick}`)
 
     const key = this.keyFor(view)
@@ -147,15 +189,35 @@ export class Hud {
   private keyFor(view: HudView): string {
     const b = view.world.buildings.find((x) => x.id === view.selectedBuilding)
     if (b) return `building ${b.id} ${isComplete(b)} ${b.queue.length}`
-    const workers = view.world.units.some((u) => view.selectedUnits.has(u.id) && u.owner === view.player && u.kind === 'worker')
-    return workers ? 'workers' : ''
+    const mine = view.world.units.filter((u) => view.selectedUnits.has(u.id) && u.owner === view.player)
+    if (mine.some((u) => u.kind === 'worker')) return 'workers'
+    return mine.length > 0 ? 'soldiers' : ''
   }
 
   /** Fills the panel for the current selection and returns a function that refreshes it. */
   private buildPanel(view: HudView): (view: HudView) => void {
     if (this.panelKey === 'workers') return this.buildWorkerPanel()
+    if (this.panelKey === 'soldiers') return this.buildSoldierPanel()
     if (this.panelKey.startsWith('building')) return this.buildBuildingPanel(view)
     return () => {}
+  }
+
+  /** The panel for selected soldiers: how many of each kind, and their hit points together. */
+  private buildSoldierPanel(): (view: HudView) => void {
+    const title = el('p', 'hud-title', 'Soldiers')
+    const counts = el('div', '')
+    const health = el('div', 'hud-note')
+    const hint = el('div', 'hud-note', 'Right-click an enemy to attack. A, then click: attack-move.')
+    this.panel.append(title, counts, health, hint)
+    return (view) => {
+      const mine = view.world.units.filter((u) => view.selectedUnits.has(u.id) && u.owner === view.player)
+      const byKind = new Map<UnitKind, number>()
+      for (const u of mine) byKind.set(u.kind, (byKind.get(u.kind) ?? 0) + 1)
+      setText(counts, [...byKind].map(([kind, n]) => `${n} ${n === 1 ? UNIT_NAMES[kind].toLowerCase() : UNIT_PLURALS[kind]}`).join(', '))
+      const hp = mine.reduce((sum, u) => sum + u.hp, 0)
+      const max = mine.reduce((sum, u) => sum + statsOf(u.kind).hp, 0)
+      setText(health, `Hit points ${hp} / ${max}`)
+    }
   }
 
   /** The build buttons shown while workers are selected. */
@@ -195,13 +257,17 @@ export class Hud {
         if (now) setText(line, `Under construction: ${Math.floor((100 * now.progress) / stats.buildTicks)}%`)
       }
     }
-    if (!stats.trains.includes('worker')) return () => {}
+    if (stats.trains.length === 0) return () => {}
 
-    const worker = statsOf('worker')
-    const train = el('button', '', 'Train worker (Q)')
-    train.type = 'button'
-    train.append(el('span', 'hud-cost', costText(worker.cost)))
-    train.addEventListener('click', () => this.actions.train())
+    const buttons = el('div', 'hud-buttons')
+    const trainButtons = stats.trains.slice(0, TRAIN_KEYS.length).map((kind, i) => {
+      const button = el('button', '', `Train ${UNIT_NAMES[kind].toLowerCase()} (${TRAIN_KEYS[i]!.key})`)
+      button.type = 'button'
+      button.append(el('span', 'hud-cost', costText(statsOf(kind).cost)))
+      button.addEventListener('click', () => this.actions.train(kind))
+      buttons.append(button)
+      return { kind, button }
+    })
     const queue = el('div', 'hud-queue')
     const bars = b.queue.map((item, i) => {
       const row = el('div', 'hud-queue-item')
@@ -211,23 +277,25 @@ export class Hud {
       const cancel = el('button', '', '✕')
       cancel.type = 'button'
       cancel.title = `Cancel and refund ${costText(statsOf(item.kind).cost)}`
-      cancel.setAttribute('aria-label', `Cancel worker ${i + 1}`)
+      cancel.setAttribute('aria-label', `Cancel ${UNIT_NAMES[item.kind].toLowerCase()} ${i + 1}`)
       cancel.addEventListener('click', () => this.actions.cancelTrain(i))
       row.append(bar, cancel)
       queue.append(row)
       return fill
     })
     const note = el('div', 'hud-note')
-    this.panel.append(train, queue, note)
+    this.panel.append(buttons, queue, note)
     return (v) => {
       const now = v.world.buildings.find((x) => x.id === b.id)
       if (!now) return
-      const problem = trainProblem(v.world, v.player, now.id)
-      setUnavailable(train, problem !== null)
-      train.title = problem ?? 'Train a worker'
+      for (const { kind, button } of trainButtons) {
+        const problem = trainProblem(v.world, v.player, now.id, kind)
+        setUnavailable(button, problem !== null)
+        button.title = problem ?? `Train a ${UNIT_NAMES[kind].toLowerCase()}`
+      }
       now.queue.forEach((item, i) => {
         const fill = bars[i]
-        if (fill) fill.style.width = `${i === 0 ? Math.round(100 * (1 - item.ticksLeft / worker.trainTicks)) : 0}%`
+        if (fill) fill.style.width = `${i === 0 ? Math.round(100 * (1 - item.ticksLeft / statsOf(item.kind).trainTicks)) : 0}%`
       })
       const full = now.queue.length > 0 && population(v.world, v.player) >= populationCap(v.world, v.player)
       setText(note, full ? 'Population is full: build houses to keep training' : '')
