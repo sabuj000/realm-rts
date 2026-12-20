@@ -1,9 +1,9 @@
 // Tests for units: starting units, move orders, group spreading and movement.
 import { describe, it, expect } from 'vitest'
 import type { Command } from '../../src/sim/commands.ts'
-import { nearestWalkable } from '../../src/sim/pathfinding.ts'
+import { findPath, nearestWalkable } from '../../src/sim/pathfinding.ts'
 import { createRng } from '../../src/sim/rng.ts'
-import { isWalkable, Tile } from '../../src/sim/terrain.ts'
+import { generateTerrain, isWalkable, PLAYER_START, Tile } from '../../src/sim/terrain.ts'
 import { formationTiles } from '../../src/sim/units.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
@@ -91,5 +91,32 @@ describe('units', () => {
       return w
     }
     expect(play()).toEqual(play())
+  })
+
+  it('places a group on tiles a short walk apart, never across water or forest', () => {
+    // Seed 17, order to (46, 9): one tile is a diagonal neighbour but blocked off, a 35-tile walk away.
+    const t = generateTerrain(64, 64, createRng(17), PLAYER_START)
+    const tiles = formationTiles(t, { x: 46, y: 9 }, 5, PLAYER_START)
+    for (const p of tiles) expect(findPath(t, tiles[0]!, p)!.length).toBeLessThanOrEqual(3)
+  })
+
+  it('keeps 10-unit groups within a short walk on many maps', () => {
+    const rng = createRng(4)
+    for (let seed = 1; seed <= 20; seed++) {
+      const t = generateTerrain(64, 64, createRng(seed), PLAYER_START)
+      for (let order = 0; order < 10; order++) {
+        const tiles = formationTiles(t, { x: rng.int(0, 63), y: rng.int(0, 63) }, 10, PLAYER_START)
+        expect(tiles).toHaveLength(10)
+        for (const p of tiles) expect(findPath(t, tiles[0]!, p)!.length).toBeLessThanOrEqual(6)
+      }
+    }
+  })
+
+  it('moves 30 units ordered to one point onto 30 different tiles', () => {
+    const extra = Array.from({ length: 25 }, (_, i) => ({ id: 6 + i, owner: 0, kind: 'worker' as const, x: 8.5, y: 10.5, path: [] }))
+    let w: World = { ...newWorld(3), units: [...newWorld(3).units, ...extra] }
+    w = run(step(w, [move(w.units.map((u) => u.id), 20.5, 20.5)]), 3000)
+    expect(new Set(w.units.map((u) => `${u.x},${u.y}`)).size).toBe(30)
+    for (const u of w.units) expect(isWalkable(w.terrain, Math.floor(u.x), Math.floor(u.y))).toBe(true)
   })
 })

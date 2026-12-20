@@ -82,6 +82,8 @@ export class MapScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointerDown(p))
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onPointerMove(p))
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onPointerUp(p))
+    // Phaser reports a release outside the page as a separate event; without it a drag would never end.
+    this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.onPointerUp(p))
   }
 
   /** Runs every frame: advances the game, scrolls the camera and redraws what moves. */
@@ -136,8 +138,10 @@ export class MapScene extends Phaser.Scene {
     this.dragBox.fillStyle(DRAG_BOX_COLOR, 0.12).fillRect(x, y, w, h).lineStyle(1, DRAG_BOX_COLOR, 0.9).strokeRect(x, y, w, h)
   }
 
-  /** Finishes a click or box selection; Shift adds to the current selection. */
+  /** Finishes a click or box selection when the left button is released; Shift adds to the current selection. */
   private onPointerUp(p: Phaser.Input.Pointer): void {
+    // Only the left button ends steering or a selection; releasing the right button mid-drag must not.
+    if (p.button !== 0) return
     this.steeringMinimap = false
     if (!this.dragStart) return
     const start = this.dragStart

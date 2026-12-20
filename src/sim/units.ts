@@ -7,8 +7,8 @@
  */
 import unitStats from '../data/units.json' with { type: 'json' }
 import type { MoveCommand } from './commands.ts'
-import { findPath, nearestWalkable, reachableFrom } from './pathfinding.ts'
-import { isWalkable, PLAYER_START, type Terrain, type TilePoint } from './terrain.ts'
+import { findPath, nearestWalkable } from './pathfinding.ts'
+import { canStep, NEIGHBOURS, PLAYER_START, type Terrain, type TilePoint } from './terrain.ts'
 
 /** Unit types. Milestone 2 has one placeholder type. */
 export type UnitKind = keyof typeof unitStats
@@ -47,35 +47,31 @@ export function startingUnits(): Unit[] {
 }
 
 /**
- * Picks `count` different walkable tiles reachable from `from` for a group
- * ordered to `center`: the nearest reachable tile first, then rings of tiles
- * around it, each ring walked clockwise from its top-left corner.
- * Returns fewer tiles only if fewer are reachable.
+ * Picks `count` different walkable tiles for a group ordered to `center`: the
+ * reachable tile nearest to `center` first, then the tiles fewest walking
+ * steps from it. Counting walking steps, not straight-line distance, keeps a
+ * group on the same side of a lake or forest. Returns fewer tiles only if
+ * fewer are reachable.
  */
 export function formationTiles(terrain: Terrain, center: TilePoint, count: number, from: TilePoint): TilePoint[] {
   const first = nearestWalkable(terrain, center, from)
   if (!first || count <= 0) return []
-  const reached = reachableFrom(terrain, from)
-  const result: TilePoint[] = []
-  const maxRing = Math.max(terrain.width, terrain.height)
-  for (let r = 0; r <= maxRing && result.length < count; r++) {
-    for (const p of ring(first, r)) {
+  const seen = new Uint8Array(terrain.width * terrain.height)
+  seen[first.y * terrain.width + first.x] = 1
+  const result: TilePoint[] = [first]
+  // Breadth-first search outward from `first`, stopping as soon as there are enough tiles.
+  for (let head = 0; head < result.length && result.length < count; head++) {
+    const p = result[head]!
+    for (const [dx, dy] of NEIGHBOURS) {
       if (result.length === count) break
-      if (isWalkable(terrain, p.x, p.y) && reached[p.y * terrain.width + p.x]) result.push(p)
+      if (!canStep(terrain, p.x, p.y, dx, dy)) continue
+      const i = (p.y + dy) * terrain.width + (p.x + dx)
+      if (seen[i]) continue
+      seen[i] = 1
+      result.push({ x: p.x + dx, y: p.y + dy })
     }
   }
   return result
-}
-
-/** The tiles at exactly `r` steps (square distance) from `c`, clockwise from the top-left corner. */
-function ring(c: TilePoint, r: number): TilePoint[] {
-  if (r === 0) return [c]
-  const tiles: TilePoint[] = []
-  for (let x = c.x - r; x <= c.x + r; x++) tiles.push({ x, y: c.y - r }) // top edge, left to right
-  for (let y = c.y - r + 1; y <= c.y + r; y++) tiles.push({ x: c.x + r, y }) // right edge, downwards
-  for (let x = c.x + r - 1; x >= c.x - r; x--) tiles.push({ x, y: c.y + r }) // bottom edge, right to left
-  for (let y = c.y + r - 1; y > c.y - r; y--) tiles.push({ x: c.x - r, y }) // left edge, upwards
-  return tiles
 }
 
 /** The tile a unit is standing on. */
