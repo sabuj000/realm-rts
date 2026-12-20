@@ -1,3 +1,3 @@
 {
-  "worker": { "speed": 0.125, "radius": 0.35 }
+  "worker": { "speed": 0.125, "radius": 0.35, "cost": { "food": 50 }, "trainTicks": 240, "carry": 10, "gatherTicks": 8 }
 }

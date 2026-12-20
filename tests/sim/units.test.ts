@@ -4,6 +4,7 @@ import type { Command } from '../../src/sim/commands.ts'
 import { findPath, nearestWalkable } from '../../src/sim/pathfinding.ts'
 import { createRng } from '../../src/sim/rng.ts'
 import { generateTerrain, isWalkable, PLAYER_START, Tile } from '../../src/sim/terrain.ts'
+import { placementProblem } from '../../src/sim/buildings.ts'
 import { formationTiles } from '../../src/sim/units.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
@@ -113,10 +114,27 @@ describe('units', () => {
   })
 
   it('moves 30 units ordered to one point onto 30 different tiles', () => {
-    const extra = Array.from({ length: 25 }, (_, i) => ({ id: 6 + i, owner: 0, kind: 'worker' as const, x: 8.5, y: 10.5, path: [] }))
+    const extra = Array.from({ length: 25 }, (_, i) => ({ id: 6 + i, owner: 0, kind: 'worker' as const, x: 8.5, y: 10.5, path: [], task: { type: 'idle' as const }, carrying: null }))
     let w: World = { ...newWorld(3), units: [...newWorld(3).units, ...extra] }
     w = run(step(w, [move(w.units.map((u) => u.id), 20.5, 20.5)]), 3000)
     expect(new Set(w.units.map((u) => `${u.x},${u.y}`)).size).toBe(30)
     for (const u of w.units) expect(isWalkable(w.terrain, Math.floor(u.x), Math.floor(u.y))).toBe(true)
+  })
+
+  it('a unit re-plans when a building is placed across its path', () => {
+    let w = step(newWorld(), [move([1], 16.5, 12.5)])
+    const route = unit(w, 1).path
+    // A house on the route, a few tiles ahead of the walker.
+    const at = route.find((p, i) => i >= 3 && placementProblem(w, 0, 'house', p.x, p.y) === null)!
+    expect(at).toBeDefined()
+    w = step(w, [{ type: 'build', player: 0, kind: 'house', x: at.x, y: at.y, workerIds: [] }])
+    expect(w.terrain.tiles[at.y * 64 + at.x]).toBe(Tile.Building)
+    for (let t = 0; t < 400; t++) {
+      w = step(w)
+      const u = unit(w, 1)
+      expect(w.terrain.tiles[Math.floor(u.y) * 64 + Math.floor(u.x)]).not.toBe(Tile.Building)
+    }
+    expect([unit(w, 1).x, unit(w, 1).y]).toEqual([16.5, 12.5])
+    expect(unit(w, 1).task).toEqual({ type: 'idle' })
   })
 })

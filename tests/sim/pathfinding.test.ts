@@ -1,6 +1,6 @@
 // Tests for A* pathfinding and the nearest-reachable-tile search.
 import { describe, it, expect } from 'vitest'
-import { findPath, nearestWalkable } from '../../src/sim/pathfinding.ts'
+import { findPath, findPathToRect, nearestWalkable } from '../../src/sim/pathfinding.ts'
 import { createRng } from '../../src/sim/rng.ts'
 import { generateTerrain, isWalkable, PLAYER_START, Tile, type Terrain, type TilePoint } from '../../src/sim/terrain.ts'
 
@@ -73,5 +73,54 @@ describe('nearestWalkable', () => {
   })
   it('returns null when the start is blocked', () => {
     expect(nearestWalkable(grid(['#..']), p(2, 0), p(0, 0))).toBeNull()
+  })
+})
+
+/** True if (x, y) is one of the tiles touching `r` (diagonals included) and not inside it. */
+const beside = (p: TilePoint, r: { x: number; y: number; w: number; h: number }) => {
+  const dx = Math.max(r.x - p.x, 0, p.x - (r.x + r.w - 1))
+  const dy = Math.max(r.y - p.y, 0, p.y - (r.y + r.h - 1))
+  return Math.max(dx, dy) === 1
+}
+
+describe('findPathToRect', () => {
+  const block = { x: 3, y: 1, w: 2, h: 2 }
+  it('reaches a tile beside a 2×2 block', () => {
+    const t = grid(['.......', '...##..', '...##..', '.......'])
+    const path = findPathToRect(t, p(0, 0), block)!
+    expect(beside(path.at(-1)!, block)).toBe(true)
+    expect(path).toHaveLength(2) // (1,0) then (2,0) or (2,1): two steps to the nearest side
+  })
+  it('returns an empty path when already beside it', () => {
+    const t = grid(['.......', '...##..', '...##..', '.......'])
+    expect(findPathToRect(t, p(2, 2), block)).toEqual([])
+  })
+  it('returns null when the block is walled in', () => {
+    const t = grid(['..#####', '..#..#.', '..#..#.', '..####.'])
+    expect(findPathToRect(t, p(0, 0), { x: 3, y: 1, w: 2, h: 2 })).toBeNull()
+  })
+  it('goes around to the reachable side', () => {
+    // The block's left side faces a wall; only its right side is open, reached from below.
+    const t = grid(['..##...', '.###...', '.###...', '.......'])
+    const path = findPathToRect(t, p(0, 3), { x: 2, y: 1, w: 2, h: 2 })!
+    const end = path.at(-1)!
+    expect(beside(end, { x: 2, y: 1, w: 2, h: 2 })).toBe(true)
+    for (const step of path) expect(isWalkable(t, step.x, step.y)).toBe(true)
+  })
+  it('is deterministic', () => {
+    const t = grid(['.......', '...##..', '...##..', '.......'])
+    expect(findPathToRect(t, p(6, 3), block)).toEqual(findPathToRect(t, p(6, 3), block))
+  })
+  it('finds 300 paths to random deposits on a 64×64 map in under 1000 ms', () => {
+    const t = generateTerrain(64, 64, createRng(1), PLAYER_START)
+    const deposits: TilePoint[] = []
+    t.tiles.forEach((v, i) => { if (v === Tile.Stone || v === Tile.Gold || v === Tile.Berries) deposits.push(p(i % 64, Math.floor(i / 64))) })
+    const rng = createRng(3)
+    const started = performance.now()
+    for (let i = 0; i < 300; i++) {
+      const d = deposits[rng.int(0, deposits.length - 1)]!
+      expect(findPathToRect(t, PLAYER_START, { x: d.x, y: d.y, w: 1, h: 1 })).not.toBeNull()
+    }
+    expect(performance.now() - started).toBeLessThan(1000)
   })
 })

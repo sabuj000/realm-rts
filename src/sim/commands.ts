@@ -5,6 +5,8 @@
  * them to the simulation one tick at a time. Keeping orders as plain data
  * means a game can be replayed from its seed and its list of commands.
  */
+import type { BuildingKind } from './buildings.ts'
+import type { UnitKind } from './units.ts'
 
 /** Order some of a player's units to walk to a point. */
 export type MoveCommand = {
@@ -16,5 +18,55 @@ export type MoveCommand = {
   readonly target: { readonly x: number; readonly y: number }
 }
 
-/** Any player order. Later milestones add build, train, gather and attack. */
-export type Command = MoveCommand
+/** Place a new building and send workers to build it. */
+export type BuildCommand = {
+  readonly type: 'build'
+  readonly player: number
+  readonly kind: BuildingKind
+  /** Top-left tile of the building. */
+  readonly x: number
+  readonly y: number
+  /** Workers to send; may be empty, leaving the site for later. */
+  readonly workerIds: readonly number[]
+}
+
+/**
+ * Send workers to a building: to help build it if unfinished, or, if it is a
+ * finished drop-off, to drop off the loads they carry there.
+ */
+export type ConstructCommand = {
+  readonly type: 'construct'
+  readonly player: number
+  readonly buildingId: number
+  readonly workerIds: readonly number[]
+}
+
+/** Send workers to gather from a resource tile or one of the player's farms. */
+export type GatherCommand = {
+  readonly type: 'gather'
+  readonly player: number
+  readonly workerIds: readonly number[]
+  /** The tile clicked; fractions are dropped. */
+  readonly x: number
+  readonly y: number
+}
+
+/** Queue a unit at one of the player's finished buildings; the cost is paid now. */
+export type TrainCommand = {
+  readonly type: 'train'
+  readonly player: number
+  readonly buildingId: number
+  readonly kind: UnitKind
+}
+
+/** Remove an item from a building's training queue and refund its cost in full. */
+export type CancelTrainCommand = {
+  readonly type: 'cancelTrain'
+  readonly player: number
+  readonly buildingId: number
+  /** Position in the queue; 0 is the unit being trained now. */
+  readonly index: number
+}
+
+/** Any player order. A later milestone adds attack. */
+export type Command = MoveCommand | BuildCommand | ConstructCommand | GatherCommand | TrainCommand | CancelTrainCommand

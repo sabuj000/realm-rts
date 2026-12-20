@@ -1,0 +1,82 @@
+// Tests for what a right-click orders, given what is selected and what is under the pointer.
+import { describe, it, expect } from 'vitest'
+import { placementOrigin, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../../src/game/orders.ts'
+import { buildingStats } from '../../src/sim/buildings.ts'
+import { Tile, type TilePoint } from '../../src/sim/terrain.ts'
+import { createWorld, step, type World } from '../../src/sim/world.ts'
+
+const newWorld = () => createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+
+/** The first tile of `type` on the map. */
+function firstTile(w: World, type: number): TilePoint {
+  const i = w.terrain.tiles.indexOf(type)
+  return { x: i % w.mapWidth, y: Math.floor(i / w.mapWidth) }
+}
+
+/** `w` with a house placed at (10, 10), unfinished, as building 7. */
+const withSite = (w: World) => step(w, [{ type: 'build', player: 0, kind: 'house', x: 10, y: 10, workerIds: [] }])
+
+describe('rightClickOrder', () => {
+  it('right-click on trees gives gather', () => {
+    const w = newWorld()
+    const tree = firstTile(w, Tile.Forest)
+    expect(rightClickOrder(w, 0, [1, 2], { x: tree.x + 0.4, y: tree.y + 0.6 })).toEqual({ type: 'gather', player: 0, workerIds: [1, 2], x: tree.x, y: tree.y })
+  })
+
+  it('on a complete own farm gives gather', () => {
+    const placed = step(newWorld(), [{ type: 'build', player: 0, kind: 'farm', x: 10, y: 10, workerIds: [] }])
+    const w: World = { ...placed, buildings: placed.buildings.map((b) => (b.kind === 'farm' ? { ...b, progress: buildingStats('farm').buildTicks } : b)) }
+    expect(rightClickOrder(w, 0, [1], { x: 11.5, y: 11.5 })).toEqual({ type: 'gather', player: 0, workerIds: [1], x: 11, y: 11 })
+  })
+
+  it('on an unfinished own building gives construct', () => {
+    const w = withSite(newWorld())
+    expect(rightClickOrder(w, 0, [1, 2], { x: 10.5, y: 11.2 })).toEqual({ type: 'construct', player: 0, buildingId: 7, workerIds: [1, 2] })
+  })
+
+  it('on a drop-off while carrying gives construct', () => {
+    const w0 = newWorld()
+    const w: World = { ...w0, units: w0.units.map((u) => (u.id === 2 ? { ...u, carrying: { kind: 'wood', amount: 4 } } : u)) }
+    expect(rightClickOrder(w, 0, [1, 2], { x: 8.5, y: 5.5 })).toEqual({ type: 'construct', player: 0, buildingId: 6, workerIds: [1, 2] })
+    // With empty hands, a click on the town center is just a move.
+    expect(rightClickOrder(w0, 0, [1, 2], { x: 8.5, y: 5.5 })).toMatchObject({ type: 'move' })
+  })
+
+  it('on grass gives move', () => {
+    expect(rightClickOrder(newWorld(), 0, [1, 3], { x: 12.25, y: 9.75 })).toEqual({ type: 'move', player: 0, unitIds: [1, 3], target: { x: 12.25, y: 9.75 } })
+  })
+
+  it('ignores other players\' units', () => {
+    const w0 = newWorld()
+    const w: World = { ...w0, units: w0.units.map((u) => (u.id === 2 ? { ...u, owner: 1 } : u)) }
+    expect(rightClickOrder(w, 0, [1, 2], { x: 12.5, y: 9.5 })).toMatchObject({ unitIds: [1] })
+    expect(rightClickOrder(w, 0, [2], { x: 12.5, y: 9.5 })).toBeNull()
+  })
+
+  it('returns null with nothing selected', () => {
+    expect(rightClickOrder(newWorld(), 0, [], { x: 12.5, y: 9.5 })).toBeNull()
+  })
+
+  it('has a message for every placement problem', () => {
+    expect(PROBLEM_TEXT).toEqual({
+      cost: 'Not enough resources',
+      blocked: "Can't build there",
+      unit: 'Units are in the way',
+      outside: 'Outside the map',
+    })
+  })
+
+  it('trainProblem explains why a worker can\'t be queued', () => {
+    const w = newWorld()
+    expect(trainProblem(w, 0, 6)).toBeNull()
+    expect(trainProblem(w, 1, 6)).toBe("Can't train here")
+    expect(trainProblem({ ...w, players: [{ stock: { ...w.players[0]!.stock, food: 0 } }] }, 0, 6)).toBe('Not enough resources')
+    const full: World = { ...w, buildings: w.buildings.map((b) => ({ ...b, queue: Array.from({ length: 5 }, () => ({ kind: 'worker' as const, ticksLeft: 240 })) })) }
+    expect(trainProblem(full, 0, 6)).toBe('The queue is full')
+  })
+
+  it('placementOrigin keeps the pointer inside the ghost, near its middle', () => {
+    expect(placementOrigin('house', { x: 10.3, y: 10.7 })).toEqual({ x: 9, y: 10 })
+    expect(placementOrigin('townCenter', { x: 10.3, y: 10.5 })).toEqual({ x: 9, y: 9 })
+  })
+})

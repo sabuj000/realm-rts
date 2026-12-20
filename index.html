@@ -1,16 +1,18 @@
 <!doctype html>
 <!--
   Realm RTS page shell: a full-window #game element that src/main.ts fills
-  with the Phaser canvas.
+  with the Phaser canvas, and the stylesheet for the HUD laid over it.
 -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Realm RTS (prototype)</title>
+    <link rel="stylesheet" href="/src/ui/hud.css" />
     <style>
       html, body { margin: 0; height: 100%; background: #1b1b1b; overflow: hidden; }
-      #game { width: 100%; height: 100%; }
+      /* Positioned so the HUD overlay can cover it exactly. */
+      #game { position: relative; width: 100%; height: 100%; }
     </style>
   </head>
   <body>

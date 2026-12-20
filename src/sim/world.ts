@@ -4,10 +4,15 @@
  * Worlds are immutable values. `step` returns a new world instead of changing
  * the old one, so any past state can be kept for replays or debugging, and two
  * runs from the same seed can be compared with a plain equality check.
- * Later milestones add units, buildings, resources and player commands.
  */
 import { createRng, restoreRng } from './rng.ts'
+import { STARTING_STOCK, type Stock } from './economy.ts'
+import {
+  advanceConstruction, advanceTraining, applyBuild, applyCancelTrain, applyConstruct, applyTrain, footprint, isComplete, startingBuildings,
+  withBuildingTiles, type Building,
+} from './buildings.ts'
 import type { Command } from './commands.ts'
+import { advanceGathering, applyDeliver, applyGather } from './gathering.ts'
 import { generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
 import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
 
@@ -27,10 +32,23 @@ export type World = {
   readonly mapWidth: number
   /** Map height in tiles. */
   readonly mapHeight: number
-  /** The ground; generated from the seed and never changed during a game. */
+  /** The ground; generated from the seed, then changed (by copying) as buildings go up and resources run out. */
   readonly terrain: Terrain
   /** Every unit on the map, sorted by id. */
   readonly units: readonly Unit[]
+  /** Every building, finished or not, sorted by id. */
+  readonly buildings: readonly Building[]
+  /** Per-player state, indexed by player number; player 0 is the human. */
+  readonly players: readonly PlayerState[]
+  /** The next unused id for a unit or building. */
+  readonly nextId: number
+  /** Amount already gathered from each resource tile, by tile index; untouched tiles are absent. */
+  readonly taken: ReadonlyMap<number, number>
+}
+
+/** What one player owns besides units and buildings. */
+export type PlayerState = {
+  readonly stock: Stock
 }
 
 /** Settings for a new game. */
@@ -53,7 +71,10 @@ export function createWorld(config: WorldConfig): World {
   assertMapSize('mapHeight', config.mapHeight)
   const rng = createRng(config.seed)
   // Terrain draws from the same generator first, so the seed alone decides the map.
-  const terrain = generateTerrain(config.mapWidth, config.mapHeight, rng, PLAYER_START)
+  const units = startingUnits()
+  const buildings = startingBuildings(units.length + 1)
+  let terrain = generateTerrain(config.mapWidth, config.mapHeight, rng, PLAYER_START)
+  for (const b of buildings) terrain = withBuildingTiles(terrain, footprint(b))
   return {
     tick: 0,
     seed: config.seed,
@@ -61,20 +82,47 @@ export function createWorld(config: WorldConfig): World {
     mapWidth: config.mapWidth,
     mapHeight: config.mapHeight,
     terrain,
-    units: startingUnits(),
+    units,
+    buildings,
+    players: [{ stock: STARTING_STOCK }],
+    nextId: buildings[buildings.length - 1]!.id + 1,
+    taken: new Map(),
+  }
+}
+
+/** Applies one player order; invalid orders return the world unchanged. */
+function applyCommand(world: World, command: Command): World {
+  switch (command.type) {
+    case 'move':
+      return { ...world, units: applyMove(world.units, world.terrain, command) }
+    case 'build':
+      return applyBuild(world, command)
+    case 'construct': {
+      const b = world.buildings.find((b) => b.id === command.buildingId)
+      return b && isComplete(b) ? applyDeliver(world, command) : applyConstruct(world, command)
+    }
+    case 'gather':
+      return applyGather(world, command)
+    case 'train':
+      return applyTrain(world, command)
+    case 'cancelTrain':
+      return applyCancelTrain(world, command)
+    default:
+      return world // an unknown order, e.g. from an old replay, changes nothing
   }
 }
 
 /**
- * Returns the world one tick later: applies `commands` in order, then moves
- * every unit. Never changes its argument.
+ * Returns the world one tick later: applies `commands` in order, then
+ * construction, then gathering, then training, then moves every unit. Never changes its argument.
  */
 export function step(world: World, commands: readonly Command[] = []): World {
   const rng = restoreRng(world.rngState)
   // No rule needs randomness yet; drawing one number per tick proves the
   // generator state is carried from tick to tick.
   rng.next()
-  let units = world.units
-  for (const command of commands) units = applyMove(units, world.terrain, command)
-  return { ...world, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(units) }
+  let next = world
+  for (const command of commands) next = applyCommand(next, command)
+  next = advanceTraining(advanceGathering(advanceConstruction(next)))
+  return { ...next, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(next.units, next.terrain) }
 }

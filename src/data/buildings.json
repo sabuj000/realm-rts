@@ -1,0 +1,13 @@
+{
+  "startingStock": { "food": 200, "wood": 200, "stone": 150, "gold": 100 },
+  "resources": { "forest": 100, "berries": 150, "stone": 250, "gold": 250 },
+  "populationLimit": 100,
+  "queueLimit": 5,
+  "buildings": {
+    "townCenter": { "size": 3, "cost": { "wood": 300, "stone": 200 }, "buildTicks": 1200, "population": 5, "dropOff": ["food", "wood", "stone", "gold"], "food": 0, "trains": ["worker"] },
+    "house": { "size": 2, "cost": { "wood": 30 }, "buildTicks": 300, "population": 5, "dropOff": [], "food": 0, "trains": [] },
+    "farm": { "size": 2, "cost": { "wood": 60 }, "buildTicks": 300, "population": 0, "dropOff": [], "food": 300, "trains": [] },
+    "lumberCamp": { "size": 2, "cost": { "wood": 100 }, "buildTicks": 400, "population": 0, "dropOff": ["wood"], "food": 0, "trains": [] },
+    "mine": { "size": 2, "cost": { "wood": 100 }, "buildTicks": 400, "population": 0, "dropOff": ["stone", "gold"], "food": 0, "trains": [] }
+  }
+}
