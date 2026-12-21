@@ -13,7 +13,7 @@ function firstTile(w: World, type: number): TilePoint {
   return { x: i % w.mapWidth, y: Math.floor(i / w.mapWidth) }
 }
 
-/** `w` with a house placed at (10, 10), unfinished, as building 7. */
+/** `w` with a house placed at (10, 10), unfinished, as building 8. */
 const withSite = (w: World) => step(w, [{ type: 'build', player: 0, kind: 'house', x: 10, y: 10, workerIds: [] }])
 
 describe('rightClickOrder', () => {
@@ -31,7 +31,7 @@ describe('rightClickOrder', () => {
 
   it('on an unfinished own building gives construct', () => {
     const w = withSite(newWorld())
-    expect(rightClickOrder(w, 0, [1, 2], { x: 10.5, y: 11.2 })).toEqual({ type: 'construct', player: 0, buildingId: 7, workerIds: [1, 2] })
+    expect(rightClickOrder(w, 0, [1, 2], { x: 10.5, y: 11.2 })).toEqual({ type: 'construct', player: 0, buildingId: 8, workerIds: [1, 2] })
   })
 
   it('on a drop-off while carrying gives construct', () => {
@@ -53,6 +53,24 @@ describe('rightClickOrder', () => {
     expect(rightClickOrder(w, 0, [2], { x: 12.5, y: 9.5 })).toBeNull()
   })
 
+  it('right-click on an enemy unit gives attack', () => {
+    const w0 = newWorld()
+    const w: World = { ...w0, units: w0.units.map((u) => (u.id === 5 ? { ...u, owner: 1, kind: 'spearman' as const, x: 20.5, y: 20.5 } : u)) }
+    expect(rightClickOrder(w, 0, [1, 2], { x: 20.6, y: 20.4 })).toEqual({ type: 'attack', player: 0, unitIds: [1, 2], target: { kind: 'unit', id: 5 } })
+  })
+
+  it('right-click on an enemy building gives attack, even for workers', () => {
+    const w = newWorld()
+    const camp = w.buildings.find((b) => b.kind === 'raiderCamp')!
+    expect(rightClickOrder(w, 0, [1, 2], { x: camp.x + 1.5, y: camp.y + 1.5 })).toEqual({ type: 'attack', player: 0, unitIds: [1, 2], target: { kind: 'building', id: camp.id } })
+  })
+
+  it('right-click on own units is a move', () => {
+    const w = newWorld()
+    const other = w.units.find((u) => u.id === 3)!
+    expect(rightClickOrder(w, 0, [1], { x: other.x, y: other.y })).toMatchObject({ type: 'move', unitIds: [1] })
+  })
+
   it('returns null with nothing selected', () => {
     expect(rightClickOrder(newWorld(), 0, [], { x: 12.5, y: 9.5 })).toBeNull()
   })
@@ -68,11 +86,24 @@ describe('rightClickOrder', () => {
 
   it('trainProblem explains why a worker can\'t be queued', () => {
     const w = newWorld()
-    expect(trainProblem(w, 0, 6)).toBeNull()
-    expect(trainProblem(w, 1, 6)).toBe("Can't train here")
-    expect(trainProblem({ ...w, players: [{ stock: { ...w.players[0]!.stock, food: 0 } }] }, 0, 6)).toBe('Not enough resources')
+    expect(trainProblem(w, 0, 6, 'worker')).toBeNull()
+    expect(trainProblem(w, 1, 6, 'worker')).toBe("Can't train here")
+    expect(trainProblem({ ...w, players: [{ stock: { ...w.players[0]!.stock, food: 0 } }] }, 0, 6, 'worker')).toBe('Not enough resources')
     const full: World = { ...w, buildings: w.buildings.map((b) => ({ ...b, queue: Array.from({ length: 5 }, () => ({ kind: 'worker' as const, ticksLeft: 240 })) })) }
-    expect(trainProblem(full, 0, 6)).toBe('The queue is full')
+    expect(trainProblem(full, 0, 6, 'worker')).toBe('The queue is full')
+  })
+
+  it('trainProblem takes the unit kind and checks that the building trains it', () => {
+    const w = newWorld()
+    expect(trainProblem(w, 0, 6, 'spearman')).toBe("Can't train here")
+    const barracks = { id: 90, owner: 0, kind: 'barracks' as const, x: 20, y: 20, progress: buildingStats('barracks').buildTicks, queue: [], hp: 1100 }
+    const rich: World = { ...w, buildings: [...w.buildings, barracks], players: [{ stock: { food: 500, wood: 500, gold: 500, stone: 0 } }, w.players[1]!] }
+    expect(trainProblem(rich, 0, 90, 'spearman')).toBeNull()
+    expect(trainProblem(rich, 0, 90, 'swordsman')).toBeNull()
+    expect(trainProblem(rich, 0, 90, 'worker')).toBe("Can't train here")
+    expect(trainProblem(rich, 0, 90, 'archer')).toBe("Can't train here")
+    const poor: World = { ...rich, players: [{ stock: { food: 500, wood: 500, gold: 0, stone: 0 } }, w.players[1]!] }
+    expect(trainProblem(poor, 0, 90, 'swordsman')).toBe('Not enough resources')
   })
 
   it('placementOrigin keeps the pointer inside the ghost, near its middle', () => {

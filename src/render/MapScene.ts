@@ -12,7 +12,8 @@ import { createSession, type Session } from '../game/session.ts'
 import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
 import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford } from '../sim/economy.ts'
-import { BUILD_KEYS, Hud } from '../ui/hud.ts'
+import type { UnitKind } from '../sim/units.ts'
+import { BUILD_KEYS, Hud, TRAIN_KEYS } from '../ui/hud.ts'
 import { BuildingLayer } from './BuildingLayer.ts'
 import { minimapToWorldPx, TILE_PX, worldPxToTile } from './coords.ts'
 import { Minimap } from './Minimap.ts'
@@ -29,10 +30,10 @@ const DRAG_BOX_COLOR = 0xffffff
 const GHOST_OK = 0x22c55e
 const GHOST_BAD = 0xef4444
 
-/** Arrow keys plus WASD, read every frame for camera scrolling. */
+/** Arrow keys plus W, S and D, read every frame for camera scrolling; A is attack-move. */
 type ScrollKeys = {
   arrows: Phaser.Types.Input.Keyboard.CursorKeys
-  wasd: Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>
+  wasd: Record<'W' | 'S' | 'D', Phaser.Input.Keyboard.Key>
 }
 
 /** Phaser scene for the playable map. */
@@ -52,6 +53,8 @@ export class MapScene extends Phaser.Scene {
   private selectedBuilding: number | null = null
   /** The building being placed, while placement mode is on. */
   private placing: BuildingKind | null = null
+  /** True while attack-move mode waits for a left-click on the map. */
+  private attackMoving = false
   private groups: ControlGroups = new Map()
   /** Screen point where a left-button selection started, while the button is held. */
   private dragStart: { x: number; y: number } | null = null
@@ -86,7 +89,7 @@ export class MapScene extends Phaser.Scene {
     if (!parent) throw new Error('The game canvas has no parent element')
     this.hud = new Hud(parent, {
       build: (kind) => this.startPlacing(kind),
-      train: () => this.train(),
+      train: (kind) => this.train(kind),
       cancelTrain: (index) => {
         if (this.selectedBuilding !== null) this.session.issue({ type: 'cancelTrain', player: HUMAN, buildingId: this.selectedBuilding, index })
       },
@@ -95,7 +98,7 @@ export class MapScene extends Phaser.Scene {
 
     const keyboard = this.input.keyboard
     if (!keyboard) throw new Error('Keyboard input is not available')
-    this.keys = { arrows: keyboard.createCursorKeys(), wasd: keyboard.addKeys('W,A,S,D') as ScrollKeys['wasd'] }
+    this.keys = { arrows: keyboard.createCursorKeys(), wasd: keyboard.addKeys('W,S,D') as ScrollKeys['wasd'] }
     keyboard.on('keydown', (event: KeyboardEvent) => this.onKey(event))
 
     this.input.mouse?.disableContextMenu() // right-click gives orders, not the browser menu
@@ -111,7 +114,8 @@ export class MapScene extends Phaser.Scene {
     this.session.update(delta)
 
     const { arrows, wasd } = this.keys
-    const dx = Number(arrows.right.isDown || wasd.D.isDown) - Number(arrows.left.isDown || wasd.A.isDown)
+    // A is the attack-move key, so it never scrolls: a key that scrolls or arms an army depending on the selection invites misclicks.
+    const dx = Number(arrows.right.isDown || wasd.D.isDown) - Number(arrows.left.isDown)
     const dy = Number(arrows.down.isDown || wasd.S.isDown) - Number(arrows.up.isDown || wasd.W.isDown)
     const distance = (SCROLL_PX_PER_S * delta) / 1000
     this.cameras.main.scrollX += dx * distance
@@ -120,6 +124,10 @@ export class MapScene extends Phaser.Scene {
     const world = this.session.world()
     // Units and buildings can disappear (a farm runs out); keep only what still exists.
     if (this.selectedBuilding !== null && !world.buildings.some((b) => b.id === this.selectedBuilding)) this.selectedBuilding = null
+    if ([...this.selected].some((id) => !world.units.some((u) => u.id === id))) {
+      this.selected = new Set(world.units.filter((u) => this.selected.has(u.id)).map((u) => u.id)) // drop the dead
+    }
+    if (this.attackMoving && this.selected.size === 0) this.setAttackMoving(false)
     this.ground.draw(world, this.selectedBuilding)
     this.units.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected)
     this.drawGhost()
@@ -175,17 +183,24 @@ export class MapScene extends Phaser.Scene {
     if (!shift) this.placing = null
   }
 
-  /** Queues a worker at the selected building, or shows why it can't. */
-  private train(): void {
+  /** Queues a `kind` unit at the selected building, or shows why it can't. */
+  private train(kind: UnitKind): void {
     if (this.selectedBuilding === null) return
-    const problem = trainProblem(this.session.world(), HUMAN, this.selectedBuilding)
+    const problem = trainProblem(this.session.world(), HUMAN, this.selectedBuilding, kind)
     if (problem) this.hud.showMessage(problem)
-    else this.session.issue({ type: 'train', player: HUMAN, buildingId: this.selectedBuilding, kind: 'worker' })
+    else this.session.issue({ type: 'train', player: HUMAN, buildingId: this.selectedBuilding, kind })
+  }
+
+  /** Turns attack-move mode on or off, with a crosshair cursor while it is on. */
+  private setAttackMoving(on: boolean): void {
+    this.attackMoving = on
+    this.input.setDefaultCursor(on ? 'crosshair' : '')
   }
 
   /**
    * Left button: place a building, or start steering the minimap or a
-   * selection. Right button: cancel placement, or order the selected units.
+   * selection, or give an attack-move in attack-move mode. Right button:
+   * cancel placement or attack-move mode, or order the selected units.
    */
   private onPointerDown(p: Phaser.Input.Pointer): void {
     if (this.minimap.contains(p.x, p.y)) {
@@ -201,11 +216,21 @@ export class MapScene extends Phaser.Scene {
         this.placing = null
         return
       }
+      if (this.attackMoving) {
+        this.setAttackMoving(false)
+        return
+      }
       const order = rightClickOrder(this.session.world(), HUMAN, [...this.selected], this.tileAt(p.x, p.y))
       if (order) this.session.issue(order)
       return
     }
     if (!p.leftButtonDown()) return
+    if (this.attackMoving) {
+      const target = this.tileAt(p.x, p.y)
+      this.session.issue({ type: 'attackMove', player: HUMAN, unitIds: [...this.selected], target })
+      this.setAttackMoving(false)
+      return
+    }
     if (this.placing) this.place(p)
     else this.dragStart = { x: p.x, y: p.y }
   }
@@ -265,28 +290,42 @@ export class MapScene extends Phaser.Scene {
 
   /**
    * Keyboard commands:
-   * - H, F, L and M start placing a building, and Q trains a worker.
+   * - With workers selected, H, F, L, M, B, R, G and T start placing a building.
+   * - With a building selected, Q, E and R train its first, second and third unit kind.
+   * - With units selected, A starts attack-move: the next left-click on the map gives it.
    * - Ctrl+1–9 or Alt+1–9 saves the selection as a group, and 1–9 selects a
    *   group. Alt is offered because some browsers on Windows keep Ctrl+number
    *   for switching tabs.
-   * - Escape cancels placement, or else clears the selection.
+   * - Escape cancels placement or attack-move mode, or else clears the selection.
    */
   private onKey(event: KeyboardEvent): void {
     if (event.code === 'Escape') {
       if (this.placing) this.placing = null
+      else if (this.attackMoving) this.setAttackMoving(false)
       else {
         this.selected = new Set()
         this.selectedBuilding = null
       }
       return
     }
+    const plain = !event.ctrlKey && !event.altKey && !event.metaKey
+    if (plain && this.selectedBuilding !== null) {
+      const i = TRAIN_KEYS.findIndex((k) => k.code === event.code)
+      const b = this.session.world().buildings.find((x) => x.id === this.selectedBuilding)
+      const kind = b ? buildingStats(b.kind).trains[i] : undefined
+      if (i >= 0 && kind) {
+        this.train(kind)
+        return
+      }
+    }
     const build = BUILD_KEYS.find((k) => k.code === event.code)
-    if (build && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    if (build && plain) {
       this.startPlacing(build.kind)
       return
     }
-    if (event.code === 'KeyQ' && !event.ctrlKey && !event.metaKey) {
-      this.train()
+    if (event.code === 'KeyA' && plain && this.selected.size > 0) {
+      this.placing = null
+      this.setAttackMoving(true)
       return
     }
     // event.code ("Digit1") is the physical key, so it works on every keyboard layout and with Alt on macOS.

@@ -1,13 +1,15 @@
 /**
- * Draws units: coloured circles on the map, with a white ring when selected,
- * and larger dots that only the minimap shows.
+ * Draws units: a shape per kind in the owner's colour, a white ring when
+ * selected, a health bar when hurt or selected, the lines of this tick's
+ * ranged strikes, and larger dots that only the minimap shows.
  *
  * Positions are blended between the previous and current tick, because the
  * simulation runs 20 times a second but the screen redraws about 60 times.
  */
 import Phaser from 'phaser'
 import type { World } from '../sim/world.ts'
-import { statsOf } from '../sim/units.ts'
+import { statsOf, type UnitKind } from '../sim/units.ts'
+import { drawHealthBar } from './healthBar.ts'
 import { TILE_PX } from './coords.ts'
 
 /** Fill colour per player. */
@@ -16,6 +18,10 @@ const OUTLINE_COLOR = 0x111827
 const SELECTED_COLOR = 0xffffff
 /** Minimap dot radius in world pixels; large enough to show up when the minimap shrinks the map about 10 times. */
 const MINIMAP_DOT_PX = 28
+const SHOT_COLOR = 0xfef3c7
+/** How far a shot line reaches from the shooter toward its target, as a fraction of the way; short, like a flying arrow. */
+const SHOT_REACH = 0.6
+
 /** How far apart, in unit radii, units sharing one spot are drawn, so a stack shows as several units. */
 const STACK_SPREAD = 0.9
 
@@ -58,13 +64,53 @@ export class UnitLayer {
       })
     }
     for (const { u, x, y } of drawn) {
-      const radius = statsOf(u.kind).radius * TILE_PX
+      const stats = statsOf(u.kind)
+      const radius = stats.radius * TILE_PX
       const color = PLAYER_COLORS[u.owner] ?? PLAYER_COLORS[0]
+      const isSelected = selected.has(u.id)
 
-      this.onMap.fillStyle(color).fillCircle(x, y, radius)
-      this.onMap.lineStyle(2, OUTLINE_COLOR).strokeCircle(x, y, radius)
-      if (selected.has(u.id)) this.onMap.lineStyle(2, SELECTED_COLOR).strokeCircle(x, y, radius + 4)
+      drawShape(this.onMap, u.kind, x, y, radius, color)
+      if (isSelected) this.onMap.lineStyle(2, SELECTED_COLOR).strokeCircle(x, y, radius + 4)
+      if (isSelected || u.hp < stats.hp) drawHealthBar(this.onMap, x - radius, y - radius - 9, 2 * radius, u.hp / stats.hp)
       this.onMinimap.fillStyle(color).fillCircle(x, y, MINIMAP_DOT_PX)
     }
+    for (const shot of current.shots) {
+      const x1 = shot.from.x * TILE_PX
+      const y1 = shot.from.y * TILE_PX
+      const x2 = x1 + (shot.to.x * TILE_PX - x1) * SHOT_REACH
+      const y2 = y1 + (shot.to.y * TILE_PX - y1) * SHOT_REACH
+      this.onMap.lineStyle(2, SHOT_COLOR, 0.9).lineBetween(x1, y1, x2, y2)
+    }
+  }
+}
+
+/**
+ * Draws one unit's shape, filled in its owner's colour and outlined: a circle
+ * for a worker, a triangle for a spearman, a square for a swordsman, a diamond
+ * for an archer, and a circle with an inner ring for cavalry.
+ */
+function drawShape(g: Phaser.GameObjects.Graphics, kind: UnitKind, x: number, y: number, r: number, color: number): void {
+  g.fillStyle(color).lineStyle(2, OUTLINE_COLOR)
+  switch (kind) {
+    case 'spearman': {
+      const points = [new Phaser.Math.Vector2(x, y - r), new Phaser.Math.Vector2(x + r, y + r * 0.8), new Phaser.Math.Vector2(x - r, y + r * 0.8)]
+      g.fillPoints(points, true).strokePoints(points, true)
+      return
+    }
+    case 'swordsman': {
+      const side = r * 1.6
+      g.fillRect(x - side / 2, y - side / 2, side, side).strokeRect(x - side / 2, y - side / 2, side, side)
+      return
+    }
+    case 'archer': {
+      const points = [new Phaser.Math.Vector2(x, y - r), new Phaser.Math.Vector2(x + r, y), new Phaser.Math.Vector2(x, y + r), new Phaser.Math.Vector2(x - r, y)]
+      g.fillPoints(points, true).strokePoints(points, true)
+      return
+    }
+    case 'cavalry':
+      g.fillCircle(x, y, r).strokeCircle(x, y, r).strokeCircle(x, y, r * 0.55)
+      return
+    default:
+      g.fillCircle(x, y, r).strokeCircle(x, y, r)
   }
 }

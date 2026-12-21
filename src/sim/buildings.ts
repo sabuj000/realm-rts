@@ -33,6 +33,10 @@ export type Building = {
   readonly food?: number
   /** Units waiting to be trained, in order; the first one is in training. */
   readonly queue: readonly QueueItem[]
+  /** Hit points left; the building is destroyed at 0. */
+  readonly hp: number
+  /** Towers only: ticks until it may strike again; absent until it first strikes. */
+  readonly cooldown?: number
 }
 
 /** One unit in a building's training queue. */
@@ -56,6 +60,16 @@ export type BuildingStats = {
   readonly food: number
   /** Unit types it can train once complete. */
   readonly trains: readonly UnitKind[]
+  readonly hp: number
+  /** Taken off every strike it receives. */
+  readonly armor: number
+  /** False for buildings players can't place (the town center, the raider camp). */
+  readonly buildable: boolean
+  /** Towers only: damage per strike, reach in tiles, ticks between strikes, and how far it notices enemies. */
+  readonly attack?: number
+  readonly range?: number
+  readonly attackTicks?: number
+  readonly sight?: number
 }
 
 /** Stats for a building type. */
@@ -80,17 +94,18 @@ export function footprint(b: { readonly kind: BuildingKind; readonly x: number; 
   return { x: b.x, y: b.y, w: size, h: size }
 }
 
-/** The player's town center at the start: complete, above the row of starting workers. */
-export function startingBuildings(firstId: number): Building[] {
-  return [{
-    id: firstId,
-    owner: 0,
-    kind: 'townCenter',
-    x: PLAYER_START.x - 1,
-    y: PLAYER_START.y - 4,
-    progress: buildingStats('townCenter').buildTicks,
-    queue: [],
-  }]
+/**
+ * The buildings at the start, ids from `firstId`: the player's complete town
+ * center above the row of starting workers, and, when the map has an enemy
+ * corner, player 1's raider camp in the same place relative to it.
+ */
+export function startingBuildings(firstId: number, enemy: TilePoint | null): Building[] {
+  const complete = (id: number, owner: number, kind: BuildingKind, start: TilePoint): Building => ({
+    id, owner, kind, x: start.x - 1, y: start.y - 4, progress: buildingStats(kind).buildTicks, queue: [], hp: buildingStats(kind).hp,
+  })
+  const result = [complete(firstId, 0, 'townCenter', PLAYER_START)]
+  if (enemy) result.push(complete(firstId + 1, 1, 'raiderCamp', enemy))
+  return result
 }
 
 /** A copy of `terrain` with every tile of `rect` set to `Tile.Building`. */
@@ -102,10 +117,12 @@ export function withBuildingTiles(terrain: Terrain, rect: TileRect): Terrain {
 
 /**
  * Why `player` can't place a `kind` building with its top-left tile at (x, y),
- * or `null` if they can. Checked in this order: the player can't afford it;
+ * or `null` if they can. Checked in this order: the kind can't be placed by
+ * players at all ('blocked'); the player can't afford it;
  * part of it is off the map; a tile is not open grass; a unit stands on it.
  */
 export function placementProblem(world: World, player: number, kind: BuildingKind, x: number, y: number): PlacementProblem | null {
+  if (!buildingStats(kind).buildable) return 'blocked'
   const owner = world.players[player]
   if (!owner || !canAfford(owner.stock, buildingStats(kind).cost)) return 'cost'
   const rect = footprint({ kind, x, y })
@@ -124,6 +141,13 @@ export function placementProblem(world: World, player: number, kind: BuildingKin
 /** True if `p` is within `margin` tiles of `rect` (diagonals count); margin 0 means inside it. */
 function touches(rect: TileRect, p: TilePoint, margin: number): boolean {
   return p.x >= rect.x - margin && p.x < rect.x + rect.w + margin && p.y >= rect.y - margin && p.y < rect.y + rect.h + margin
+}
+
+/** Squared distance from the point (px, py), in tiles, to the nearest point of `rect`; 0 inside it. */
+export function distanceSqToRect(rect: TileRect, px: number, py: number): number {
+  const dx = Math.max(rect.x - px, 0, px - (rect.x + rect.w))
+  const dy = Math.max(rect.y - py, 0, py - (rect.y + rect.h))
+  return dx * dx + dy * dy
 }
 
 /** True if a unit standing on `p` can build or use a building covering `rect`. */
@@ -152,7 +176,7 @@ export function applyBuild(world: World, command: BuildCommand): World {
   // `hasOwn`, not `in`: a replayed or hand-written order could name 'toString' or '__proto__'.
   if (!Object.hasOwn(data.buildings, kind) || placementProblem(world, player, kind, x, y) !== null) return world
   const stats = buildingStats(kind)
-  const b: Building = { id: world.nextId, owner: player, kind, x, y, progress: 0, ...(stats.food > 0 ? { food: stats.food } : {}), queue: [] }
+  const b: Building = { id: world.nextId, owner: player, kind, x, y, progress: 0, ...(stats.food > 0 ? { food: stats.food } : {}), queue: [], hp: stats.hp }
   const terrain = withBuildingTiles(world.terrain, footprint(b))
   return {
     ...world,
@@ -183,9 +207,11 @@ export function advanceConstruction(world: World): World {
   const buildings = new Map(world.buildings.map((b) => [b.id, b]))
   let changed = false
   const units = world.units.map((u): Unit => {
-    if (u.task.type !== 'build' || u.path.length > 0) return u
+    if (u.task.type !== 'build') return u
     const b = buildings.get(u.task.buildingId)
-    if (!b || isComplete(b)) return { ...u, task: { type: 'idle' } }
+    // A site destroyed or finished while builders walk to it stops them at once.
+    if (!b || isComplete(b)) return { ...u, path: [], task: { type: 'idle' } }
+    if (u.path.length > 0) return u
     const rect = footprint(b)
     const at = { x: Math.floor(u.x), y: Math.floor(u.y) }
     if (!isBeside(rect, at)) {
@@ -291,7 +317,9 @@ export function advanceTraining(world: World): World {
     if (ticksLeft > 0) return { ...b, queue: [{ ...first, ticksLeft }, ...b.queue.slice(1)] }
     const tile = spawnTile(world.terrain, units, b)
     if (!tile) return first.ticksLeft === 0 ? b : { ...b, queue: [{ ...first, ticksLeft: 0 }, ...b.queue.slice(1)] }
-    const unit: Unit = { id: nextId++, owner: b.owner, kind: first.kind, x: tile.x + 0.5, y: tile.y + 0.5, path: [], task: { type: 'idle' }, carrying: null }
+    const unit: Unit = {
+      id: nextId++, owner: b.owner, kind: first.kind, x: tile.x + 0.5, y: tile.y + 0.5, path: [], task: { type: 'idle' }, carrying: null, hp: statsOf(first.kind).hp,
+    }
     units = [...units, unit] // new ids are the largest, so appending keeps units sorted
     return { ...b, queue: b.queue.slice(1) }
   })

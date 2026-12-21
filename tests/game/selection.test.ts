@@ -4,7 +4,7 @@ import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type C
 import type { Building } from '../../src/sim/buildings.ts'
 import type { Unit } from '../../src/sim/units.ts'
 
-const u = (id: number, x: number, y: number, owner = 0): Unit => ({ id, owner, kind: 'worker', x, y, path: [], task: { type: 'idle' }, carrying: null })
+const u = (id: number, x: number, y: number, owner = 0): Unit => ({ id, owner, kind: 'worker', x, y, path: [], task: { type: 'idle' }, carrying: null, hp: 25 })
 const units = [u(1, 2.5, 2.5), u(2, 2.7, 2.5), u(3, 6.5, 6.5), u(4, 4.5, 4.5, 1)]
 
 describe('unitAt', () => {
@@ -61,7 +61,7 @@ describe('control groups', () => {
 })
 
 describe('buildingAt', () => {
-  const b = (id: number, kind: Building['kind'], x: number, y: number, owner = 0): Building => ({ id, owner, kind, x, y, progress: 0, queue: [] })
+  const b = (id: number, kind: Building['kind'], x: number, y: number, owner = 0): Building => ({ id, owner, kind, x, y, progress: 0, queue: [], hp: 100 })
   const buildings = [b(6, 'townCenter', 7, 4), b(7, 'house', 10, 10), b(8, 'house', 20, 20, 1)]
 
   it('buildingAt finds the building under a tile', () => {

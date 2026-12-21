@@ -1,3 +1,7 @@
 {
-  "worker": { "speed": 0.125, "radius": 0.35, "cost": { "food": 50 }, "trainTicks": 240, "carry": 10, "gatherTicks": 8 }
+  "worker": { "class": "worker", "cost": { "food": 50 }, "trainTicks": 240, "hp": 25, "attack": 2, "armor": 0, "range": 1.5, "speed": 0.125, "radius": 0.35, "sight": 5, "attackTicks": 40, "bonus": {}, "carry": 10, "gatherTicks": 8 },
+  "spearman": { "class": "infantry", "cost": { "food": 35, "wood": 25 }, "trainTicks": 300, "hp": 45, "attack": 4, "armor": 1, "range": 1.5, "speed": 0.11, "radius": 0.35, "sight": 5, "attackTicks": 40, "bonus": { "cavalry": 10 } },
+  "swordsman": { "class": "infantry", "cost": { "food": 60, "gold": 20 }, "trainTicks": 340, "hp": 60, "attack": 7, "armor": 2, "range": 1.5, "speed": 0.1, "radius": 0.38, "sight": 5, "attackTicks": 40, "bonus": { "building": 3 } },
+  "archer": { "class": "archer", "cost": { "wood": 25, "gold": 45 }, "trainTicks": 320, "hp": 30, "attack": 5, "armor": 0, "range": 5, "speed": 0.12, "radius": 0.33, "sight": 7, "attackTicks": 50, "bonus": { "infantry": 4 } },
+  "cavalry": { "class": "cavalry", "cost": { "food": 80, "gold": 70 }, "trainTicks": 400, "hp": 110, "attack": 8, "armor": 2, "range": 1.5, "speed": 0.19, "radius": 0.45, "sight": 6, "attackTicks": 40, "bonus": { "archer": 6 } }
 }

@@ -29,6 +29,10 @@
 .hud-bar b {
   font-variant-numeric: tabular-nums;
 }
+.hud-raid {
+  color: #fca5a5;
+}
+
 .hud-tick {
   font-size: 11px;
   opacity: 0.6;

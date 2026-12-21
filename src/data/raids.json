@@ -1,0 +1,10 @@
+{
+  "firstTick": 6000,
+  "interval": 3600,
+  "maxUnits": 12,
+  "mix": {
+    "spearman": [1, 1],
+    "archer": [0, 0.5],
+    "cavalry": [0, 0.3334]
+  }
+}

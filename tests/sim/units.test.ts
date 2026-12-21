@@ -114,7 +114,7 @@ describe('units', () => {
   })
 
   it('moves 30 units ordered to one point onto 30 different tiles', () => {
-    const extra = Array.from({ length: 25 }, (_, i) => ({ id: 6 + i, owner: 0, kind: 'worker' as const, x: 8.5, y: 10.5, path: [], task: { type: 'idle' as const }, carrying: null }))
+    const extra = Array.from({ length: 25 }, (_, i) => ({ id: 6 + i, owner: 0, kind: 'worker' as const, x: 8.5, y: 10.5, path: [], task: { type: 'idle' as const }, carrying: null, hp: 25 }))
     let w: World = { ...newWorld(3), units: [...newWorld(3).units, ...extra] }
     w = run(step(w, [move(w.units.map((u) => u.id), 20.5, 20.5)]), 3000)
     expect(new Set(w.units.map((u) => `${u.x},${u.y}`)).size).toBe(30)

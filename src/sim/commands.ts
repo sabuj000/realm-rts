@@ -6,12 +6,25 @@
  * means a game can be replayed from its seed and its list of commands.
  */
 import type { BuildingKind } from './buildings.ts'
+import type { Target } from './combat.ts'
 import type { UnitKind } from './units.ts'
 
 /** Order some of a player's units to walk to a point. */
 export type MoveCommand = {
   readonly type: 'move'
   /** The player giving the order; units owned by anyone else are ignored. */
+  readonly player: number
+  readonly unitIds: readonly number[]
+  /** Destination in tiles; may be fractional, blocked or off the map. */
+  readonly target: { readonly x: number; readonly y: number }
+}
+
+/**
+ * Order some of a player's units to walk to a point, fighting any enemy they
+ * see on the way. Workers in the group just walk.
+ */
+export type AttackMoveCommand = {
+  readonly type: 'attackMove'
   readonly player: number
   readonly unitIds: readonly number[]
   /** Destination in tiles; may be fractional, blocked or off the map. */
@@ -68,5 +81,13 @@ export type CancelTrainCommand = {
   readonly index: number
 }
 
-/** Any player order. A later milestone adds attack. */
-export type Command = MoveCommand | BuildCommand | ConstructCommand | GatherCommand | TrainCommand | CancelTrainCommand
+/** Order some of a player's units to attack an enemy unit or building. */
+export type AttackCommand = {
+  readonly type: 'attack'
+  readonly player: number
+  readonly unitIds: readonly number[]
+  readonly target: Target
+}
+
+/** Any player order. */
+export type Command = MoveCommand | AttackMoveCommand | BuildCommand | ConstructCommand | GatherCommand | TrainCommand | CancelTrainCommand | AttackCommand

@@ -4,10 +4,15 @@
   "populationLimit": 100,
   "queueLimit": 5,
   "buildings": {
-    "townCenter": { "size": 3, "cost": { "wood": 300, "stone": 200 }, "buildTicks": 1200, "population": 5, "dropOff": ["food", "wood", "stone", "gold"], "food": 0, "trains": ["worker"] },
-    "house": { "size": 2, "cost": { "wood": 30 }, "buildTicks": 300, "population": 5, "dropOff": [], "food": 0, "trains": [] },
-    "farm": { "size": 2, "cost": { "wood": 60 }, "buildTicks": 300, "population": 0, "dropOff": [], "food": 300, "trains": [] },
-    "lumberCamp": { "size": 2, "cost": { "wood": 100 }, "buildTicks": 400, "population": 0, "dropOff": ["wood"], "food": 0, "trains": [] },
-    "mine": { "size": 2, "cost": { "wood": 100 }, "buildTicks": 400, "population": 0, "dropOff": ["stone", "gold"], "food": 0, "trains": [] }
+    "townCenter": { "size": 3, "cost": { "wood": 300, "stone": 200 }, "buildTicks": 1200, "population": 5, "dropOff": ["food", "wood", "stone", "gold"], "food": 0, "trains": ["worker"], "hp": 1600, "armor": 4, "buildable": false },
+    "house": { "size": 2, "cost": { "wood": 30 }, "buildTicks": 300, "population": 5, "dropOff": [], "food": 0, "trains": [], "hp": 500, "armor": 3, "buildable": true },
+    "farm": { "size": 2, "cost": { "wood": 60 }, "buildTicks": 300, "population": 0, "dropOff": [], "food": 300, "trains": [], "hp": 400, "armor": 2, "buildable": true },
+    "lumberCamp": { "size": 2, "cost": { "wood": 100 }, "buildTicks": 400, "population": 0, "dropOff": ["wood"], "food": 0, "trains": [], "hp": 700, "armor": 3, "buildable": true },
+    "mine": { "size": 2, "cost": { "wood": 100 }, "buildTicks": 400, "population": 0, "dropOff": ["stone", "gold"], "food": 0, "trains": [], "hp": 700, "armor": 3, "buildable": true },
+    "barracks": { "size": 3, "cost": { "wood": 175 }, "buildTicks": 500, "population": 0, "dropOff": [], "food": 0, "trains": ["spearman", "swordsman"], "hp": 1100, "armor": 3, "buildable": true },
+    "archeryRange": { "size": 3, "cost": { "wood": 175 }, "buildTicks": 500, "population": 0, "dropOff": [], "food": 0, "trains": ["archer"], "hp": 1100, "armor": 3, "buildable": true },
+    "stable": { "size": 3, "cost": { "wood": 175 }, "buildTicks": 500, "population": 0, "dropOff": [], "food": 0, "trains": ["cavalry"], "hp": 1100, "armor": 3, "buildable": true },
+    "tower": { "size": 1, "cost": { "wood": 50, "stone": 125 }, "buildTicks": 600, "population": 0, "dropOff": [], "food": 0, "trains": [], "hp": 700, "armor": 4, "buildable": true, "attack": 7, "range": 7, "attackTicks": 40, "sight": 8 },
+    "raiderCamp": { "size": 3, "cost": {}, "buildTicks": 1, "population": 0, "dropOff": [], "food": 0, "trains": [], "hp": 1800, "armor": 4, "buildable": false }
   }
 }

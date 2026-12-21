@@ -2,7 +2,7 @@
 // amount of obstacles, and every grass tile reachable from the start.
 import { describe, it, expect } from 'vitest'
 import { createRng } from '../../src/sim/rng.ts'
-import { generateTerrain, isWalkable, PLAYER_START, START_CLEAR_RADIUS, Tile, type Terrain } from '../../src/sim/terrain.ts'
+import { ENEMY_START, generateTerrain, isWalkable, PLAYER_START, START_CLEAR_RADIUS, Tile, type Terrain } from '../../src/sim/terrain.ts'
 
 const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1)
 const make = (seed: number) => generateTerrain(64, 64, createRng(seed), PLAYER_START)
@@ -91,6 +91,40 @@ describe('terrain', () => {
       const y = Math.floor(i / t.width)
       const touches = MOVES.some(([dx, dy]) => isWalkable(t, x + dx, y + dy) && seen.has((y + dy) * t.width + x + dx))
       expect(touches).toBe(true)
+    })
+  })
+
+  describe('with an enemy start', () => {
+    const enemy = ENEMY_START(64, 64)!
+    const makeBoth = (seed: number) => generateTerrain(64, 64, createRng(seed), PLAYER_START, [enemy])
+
+    it('puts the enemy start in the far corner, and none on small maps', () => {
+      expect(enemy).toEqual({ x: 55, y: 55 })
+      expect(ENEMY_START(39, 64)).toBeNull()
+    })
+
+    it.each(SEEDS)('the enemy start is clear and reachable from the player start (seed %s)', (seed) => {
+      const t = makeBoth(seed)
+      for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+        if (Math.hypot(x - enemy.x, y - enemy.y) <= START_CLEAR_RADIUS) expect(t.tiles[y * 64 + x]).not.toBe(Tile.Forest)
+      }
+      expect(reachable(t).has(enemy.y * 64 + enemy.x)).toBe(true)
+    })
+
+    it.each(SEEDS)('the enemy start gets berries, stone and gold 7–11 tiles away (seed %s)', (seed) => {
+      const t = makeBoth(seed)
+      const near = (type: number) => {
+        let n = 0
+        t.tiles.forEach((v, i) => {
+          const d = Math.hypot((i % 64) - enemy.x, Math.floor(i / 64) - enemy.y)
+          if (v === type && d >= 7 && d <= 11) n++
+        })
+        return n
+      }
+      expect(near(Tile.Berries)).toBeGreaterThanOrEqual(6)
+      expect(near(Tile.Stone)).toBeGreaterThanOrEqual(4)
+      expect(near(Tile.Gold)).toBeGreaterThanOrEqual(4)
+      expect(nearStart(t, Tile.Berries)).toBeGreaterThanOrEqual(6)
     })
   })
 })

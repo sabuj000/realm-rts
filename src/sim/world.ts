@@ -11,9 +11,11 @@ import {
   advanceConstruction, advanceTraining, applyBuild, applyCancelTrain, applyConstruct, applyTrain, footprint, isComplete, startingBuildings,
   withBuildingTiles, type Building,
 } from './buildings.ts'
+import { advanceCombat, applyAttack, type Shot } from './combat.ts'
 import type { Command } from './commands.ts'
 import { advanceGathering, applyDeliver, applyGather } from './gathering.ts'
-import { generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
+import { ENEMY_START, generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
+import { advanceRaids } from './raids.ts'
 import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
 
 /** Smallest and largest allowed map side, in tiles. */
@@ -44,6 +46,8 @@ export type World = {
   readonly nextId: number
   /** Amount already gathered from each resource tile, by tile index; untouched tiles are absent. */
   readonly taken: ReadonlyMap<number, number>
+  /** Ranged strikes made on the last tick, for drawing only. */
+  readonly shots: readonly Shot[]
 }
 
 /** What one player owns besides units and buildings. */
@@ -72,8 +76,9 @@ export function createWorld(config: WorldConfig): World {
   const rng = createRng(config.seed)
   // Terrain draws from the same generator first, so the seed alone decides the map.
   const units = startingUnits()
-  const buildings = startingBuildings(units.length + 1)
-  let terrain = generateTerrain(config.mapWidth, config.mapHeight, rng, PLAYER_START)
+  const enemy = ENEMY_START(config.mapWidth, config.mapHeight)
+  const buildings = startingBuildings(units.length + 1, enemy)
+  let terrain = generateTerrain(config.mapWidth, config.mapHeight, rng, PLAYER_START, enemy ? [enemy] : [])
   for (const b of buildings) terrain = withBuildingTiles(terrain, footprint(b))
   return {
     tick: 0,
@@ -84,9 +89,11 @@ export function createWorld(config: WorldConfig): World {
     terrain,
     units,
     buildings,
-    players: [{ stock: STARTING_STOCK }],
+    // Player 1 is the raider camp's owner; it has a stock so later milestones can give it an economy.
+    players: [{ stock: STARTING_STOCK }, { stock: STARTING_STOCK }],
     nextId: buildings[buildings.length - 1]!.id + 1,
     taken: new Map(),
+    shots: [],
   }
 }
 
@@ -94,6 +101,7 @@ export function createWorld(config: WorldConfig): World {
 function applyCommand(world: World, command: Command): World {
   switch (command.type) {
     case 'move':
+    case 'attackMove':
       return { ...world, units: applyMove(world.units, world.terrain, command) }
     case 'build':
       return applyBuild(world, command)
@@ -107,6 +115,8 @@ function applyCommand(world: World, command: Command): World {
       return applyTrain(world, command)
     case 'cancelTrain':
       return applyCancelTrain(world, command)
+    case 'attack':
+      return applyAttack(world, command)
     default:
       return world // an unknown order, e.g. from an old replay, changes nothing
   }
@@ -114,7 +124,7 @@ function applyCommand(world: World, command: Command): World {
 
 /**
  * Returns the world one tick later: applies `commands` in order, then
- * construction, then gathering, then training, then moves every unit. Never changes its argument.
+ * construction, then gathering, then training, then raids, then combat, then moves every unit. Never changes its argument.
  */
 export function step(world: World, commands: readonly Command[] = []): World {
   const rng = restoreRng(world.rngState)
@@ -123,6 +133,6 @@ export function step(world: World, commands: readonly Command[] = []): World {
   rng.next()
   let next = world
   for (const command of commands) next = applyCommand(next, command)
-  next = advanceTraining(advanceGathering(advanceConstruction(next)))
+  next = advanceCombat(advanceRaids(advanceTraining(advanceGathering(advanceConstruction(next)))))
   return { ...next, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(next.units, next.terrain) }
 }
