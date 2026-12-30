@@ -80,6 +80,9 @@ export function buildingStats(kind: BuildingKind): BuildingStats {
 /** The most units one building's training queue may hold. */
 export const QUEUE_LIMIT: number = data.queueLimit
 
+/** The most population any player can have, however many houses they build. */
+export const POPULATION_LIMIT: number = data.populationLimit
+
 /** Why a building can't go somewhere: see `placementProblem`. */
 export type PlacementProblem = 'cost' | 'blocked' | 'unit' | 'outside'
 

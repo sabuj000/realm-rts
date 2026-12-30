@@ -5,7 +5,11 @@ import type { Command } from '../../src/sim/commands.ts'
 import { Tile } from '../../src/sim/terrain.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
-const newWorld = (seed = 1) => createWorld({ seed, mapWidth: 64, mapHeight: 64 })
+/** A 64×64 world with only the player's units and no computer opponent, so totals are the player's alone. */
+const newWorld = (seed = 1): World => {
+  const w = createWorld({ seed, mapWidth: 64, mapHeight: 64 })
+  return { ...w, units: w.units.filter((u) => u.owner === 0), opponents: [] }
+}
 
 /** A build order for player 0. */
 const build = (kind: BuildingKind, x: number, y: number, workerIds: number[] = []): Command =>

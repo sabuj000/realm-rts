@@ -1,0 +1,191 @@
+/**
+ * The computer opponent's economy: it trains workers, shares them between the
+ * four resources, and puts up buildings from its build order, with houses
+ * whenever it is about to run out of room.
+ *
+ * Everything here reads the world and returns ordinary commands, which `step`
+ * applies with the same rules as the human's orders.
+ */
+import {
+  buildingStats, footprint, isComplete, placementProblem, population, populationCap, POPULATION_LIMIT, type Building, type BuildingKind,
+} from '../buildings.ts'
+import type { Command } from '../commands.ts'
+import { canAfford, RESOURCE_KINDS, spend, type ResourceKind, type Stock } from '../economy.ts'
+import { Tile, type TilePoint } from '../terrain.ts'
+import { statsOf, type Unit } from '../units.ts'
+import type { Opponent, World } from '../world.ts'
+import { AI } from './settings.ts'
+
+/** The terrain tile each resource is gathered from, apart from farms. */
+const TILE_OF: Readonly<Record<ResourceKind, number>> = { food: Tile.Berries, wood: Tile.Forest, stone: Tile.Stone, gold: Tile.Gold }
+
+/** Where a camp of each kind goes: next to the resource it collects. Other buildings go by the town center. */
+const NEAR_RESOURCE: Partial<Record<BuildingKind, ResourceKind>> = { lumberCamp: 'wood', mine: 'gold' }
+
+/** The centre of a building, in tiles. */
+function centreOf(b: Building): TilePoint {
+  const r = footprint(b)
+  return { x: r.x + r.w / 2, y: r.y + r.h / 2 }
+}
+
+/** True if no tile in the one-tile ring around the rect is a building, so a new building never seals a gap. */
+function ringIsOpen(world: World, x: number, y: number, size: number): boolean {
+  const { width, height, tiles } = world.terrain
+  for (let ty = y - 1; ty <= y + size; ty++) {
+    for (let tx = x - 1; tx <= x + size; tx++) {
+      const inside = tx >= x && tx < x + size && ty >= y && ty < y + size
+      if (inside || tx < 0 || ty < 0 || tx >= width || ty >= height) continue
+      if (tiles[ty * width + tx] === Tile.Building) return false
+    }
+  }
+  return true
+}
+
+/**
+ * The top-left tile, within `radius` tiles of `near`, where `player` may place
+ * a `kind` building with an open ring of tiles around it, nearest `near` by its
+ * footprint's centre (ties: lower y, then lower x). Null if there is none.
+ */
+export function findSite(world: World, player: number, kind: BuildingKind, near: TilePoint, radius: number): TilePoint | null {
+  const size = buildingStats(kind).size
+  const limit = radius * radius
+  let best: TilePoint | null = null
+  let bestD = Infinity
+  const top = Math.floor(near.y - radius - size)
+  const left = Math.floor(near.x - radius - size)
+  for (let y = top; y <= near.y + radius; y++) {
+    for (let x = left; x <= near.x + radius; x++) {
+      const d = (x + size / 2 - near.x) ** 2 + (y + size / 2 - near.y) ** 2
+      // Scanning rows then columns in increasing order, a strict `<` keeps the tie-break; cheap checks go first.
+      if (d > limit || d >= bestD || !ringIsOpen(world, x, y, size)) continue
+      const problem = placementProblem(world, player, kind, x, y)
+      if (problem !== null && problem !== 'cost') continue // the caller checks the cost; a site is about space
+      best = { x, y }
+      bestD = d
+    }
+  }
+  return best
+}
+
+/** The tile of `kind`'s terrain nearest `from` (ties: lower index), or null. */
+function nearestTile(world: World, tileType: number, from: TilePoint): TilePoint | null {
+  const { width, tiles } = world.terrain
+  let best = -1
+  let bestD = Infinity
+  for (let i = 0; i < tiles.length; i++) {
+    if (tiles[i] !== tileType) continue
+    const d = ((i % width) + 0.5 - from.x) ** 2 + (Math.floor(i / width) + 0.5 - from.y) ** 2
+    if (d < bestD) {
+      best = i
+      bestD = d
+    }
+  }
+  return best < 0 ? null : { x: best % width, y: Math.floor(best / width) }
+}
+
+/** Where `player`'s workers should gather `kind`, nearest `from`: a resource tile, or for food a farm with food left. */
+function gatherTarget(world: World, player: number, kind: ResourceKind, from: TilePoint): TilePoint | null {
+  const tile = nearestTile(world, TILE_OF[kind], from)
+  if (tile || kind !== 'food') return tile
+  const farm = world.buildings
+    .filter((b) => b.owner === player && b.kind === 'farm' && isComplete(b) && (b.food ?? 0) > 0)
+    .map((b) => ({ b, d: (centreOf(b).x - from.x) ** 2 + (centreOf(b).y - from.y) ** 2 }))
+    .sort((a, b) => a.d - b.d || a.b.id - b.b.id)[0]?.b
+  return farm ? { x: farm.x, y: farm.y } : null
+}
+
+/**
+ * The building `player` should start next, or null: a house when it is within
+ * 2 of its population cap and no house is going up, else the first build-order
+ * entry it hasn't met. Entry i is met when it owns as many buildings of that
+ * kind, finished or not, as there are copies of the kind in entries 0 to i.
+ * Apart from that house, nothing new starts while one of its buildings is unfinished.
+ */
+function nextBuilding(world: World, player: number, own: readonly Building[]): BuildingKind | null {
+  const cap = populationCap(world, player)
+  const houseGoingUp = own.some((b) => b.kind === 'house' && !isComplete(b))
+  if (population(world, player) >= cap - 2 && cap < POPULATION_LIMIT && !houseGoingUp) return 'house'
+  if (own.some((b) => !isComplete(b))) return null
+  const wanted = new Map<BuildingKind, number>()
+  for (const kind of AI.buildOrder) {
+    wanted.set(kind, (wanted.get(kind) ?? 0) + 1)
+    if (own.filter((b) => b.kind === kind).length < wanted.get(kind)!) return kind
+  }
+  return null
+}
+
+/** The resource a worker is gathering or carrying back, if any. */
+function workingOn(u: Unit): ResourceKind | null {
+  if (u.task.type === 'gather') return u.task.kind
+  if (u.task.type === 'deliver') return u.carrying?.kind ?? null
+  return null
+}
+
+/**
+ * One economy decision for `opponent`: at most one train order, one build
+ * order and one gather order per resource. Each order is paid out of a local
+ * budget, so two orders in one decision never count on the same resources.
+ */
+export function economyCommands(world: World, opponent: Opponent): Command[] {
+  const player = opponent.player
+  let budget: Stock | undefined = world.players[player]?.stock
+  if (!budget) return []
+  const commands: Command[] = []
+  const workers = world.units.filter((u) => u.owner === player && u.kind === 'worker')
+  const own = world.buildings.filter((b) => b.owner === player)
+  const tc = own.find((b) => b.kind === 'townCenter' && isComplete(b))
+  const assigned = new Set<number>()
+
+  if (tc) {
+    const workerCost = statsOf('worker').cost
+    if (workers.length < AI.workerTarget && tc.queue.length === 0 && canAfford(budget, workerCost) && population(world, player) < populationCap(world, player)) {
+      commands.push({ type: 'train', player, buildingId: tc.id, kind: 'worker' })
+      budget = spend(budget, workerCost)
+    }
+    const kind = nextBuilding(world, player, own)
+    if (kind && canAfford(budget, buildingStats(kind).cost)) {
+      const resource = NEAR_RESOURCE[kind]
+      const near = (resource && nearestTile(world, TILE_OF[resource], centreOf(tc))) || centreOf(tc)
+      const site = findSite(world, player, kind, near, AI.siteSearchRadius)
+      const builders = [
+        ...workers.filter((u) => u.task.type === 'idle'),
+        ...workers.filter((u) => u.task.type === 'gather'),
+      ].slice(0, 2).map((u) => u.id)
+      if (site && builders.length > 0) {
+        commands.push({ type: 'build', player, kind, x: site.x, y: site.y, workerIds: builders })
+        for (const id of builders) assigned.add(id)
+      }
+    }
+  }
+
+  const idle = workers.filter((u) => u.task.type === 'idle' && !assigned.has(u.id))
+  if (idle.length === 0) return commands
+  const from = tc ? centreOf(tc) : { x: idle[0]!.x, y: idle[0]!.y }
+  const targets = new Map(RESOURCE_KINDS.map((k) => [k, gatherTarget(world, player, k, from)] as const))
+  const count = new Map<ResourceKind, number>(RESOURCE_KINDS.map((k) => [k, 0]))
+  for (const u of workers) {
+    const k = workingOn(u)
+    if (k) count.set(k, count.get(k)! + 1)
+  }
+  const groups = new Map<ResourceKind, number[]>()
+  for (const u of idle) {
+    let pick: ResourceKind | null = null
+    let most = -Infinity
+    for (const k of Object.keys(AI.gatherShares) as ResourceKind[]) {
+      if (!targets.get(k)) continue
+      const deficit = (AI.gatherShares[k] * workers.length) / 100 - count.get(k)!
+      if (deficit > most) {
+        pick = k
+        most = deficit
+      }
+    }
+    if (!pick) break // nothing left to gather anywhere
+    count.set(pick, count.get(pick)! + 1)
+    groups.set(pick, [...(groups.get(pick) ?? []), u.id])
+  }
+  for (const [kind, workerIds] of groups) {
+    const t = targets.get(kind)!
+    commands.push({ type: 'gather', player, workerIds, x: t.x, y: t.y })
+  }
+  return commands
+}

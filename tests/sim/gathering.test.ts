@@ -7,7 +7,11 @@ import { PLAYER_START, Tile, type TilePoint } from '../../src/sim/terrain.ts'
 import type { Unit } from '../../src/sim/units.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
-const newWorld = (seed = 1) => createWorld({ seed, mapWidth: 64, mapHeight: 64 })
+/** A 64×64 world with only the player's units and no computer opponent, so totals are the player's alone. */
+const newWorld = (seed = 1): World => {
+  const w = createWorld({ seed, mapWidth: 64, mapHeight: 64 })
+  return { ...w, units: w.units.filter((u) => u.owner === 0), opponents: [] }
+}
 const gather = (workerIds: number[], p: TilePoint, player = 0): Command => ({ type: 'gather', player, workerIds, x: p.x, y: p.y })
 const unit = (w: World, id: number) => w.units.find((u) => u.id === id)!
 const tileAt = (w: World, p: TilePoint) => w.terrain.tiles[p.y * w.mapWidth + p.x]

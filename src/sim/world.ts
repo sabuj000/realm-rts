@@ -16,6 +16,7 @@ import { advanceCombat, applyAttack, type Shot } from './combat.ts'
 import type { Command } from './commands.ts'
 import { advanceGathering, applyDeliver, applyGather } from './gathering.ts'
 import { ENEMY_START, generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
+import { opponentCommands } from './ai/opponent.ts'
 import { advanceRaids } from './raids.ts'
 import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
 
@@ -155,6 +156,10 @@ export function step(world: World, commands: readonly Command[] = []): World {
   rng.next()
   let next = world
   for (const command of commands) next = applyCommand(next, command)
+  // The computer opponents decide after the human's orders, with the same generator, so a replay matches exactly.
+  const ai = opponentCommands(next, rng)
+  next = ai.world
+  for (const command of ai.commands) next = applyCommand(next, command)
   next = advanceCombat(advanceRaids(advanceTraining(advanceGathering(advanceConstruction(next)))))
   return { ...next, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(next.units, next.terrain) }
 }
