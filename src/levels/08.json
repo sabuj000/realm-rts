@@ -74,5 +74,6 @@
     "players": [
       1
     ]
-  }
+  },
+  "stars": {"underTicks": 24000, "bonus": {"lostBuildingsAtMost": 0}, "bonusText": "Lose no buildings"}
 }

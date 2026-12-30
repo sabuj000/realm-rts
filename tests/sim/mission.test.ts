@@ -59,7 +59,7 @@ describe('missions', () => {
       ...base,
       units: base.units.filter((u) => u.owner === 0),
       buildings: base.buildings.map((b) => (b.owner === 1 ? { ...b, kind: 'raiderCamp' as const, hp: 1800 } : b)),
-      raids: { firstTick: 10, interval: 10 },
+      raids: { firstTick: 10, interval: 10, banditPercent: 100 },
     }
     expect(outcome(step({ ...w, tick: 14 }))).toBe('playing') // one raid sent
     expect(outcome(step({ ...w, tick: 19 }))).toBe('playing') // the second raid is due next tick, not yet sent

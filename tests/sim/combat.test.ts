@@ -103,7 +103,7 @@ describe('combat', () => {
     // The house is nearly gone and the town center is about to fall, with a worker queued.
     w = {
       ...w,
-      players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, stock: { ...w.players[0]!.stock, food: 150 } }, w.players[1]!],
+      players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { ...w.players[0]!.stock, food: 150 } }, w.players[1]!],
       buildings: w.buildings.map((b) => (b.id === house ? { ...b, hp: 1 } : b.id === 6 ? { ...b, hp: 1, queue: [{ kind: 'worker' as const, ticksLeft: 100 }] } : b)),
     }
     w = step(w, [attack(1, [3], 'building', house)])
@@ -270,5 +270,22 @@ describe('combat', () => {
     const caravan = after.units.find((u) => u.id === 1)!
     expect(caravan.task.type).toBe('move')
     expect(caravan.path.length).toBeGreaterThan(0)
+  })
+
+  it('deaths count as losses for their owner', () => {
+    let w = arena([make(1, 0, 'worker', 20.5, 20.5, 1), make(2, 1, 'archer', 23.5, 20.5)], openGrass())
+    for (let i = 0; i < 100 && w.units.some((u) => u.id === 1); i++) w = step(w)
+    expect(w.units.some((u) => u.id === 1)).toBe(false)
+    expect(w.players[0]!.lostUnits).toBe(1)
+    expect(w.players[1]!.lostUnits).toBe(0)
+  })
+
+  it('a destroyed building counts as lost', () => {
+    const house: Building = { id: 3, owner: 0, kind: 'house', x: 20, y: 20, progress: buildingStats('house').buildTicks, queue: [], hp: 1 }
+    let w: World = { ...arena([make(4, 1, 'spearman', 22.5, 20.5)], openGrass()), buildings: [house] }
+    for (let i = 0; i < 100 && w.buildings.length > 0; i++) w = step(w)
+    expect(w.buildings).toEqual([])
+    expect(w.players[0]!.lostBuildings).toBe(1)
+    expect(w.players[1]!.lostBuildings).toBe(0)
   })
 })

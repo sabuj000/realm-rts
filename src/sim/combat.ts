@@ -308,21 +308,40 @@ export function advanceCombat(world: World): World {
   const fought = world.units.map((u) => fight(world, index, u, hits))
   const guarded = world.buildings.map((b) => (shoots(b) ? guard(world, b, hits) : b))
 
+  // Losses per owner this tick; most ticks have none, so the players array is copied only when one happens.
+  let lost: { units: number[]; buildings: number[] } | null = null
+  const loss = (owner: number, kind: 'units' | 'buildings') => {
+    lost ??= { units: world.players.map(() => 0), buildings: world.players.map(() => 0) }
+    lost[kind][owner] = (lost[kind][owner] ?? 0) + 1
+  }
   const units = hits.units.size === 0 ? fought : fought.flatMap((u) => {
     const hp = u.hp - (hits.units.get(u.id) ?? 0)
-    return hp > 0 ? [hp === u.hp ? u : { ...u, hp }] : []
+    if (hp > 0) return [hp === u.hp ? u : { ...u, hp }]
+    loss(u.owner, 'units')
+    return []
   })
-  if (hits.buildings.size === 0) return { ...world, units, buildings: guarded, shots: hits.shots }
+  if (hits.buildings.size === 0) return { ...world, players: withLosses(world, lost), units, buildings: guarded, shots: hits.shots }
 
   let tiles: Uint8Array | null = null
   const buildings = guarded.flatMap((b) => {
     const hp = b.hp - (hits.buildings.get(b.id) ?? 0)
     if (hp > 0) return [hp === b.hp ? b : { ...b, hp }]
+    loss(b.owner, 'buildings')
     tiles ??= world.terrain.tiles.slice() // copied once, and only on a tick a building falls
     const r = footprint(b)
     for (let y = r.y; y < r.y + r.h; y++) tiles.fill(Tile.Grass, y * world.mapWidth + r.x, y * world.mapWidth + r.x + r.w)
     return []
   })
   const terrain = tiles ? { ...world.terrain, tiles } : world.terrain
-  return { ...world, units, buildings, terrain, shots: hits.shots }
+  return { ...world, players: withLosses(world, lost), units, buildings, terrain, shots: hits.shots }
+}
+
+/** The players with this tick's losses added; the same array when there were none. */
+function withLosses(world: World, lost: { units: number[]; buildings: number[] } | null): World['players'] {
+  if (!lost) return world.players
+  return world.players.map((p, i) => {
+    const units = lost.units[i] ?? 0
+    const buildings = lost.buildings[i] ?? 0
+    return units === 0 && buildings === 0 ? p : { ...p, lostUnits: p.lostUnits + units, lostBuildings: p.lostBuildings + buildings }
+  })
 }

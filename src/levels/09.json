@@ -102,5 +102,6 @@
       1,
       2
     ]
-  }
+  },
+  "stars": {"underTicks": 36000, "bonus": {"lostBuildingsAtMost": 2}, "bonusText": "Lose no more than 2 buildings"}
 }

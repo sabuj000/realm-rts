@@ -14,7 +14,8 @@ import { Tile, type Terrain } from '../sim/terrain.ts'
 import type { World } from '../sim/world.ts'
 import { TILE_PX } from './coords.ts'
 import { drawHealthBar } from './healthBar.ts'
-import { colorOf } from './colors.ts'
+import { colorOf, PLAYER_COLORS } from './colors.ts'
+import type { BuildingStyle } from '../game/unlocks.ts'
 
 /** Two grass tones, alternated in a checkerboard so scrolling is visible. */
 const GRASS_COLORS = [0x4f7a3a, 0x58853f] as const
@@ -23,6 +24,10 @@ const WATER_COLOR = 0x2e5e8c
 const BERRY_COLOR = 0xd94f8a
 const STONE_COLOR = 0x9ca3af
 const GOLD_COLOR = 0xeab308
+/** Corner radius of the rounded building style, in pixels. */
+const ROUNDED_PX = 6
+/** The dark wood of the timber building style's beams. */
+const BEAM_COLOR = 0x3f2a14
 const OUTLINE_COLOR = 0x111827
 const SELECTED_COLOR = 0xffffff
 const PROGRESS_COLOR = 0x22c55e
@@ -44,10 +49,14 @@ export class BuildingLayer {
   private readonly scene: Phaser.Scene
   private readonly letters = new Map<number, Phaser.GameObjects.Text>()
   private drawnTerrain: Terrain | null = null
+  private readonly palette: readonly number[]
+  private readonly style: BuildingStyle
 
-  /** Adds the layer's graphics to `scene`. */
-  constructor(scene: Phaser.Scene) {
+  /** Adds the layer's graphics to `scene`; `palette` colours each player, and `style` is how the human's buildings look. */
+  constructor(scene: Phaser.Scene, palette: readonly number[] = PLAYER_COLORS, style: BuildingStyle = 'plain') {
     this.scene = scene
+    this.palette = palette
+    this.style = style
     this.ground = scene.add.graphics().setDepth(0)
     this.buildings = scene.add.graphics().setDepth(1)
     this.labels = scene.add.container().setDepth(2)
@@ -70,8 +79,15 @@ export class BuildingLayer {
       const h = r.h * TILE_PX
       const done = isComplete(b)
       // An unfinished building is see-through, with a bar showing how far along it is.
-      g.fillStyle(colorOf(b.owner), done ? 1 : 0.5).fillRect(x + 2, y + 2, w - 4, h - 4)
-      g.lineStyle(2, b.id === selectedBuilding ? SELECTED_COLOR : OUTLINE_COLOR).strokeRect(x + 2, y + 2, w - 4, h - 4)
+      const style = b.owner === 0 ? this.style : 'plain' // only the human's own buildings wear the unlocked style
+      g.fillStyle(colorOf(b.owner, this.palette), done ? 1 : 0.5).lineStyle(2, b.id === selectedBuilding ? SELECTED_COLOR : OUTLINE_COLOR)
+      if (style === 'rounded') g.fillRoundedRect(x + 2, y + 2, w - 4, h - 4, ROUNDED_PX).strokeRoundedRect(x + 2, y + 2, w - 4, h - 4, ROUNDED_PX)
+      else g.fillRect(x + 2, y + 2, w - 4, h - 4).strokeRect(x + 2, y + 2, w - 4, h - 4)
+      if (style === 'timber') {
+        // Two dark beams across the top third, like a timber-framed upper storey.
+        g.lineStyle(3, BEAM_COLOR, done ? 1 : 0.5)
+        g.lineBetween(x + 4, y + h / 6, x + w - 4, y + h / 6).lineBetween(x + 4, y + h / 3, x + w - 4, y + h / 3)
+      }
       if (!done) {
         g.fillStyle(OUTLINE_COLOR).fillRect(x + 6, y + h - 12, w - 12, 6)
         g.fillStyle(PROGRESS_COLOR).fillRect(x + 6, y + h - 12, ((w - 12) * b.progress) / buildingStats(b.kind).buildTicks, 6)

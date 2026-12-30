@@ -1,0 +1,11 @@
+[
+  { "id": "blue", "kind": "banner", "name": "Blue banner", "color": "#3b82f6" },
+  { "id": "green", "kind": "banner", "name": "Green banner", "stars": 5, "color": "#22c55e" },
+  { "id": "purple", "kind": "banner", "name": "Purple banner", "stars": 12, "color": "#a855f7" },
+  { "id": "teal", "kind": "banner", "name": "Teal banner", "stars": 20, "color": "#14b8a6" },
+  { "id": "white", "kind": "banner", "name": "White banner", "stars": 30, "color": "#e5e7eb" },
+  { "id": "plain", "kind": "buildingStyle", "name": "Plain walls" },
+  { "id": "rounded", "kind": "buildingStyle", "name": "Rounded walls", "stars": 8 },
+  { "id": "timber", "kind": "buildingStyle", "name": "Timber frame", "stars": 16 },
+  { "id": "free-play", "kind": "freePlay", "name": "Free play map", "afterLevel": 10 }
+]

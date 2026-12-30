@@ -162,5 +162,6 @@
       4,
       4
     ]
-  }
+  },
+  "stars": {"underTicks": 6000, "bonus": {"lostUnitsAtMost": 3}, "bonusText": "Lose no more than 3 units"}
 }

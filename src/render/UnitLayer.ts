@@ -11,7 +11,7 @@ import type { World } from '../sim/world.ts'
 import { statsOf, type UnitKind } from '../sim/units.ts'
 import { drawHealthBar } from './healthBar.ts'
 import { TILE_PX } from './coords.ts'
-import { colorOf } from './colors.ts'
+import { colorOf, PLAYER_COLORS } from './colors.ts'
 
 /** The caravan's cart, whatever its owner. */
 const CARAVAN_COLOR = 0x92400e
@@ -33,8 +33,11 @@ export class UnitLayer {
   /** Unit dots seen only by the minimap camera. */
   readonly onMinimap: Phaser.GameObjects.Graphics
 
-  /** Adds the layer's graphics to `scene`. */
-  constructor(scene: Phaser.Scene) {
+  private readonly palette: readonly number[]
+
+  /** Adds the layer's graphics to `scene`; `palette` colours each player. */
+  constructor(scene: Phaser.Scene, palette: readonly number[] = PLAYER_COLORS) {
+    this.palette = palette
     // Above the ground and buildings (depths 0–2), below the placement ghost.
     this.onMap = scene.add.graphics().setDepth(3)
     this.onMinimap = scene.add.graphics().setDepth(3)
@@ -67,7 +70,7 @@ export class UnitLayer {
     for (const { u, x, y } of drawn) {
       const stats = statsOf(u.kind)
       const radius = stats.radius * TILE_PX
-      const color = colorOf(u.owner)
+      const color = colorOf(u.owner, this.palette)
       const isSelected = selected.has(u.id)
 
       drawShape(this.onMap, u.kind, x, y, radius, color)

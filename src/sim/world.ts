@@ -10,7 +10,7 @@ import { settingsOf, type Difficulty } from './difficulty.ts'
 import { RESOURCE_KINDS, STARTING_STOCK, type Stock } from './economy.ts'
 import {
   advanceConstruction, advanceTraining, applyBuild, applyCancelTrain, applyConstruct, applyTrain, footprint, isComplete, startingBuildings,
-  withBuildingTiles, type Building,
+  withBuildingTiles, type Building, type BuildingKind,
 } from './buildings.ts'
 import { advanceCombat, applyAttack, type Shot } from './combat.ts'
 import { advanceHealing } from './healing.ts'
@@ -61,7 +61,7 @@ export type World = {
   /** The team of each player, by player number; players on one team never fight each other. */
   readonly teams: readonly number[]
   /** When bandit raids leave the camp: the first raid's tick and the ticks between raids. */
-  readonly raids: { readonly firstTick: number; readonly interval: number }
+  readonly raids: { readonly firstTick: number; readonly interval: number; readonly banditPercent: number }
   /** The level's goal and how it stands; null in free play. */
   readonly mission: Mission | null
 }
@@ -85,10 +85,16 @@ export type PlayerState = {
   readonly age: Age
   /** Research this player has finished, in the order it finished. */
   readonly researched: readonly ResearchId[]
-  /** Everything this player has delivered to a drop-off since the start, before nothing is spent. */
+  /** Everything this player has delivered to a drop-off since the start, before anything is spent. */
   readonly gathered: Stock
   /** Units that finished training, by kind. */
   readonly trained: Readonly<Partial<Record<UnitKind, number>>>
+  /** This player's units killed so far. */
+  readonly lostUnits: number
+  /** This player's buildings destroyed so far; a farm that runs out is not lost. */
+  readonly lostBuildings: number
+  /** Buildings this player finished, by kind; those a level starts with don't count. */
+  readonly built: Readonly<Partial<Record<BuildingKind, number>>>
 }
 
 /** No resources: where each player's `gathered` tally starts. */
@@ -136,15 +142,15 @@ export function createWorld(config: WorldConfig): World {
     units,
     buildings,
     players: [
-      { stock: STARTING_STOCK, gatherPercent: 100, age: 0, researched: [], gathered: NOTHING, trained: {} },
-      { stock: enemyStock, gatherPercent: settings.gatherPercent, age: 0, researched: [], gathered: NOTHING, trained: {} },
+      { stock: STARTING_STOCK, gatherPercent: 100, age: 0, researched: [], gathered: NOTHING, trained: {}, lostUnits: 0, lostBuildings: 0, built: {} },
+      { stock: enemyStock, gatherPercent: settings.gatherPercent, age: 0, researched: [], gathered: NOTHING, trained: {}, lostUnits: 0, lostBuildings: 0, built: {} },
     ],
     nextId: Math.max(...units.map((u) => u.id), ...buildings.map((b) => b.id)) + 1,
     taken: new Map(),
     shots: [],
     opponents: enemy ? [{ player: 1, difficulty, wave: 0, nextAttackTick: settings.firstAttackTick }] : [],
     teams: [0, 1],
-    raids: { firstTick: settings.firstAttackTick, interval: raidData.interval },
+    raids: { firstTick: settings.firstAttackTick, interval: raidData.interval, banditPercent: settings.banditPercent },
     mission: null,
   }
 }

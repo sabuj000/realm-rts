@@ -87,5 +87,6 @@
     ],
     "radius": 3,
     "ticks": 3600
-  }
+  },
+  "stars": {"underTicks": 12000, "bonus": {"without": "tower"}, "bonusText": "Hold the flags without building towers"}
 }

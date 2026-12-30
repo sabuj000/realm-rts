@@ -19,15 +19,18 @@ const DEFENDER = 0
 const RAIDER = 1
 
 /**
- * The units in raid `k` (counting from 0). When the total passes the cap,
- * units come off the end of the mix order first: cavalry, then archers,
- * then spearmen. Kinds with none are left out.
+ * The units in raid `k` (counting from 0), at `banditPercent` strength. Each
+ * kind's count is scaled down to a whole number, but a raid always brings at
+ * least one unit of the first kind. When the total passes the cap, units come
+ * off the end of the mix order first: cavalry, then archers, then spearmen.
+ * Kinds with none are left out.
  */
-export function raidSize(k: number): Partial<Record<UnitKind, number>> {
+export function raidSize(k: number, banditPercent = 100): Partial<Record<UnitKind, number>> {
   const counts = (Object.keys(mix) as UnitKind[]).map((kind) => {
     const [base, perRaid] = mix[kind]!
-    return [kind, Math.floor(base + perRaid * k)] as [UnitKind, number]
+    return [kind, Math.floor((Math.floor(base + perRaid * k) * banditPercent) / 100)] as [UnitKind, number]
   })
+  if (counts.every(([, n]) => n === 0)) counts[0]![1] = 1
   let excess = counts.reduce((sum, [, n]) => sum + n, 0) - raidData.maxUnits
   for (let i = counts.length - 1; i >= 0 && excess > 0; i--) {
     const cut = Math.min(excess, counts[i]![1])
@@ -72,7 +75,7 @@ export function advanceRaids(world: World): World {
   let units: readonly Unit[] = world.units
   let nextId = world.nextId
   const spawned: number[] = []
-  for (const [kind, count] of Object.entries(raidSize(k)) as [UnitKind, number][]) {
+  for (const [kind, count] of Object.entries(raidSize(k, world.raids.banditPercent)) as [UnitKind, number][]) {
     for (let i = 0; i < count; i++) {
       const tile = spawnTile(world.terrain, units, camp)
       if (!tile) continue

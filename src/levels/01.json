@@ -45,5 +45,6 @@
   "goal": {
     "type": "gather",
     "amount": 200
-  }
+  },
+  "stars": {"underTicks": 7200, "bonus": {"gatheredAtLeast": 1200}, "bonusText": "Gather 1,200 resources in all"}
 }

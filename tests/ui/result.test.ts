@@ -2,7 +2,14 @@
 import { describe, it, expect } from 'vitest'
 import { levelByNumber } from '../../src/levels/index.ts'
 import { newMission } from '../../src/sim/mission.ts'
-import { formatTime, resultLinks, resultText } from '../../src/ui/result.ts'
+import { formatTime, resultLinks, resultText, resultView } from '../../src/ui/result.ts'
+import { ACHIEVEMENTS } from '../../src/game/achievements.ts'
+import { UNLOCKS } from '../../src/game/unlocks.ts'
+import type { GameRecord } from '../../src/game/rewards.ts'
+
+const rec = (over: Partial<GameRecord> = {}): GameRecord => ({
+  level: 1, difficulty: 'hard', won: true, ticks: 100, gathered: 1234, soldiersTrained: 0, unitsTrained: 7, lostUnits: 0, lostBuildings: 0, built: {}, ...over,
+})
 
 describe('result screen', () => {
   it('a win below level 10 offers the next level first', () => {
@@ -29,5 +36,25 @@ describe('result screen', () => {
     const won = { ...newMission(level.goal), outcome: 'won' as const, endTick: 2400 }
     expect(resultText(level, won, 20)).toEqual({ title: 'Victory', message: level.victory, time: 'Time: 2:00' })
     expect(resultText(level, { ...won, outcome: 'lost' }, 20).title).toBe('Defeat')
+  })
+
+  it('the victory view lists stats, stars, medal and what is new', () => {
+    const news = { achievements: ACHIEVEMENTS.filter((a) => a.id === 'first-victory'), unlocks: UNLOCKS.filter((u) => u.id === 'green') }
+    const view = resultView(rec(), 2, news)
+    expect(view.stars).toBe(2)
+    expect(view.lines).toEqual([
+      'Units trained: 7', 'Resources gathered: 1,234', '2 of 3 stars', 'Gold medal', 'Achievement: First Light', 'Unlocked: Green banner',
+    ])
+  })
+
+  it('a defeat lists the stats but no stars or medal', () => {
+    const view = resultView(rec({ won: false }), 0, { achievements: [], unlocks: [] })
+    expect(view).toEqual({ stars: 0, lines: ['Units trained: 7', 'Resources gathered: 1,234'] })
+  })
+
+  it('a win that could not be saved says so on the card', () => {
+    const view = resultView(rec(), 2, { achievements: [], unlocks: [] }, true)
+    expect(view.lines.at(-1)).toBe('These stars could not be saved in this browser.')
+    expect(resultView(rec(), 2, { achievements: [], unlocks: [] }).lines).not.toContain('These stars could not be saved in this browser.')
   })
 })

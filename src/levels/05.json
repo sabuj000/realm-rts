@@ -64,5 +64,6 @@
   "goal": {
     "type": "age",
     "age": 1
-  }
+  },
+  "stars": {"underTicks": 9600, "bonus": {"lostBuildingsAtMost": 0}, "bonusText": "Lose no buildings"}
 }

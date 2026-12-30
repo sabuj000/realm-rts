@@ -1,0 +1,17 @@
+[
+  { "id": "first-victory", "name": "First Light", "text": "Win any level.", "when": { "type": "win" } },
+  { "id": "full-harvest", "name": "Full Granary", "text": "Win level 1 in under 4 minutes.", "when": { "type": "win", "level": 1, "check": { "underTicks": 4800 } } },
+  { "id": "standing-army", "name": "Standing Army", "text": "Win a level after training 30 soldiers.", "when": { "type": "win", "check": { "soldiersAtLeast": 30 } } },
+  { "id": "not-a-scratch", "name": "Not a Scratch", "text": "Win level 3 without losing a building.", "when": { "type": "win", "level": 3, "check": { "lostBuildingsAtMost": 0 } } },
+  { "id": "camp-breaker", "name": "Camp Breaker", "text": "Win level 4 on Hard.", "when": { "type": "win", "level": 4, "difficulty": "hard" } },
+  { "id": "swift-ascent", "name": "Swift Ascent", "text": "Win level 5 in under 5 minutes.", "when": { "type": "win", "level": 5, "check": { "underTicks": 6000 } } },
+  { "id": "safe-road", "name": "Safe Road", "text": "Win level 6 without losing a unit.", "when": { "type": "win", "level": 6, "check": { "lostUnitsAtMost": 0 } } },
+  { "id": "open-field", "name": "Open Field", "text": "Win level 7 without building a tower.", "when": { "type": "win", "level": 7, "check": { "without": "tower" } } },
+  { "id": "ford-lord", "name": "Lord of the Ford", "text": "Win level 8 on Hard.", "when": { "type": "win", "level": 8, "difficulty": "hard" } },
+  { "id": "two-crowns", "name": "Two Crowns Fall", "text": "Win level 9 on Hard.", "when": { "type": "win", "level": 9, "difficulty": "hard" } },
+  { "id": "ashen-end", "name": "Ashes to Ashes", "text": "Win level 10.", "when": { "type": "win", "level": 10 } },
+  { "id": "rich-realm", "name": "Overflowing Stores", "text": "Win a level after gathering 5,000 resources.", "when": { "type": "win", "check": { "gatheredAtLeast": 5000 } } },
+  { "id": "campaign", "name": "The Long Campaign", "text": "Win all ten levels.", "when": { "type": "campaign" } },
+  { "id": "campaign-hard", "name": "Unbroken", "text": "Win all ten levels on Hard.", "when": { "type": "campaign", "difficulty": "hard" } },
+  { "id": "all-stars", "name": "The Whole Night Sky", "text": "Earn all 30 stars.", "when": { "type": "stars", "total": 30 } }
+]

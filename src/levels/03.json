@@ -15,6 +15,7 @@
     48
   ],
   "raidInterval": 2400,
+  "firstRaidTick": 3600,
   "players": [
     {
       "start": [
@@ -86,5 +87,6 @@
   "goal": {
     "type": "survive",
     "raids": 5
-  }
+  },
+  "stars": {"underTicks": 15000, "bonus": {"lostBuildingsAtMost": 0}, "bonusText": "Lose no buildings"}
 }

@@ -224,6 +224,7 @@ export function advanceConstruction(world: World): World {
   if (!world.units.some((u) => u.task.type === 'build')) return world
   const buildings = new Map(world.buildings.map((b) => [b.id, b]))
   let changed = false
+  const finished: Building[] = []
   const units = world.units.map((u): Unit => {
     if (u.task.type !== 'build') return u
     const b = buildings.get(u.task.buildingId)
@@ -239,9 +240,22 @@ export function advanceConstruction(world: World): World {
     const done = { ...b, progress: b.progress + 1 }
     buildings.set(b.id, done)
     changed = true
-    return isComplete(done) ? { ...u, task: { type: 'idle' } } : u
+    if (!isComplete(done)) return u
+    finished.push(done)
+    return { ...u, task: { type: 'idle' } }
   })
-  return { ...world, units, buildings: changed ? world.buildings.map((b) => buildings.get(b.id)!) : world.buildings }
+  if (!changed) return { ...world, units }
+  return { ...world, players: withBuilt(world.players, finished), units, buildings: world.buildings.map((b) => buildings.get(b.id)!) }
+}
+
+/** The players with `finished` buildings added to their `built` counts. */
+function withBuilt(players: World['players'], finished: readonly Building[]): World['players'] {
+  if (finished.length === 0) return players
+  return players.map((p, i) => {
+    let built = p.built
+    for (const b of finished) if (b.owner === i) built = { ...built, [b.kind]: (built[b.kind] ?? 0) + 1 }
+    return built === p.built ? p : { ...p, built }
+  })
 }
 
 /** The most units `player` may have: the population of their completed buildings, up to the game's limit. */
