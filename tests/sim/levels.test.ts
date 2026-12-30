@@ -176,7 +176,7 @@ describe('levels', () => {
   })
 
   it('a survive goal needs firstRaidTick', () => {
-    const { firstRaidTick: _, ...rest } = level(3)
+    const rest: Level = { ...level(3), firstRaidTick: undefined }
     expect(() => checkLevel(rest)).toThrow('Level 3: a survive goal needs firstRaidTick')
   })
 })
