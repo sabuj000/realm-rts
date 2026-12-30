@@ -13,6 +13,7 @@ import {
   withBuildingTiles, type Building,
 } from './buildings.ts'
 import { advanceCombat, applyAttack, type Shot } from './combat.ts'
+import { advanceHealing } from './healing.ts'
 import type { Command } from './commands.ts'
 import { advanceGathering, applyDeliver, applyGather } from './gathering.ts'
 import { ENEMY_START, generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
@@ -170,6 +171,6 @@ export function step(world: World, commands: readonly Command[] = []): World {
   const ai = opponentCommands(next, rng)
   next = ai.world
   for (const command of ai.commands) next = applyCommand(next, command)
-  next = advanceCombat(advanceRaids(advanceTraining(advanceGathering(advanceConstruction(next)))))
+  next = advanceHealing(advanceCombat(advanceRaids(advanceTraining(advanceGathering(advanceConstruction(next))))))
   return { ...next, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(next.units, next.terrain) }
 }

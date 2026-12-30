@@ -17,7 +17,7 @@ import { canStep, isWalkable, NEIGHBOURS, PLAYER_START, type Terrain, type TileP
 export type UnitKind = keyof typeof unitStats
 
 /** What a unit counts as when damage bonuses are worked out; every building counts as `building`. */
-export type UnitClass = 'worker' | 'infantry' | 'archer' | 'cavalry'
+export type UnitClass = 'worker' | 'infantry' | 'archer' | 'cavalry' | 'healer' | 'siege'
 
 /** Stats for a unit type, from `src/data/units.json`. Distances are in tiles, times in ticks. */
 export type UnitStats = {
@@ -45,6 +45,10 @@ export type UnitStats = {
   /** Workers only: how much one load holds, and ticks per unit gathered. */
   readonly carry?: number
   readonly gatherTicks?: number
+  /** Healers only: hit points restored per heal, once every `attackTicks`. */
+  readonly heal?: number
+  /** False for units that may only attack buildings (siege rams); absent means true. */
+  readonly attacksUnits?: boolean
 }
 
 /**

@@ -60,6 +60,8 @@ export const UNIT_NAMES: Readonly<Record<UnitKind, string>> = {
   swordsman: 'Swordsman',
   archer: 'Archer',
   cavalry: 'Cavalry',
+  healer: 'Healer',
+  siegeRam: 'Siege ram',
 }
 
 /** Unit type names for a count of more than one, in lower case. */
@@ -69,6 +71,8 @@ const UNIT_PLURALS: Readonly<Record<UnitKind, string>> = {
   swordsman: 'swordsmen',
   archer: 'archers',
   cavalry: 'cavalry',
+  healer: 'healers',
+  siegeRam: 'siege rams',
 }
 
 /** What the HUD shows: the world and the interface state around it. */

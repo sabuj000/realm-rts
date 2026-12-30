@@ -11,7 +11,7 @@ import { buildingStats, distanceSqToRect, footprint, isComplete, type Building }
 import type { AttackCommand } from './commands.ts'
 import { findPath, findPathToRect, reachableFrom, type TileRect } from './pathfinding.ts'
 import { Tile, type Terrain, type TilePoint } from './terrain.ts'
-import { tileOf, type AttackTask, type Unit, type UnitClass } from './units.ts'
+import { applyMove, statsOf, tileOf, type AttackTask, type Unit, type UnitClass, type UnitKind } from './units.ts'
 import { towerStatsFor, unitStatsFor } from './upgrades.ts'
 import type { World } from './world.ts'
 
@@ -72,12 +72,20 @@ function distanceSqTo(t: Resolved, x: number, y: number): number {
   return t.rect ? distanceSqToRect(t.rect, x, y) : (t.x - x) ** 2 + (t.y - y) ** 2
 }
 
+/** True if a `attacker` unit can attack a target of this kind: healers attack nothing and siege rams only buildings. */
+export function canAttack(attacker: UnitKind, target: 'unit' | 'building'): boolean {
+  const stats = statsOf(attacker)
+  if (stats.class === 'healer') return false
+  return target === 'building' || stats.attacksUnits !== false
+}
+
 /**
  * The enemy nearest (x, y) within `sight`: a unit if any is in sight, else a
- * building. Ties go to the lower id. Null when there is none.
+ * building. Ties go to the lower id. Null when there is none. With `units`
+ * false, enemy units are passed over.
  */
-export function nearestEnemy(world: World, owner: number, x: number, y: number, sight: number): Target | null {
-  const unit = nearestEnemyUnit(world.units, owner, x, y, sight)
+export function nearestEnemy(world: World, owner: number, x: number, y: number, sight: number, units = true): Target | null {
+  const unit = units ? nearestEnemyUnit(world.units, owner, x, y, sight) : null
   if (unit) return { kind: 'unit', id: unit.id }
   let best: Target | null = null
   let bestD = sight * sight
@@ -152,13 +160,24 @@ export function applyAttack(world: World, command: AttackCommand): World {
   const target = resolve(index, command.target)
   if (!target || target.owner === command.player) return world
   const ids = new Set(command.unitIds)
+  const walkers: number[] = []
   let changed = false
   const units = world.units.map((u) => {
     if (!ids.has(u.id) || u.owner !== command.player) return u
+    // A unit that can't hit this target walks to it instead, so the order still does something visible.
+    if (!canAttack(u.kind, command.target.kind)) {
+      walkers.push(u.id)
+      return u
+    }
     changed = true
     return { ...u, path: [], task: attackTask(command.target) }
   })
-  return changed ? { ...world, units } : world
+  const attacked = changed ? { ...world, units } : world
+  if (walkers.length === 0) return attacked
+  return {
+    ...attacked,
+    units: applyMove(attacked.units, attacked.terrain, { type: 'move', player: command.player, unitIds: walkers, target: { x: target.x, y: target.y } }),
+  }
 }
 
 /** Lookup tables for `world`. */
@@ -181,14 +200,17 @@ function fight(world: World, index: Index, unit: Unit, hits: Hits): Unit {
   let task = u.task
   if (task.type === 'attack' && !resolve(index, task.target)) return afterAttack(world, u, task)
   const stats = unitStatsFor(world.players[u.owner], u.kind)
+  // Healers count their cooldown down in `advanceHealing`.
+  if (stats.class === 'healer') return unit
+  const hitsUnits = stats.attacksUnits !== false
   const now = (world.tick + u.id) % SCAN_EVERY === 0
   if (task.type === 'attackMove' || (task.type === 'idle' && u.kind !== 'worker' && now)) {
-    const found = nearestEnemy(world, u.owner, u.x, u.y, stats.sight)
+    const found = nearestEnemy(world, u.owner, u.x, u.y, stats.sight, hitsUnits)
     if (found) {
       task = attackTask(found, task.type === 'attackMove' ? task.goal : undefined, true)
       u = { ...u, path: [] } // drop an attack-move's path so the chase plans one to the target
     }
-  } else if (task.type === 'attack' && task.auto && task.target.kind === 'building' && now) {
+  } else if (task.type === 'attack' && task.auto && task.target.kind === 'building' && now && hitsUnits) {
     // A building can wait; enemy units nearby can't. A target the player chose is kept.
     const foe = nearestEnemyUnit(world.units, u.owner, u.x, u.y, stats.sight)
     if (foe) {
