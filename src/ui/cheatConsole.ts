@@ -1,7 +1,9 @@
 /**
  * The cheat console: a one-line text box at the bottom centre of the game.
  * Enter submits what was typed and closes it; Esc or clicking away closes it
- * without submitting. While it is open, no key reaches the game.
+ * without submitting. While it is open, no key reaches the game. A held
+ * Enter repeats; the repeats are ignored, so holding it never toggles the
+ * console.
  */
 
 /** The console over `parent`; `onSubmit` gets the typed text when Enter is pressed. */
@@ -26,6 +28,7 @@ export class CheatConsole {
       event.stopPropagation()
       if (event.key === 'Enter') {
         event.preventDefault()
+        if (event.repeat) return
         const typed = this.input.value
         this.close()
         onSubmit(typed)
@@ -52,6 +55,11 @@ export class CheatConsole {
     this.input.hidden = true
     this.input.blur()
     this.onClose()
+  }
+
+  /** Removes the console from the page, for when the game ends. */
+  destroy(): void {
+    this.input.remove()
   }
 
   /** True while the console is showing. */

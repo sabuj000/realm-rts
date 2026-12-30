@@ -162,6 +162,7 @@ export class MapScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hud.destroy()
       this.effects.destroy()
+      this.cheatConsole.destroy()
     })
 
     const keyboard = this.input.keyboard
@@ -183,7 +184,7 @@ export class MapScene extends Phaser.Scene {
 
   /** Runs every frame: advances the game, scrolls the camera and redraws what moves. */
   update(_time: number, delta: number): void {
-    this.session.update(delta)
+    const ticks = this.session.update(delta)
 
     const { arrows, wasd } = this.keys
     // A is the attack-move key, so it never scrolls: a key that scrolls or arms an army depending on the selection invites misclicks.
@@ -206,7 +207,8 @@ export class MapScene extends Phaser.Scene {
     if (this.attackMoving && this.selected.size === 0) this.setAttackMoving(false)
     this.ground.draw(world, this.selectedBuilding)
     this.missionMarks.draw(world)
-    if (updateFog(this.fog, world)) this.fogLayer.draw(this.fog)
+    // Sight only changes when the world does, so frames between ticks skip the fog.
+    if (ticks > 0 && updateFog(this.fog, world)) this.fogLayer.draw(this.fog)
     if (previous && previous !== world) for (const id of soundsBetween(previous, world, this.fog)) this.effects.play(id)
     this.units.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected, this.fog)
     this.drawGhost()
@@ -432,9 +434,11 @@ export class MapScene extends Phaser.Scene {
   private onKey(event: KeyboardEvent): void {
     const plainKey = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
     if ((event.code === 'Enter' || event.code === 'NumpadEnter') && plainKey) {
-      if (!canOpenConsole(this.session.world())) return
-      // Off while typing: no shortcuts, and arrows and WASD don't scroll.
+      // A held Enter repeats; only the first press opens the console, so holding it can't toggle it.
+      if (event.repeat || !canOpenConsole(this.session.world())) return
+      // Off while typing: no shortcuts, and arrows and WASD don't scroll. Keys held now are let go, so a held arrow stops scrolling.
       this.input.keyboard!.enabled = false
+      this.input.keyboard!.resetKeys()
       this.cheatConsole.open()
       return
     }
@@ -496,6 +500,7 @@ export class MapScene extends Phaser.Scene {
     const setup = this.setup
     if (this.resultShown || setup.kind !== 'level' || !mission || mission.outcome === 'playing') return
     this.resultShown = true
+    this.cheatConsole.close() // the result screen takes the keyboard; a console left open would sit on top of it
     const record = recordOf(world, setup.level.number, setup.difficulty)
     const done = finishGame(this.loaded, setup.store, setup.level, record)
     // Only a save that should have worked is worth a line; a read-only or blocked save was explained at the start.
