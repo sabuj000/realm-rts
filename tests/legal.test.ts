@@ -77,4 +77,13 @@ describe('legal', () => {
   it('the README disclaims any affiliation', () => {
     expect(read('README.md')).toContain('not affiliated')
   })
+
+  it('the release is prepared', () => {
+    expect(JSON.parse(read('package.json')).version).toBe('1.0.0')
+    expect(read('CHANGELOG.md')).toMatch(/^## 1\.0\.0/m)
+    const checklist = read('docs/release-checklist.md')
+    for (const area of ['Name', 'Art and audio', 'Credits', 'Factions', 'Numbers', 'UI', 'Cheats', 'Licenses', 'AI-written code', 'Disclaimer']) {
+      expect(checklist, area).toMatch(new RegExp(`^\\| ${area} \\|`, 'm'))
+    }
+  })
 })

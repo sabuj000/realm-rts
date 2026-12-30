@@ -1,8 +1,10 @@
 # Realm RTS
 
+![Level 1: a town centre, workers at the berry bushes, forest and rocks, with the build panel and minimap](assets/screenshot.png)
+
 An original, open-source real-time strategy game for the web browser. Gather resources, grow a town through three ages, train an army and defeat computer opponents across 10 levels on Beginner, Medium or Hard.
 
-> **Status:** version 1.0.0 is being prepared; all ten levels are playable. "Realm RTS" is a working title until a trademark search is done.
+> **Status:** version 1.0.0 is being prepared; all ten levels are playable. "Realm RTS" is a working title until a trademark search is done. See the [changelog](CHANGELOG.md) and the [release checklist](docs/release-checklist.md).
 
 ## Play locally
 
