@@ -10,7 +10,7 @@
 import Phaser from 'phaser'
 import { levelByNumber } from './levels/index.ts'
 import { MapScene, type GameSetup } from './render/MapScene.ts'
-import { levelFromUrl, showBriefing, showLevelMenu, startLevel } from './ui/levelMenu.ts'
+import { freePlayAllowed, levelFromUrl, showBriefing, showLevelMenu, startLevel } from './ui/levelMenu.ts'
 import { loadProgress, type Store } from './save/progress.ts'
 import { lookOf } from './game/unlocks.ts'
 import { showRewards } from './ui/rewards.ts'
@@ -40,7 +40,7 @@ const seed = seedFromUrl()
 const store = safeLocalStorage()
 let loaded = loadProgress(store)
 let setup: GameSetup
-if (seed !== null) {
+if (seed !== null && freePlayAllowed(loaded.progress, !loaded.canSave)) {
   // Free play on a generated map, as before the campaign existed, in the player's chosen look.
   setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)), look: lookOf(loaded.progress) }
 } else {

@@ -128,6 +128,15 @@
 .hud-message:empty {
   display: none;
 }
+/* In a narrow window the centred message would cover the goal panel, so it moves to the free space at its right. */
+@media (max-width: 900px) {
+  .hud-message {
+    left: auto;
+    right: 8px;
+    transform: none;
+    max-width: calc(100% - 448px);
+  }
+}
 
 /* The goal panel: under the resource bar, at the top left, in a level only. */
 .hud-goal {

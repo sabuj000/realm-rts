@@ -59,4 +59,15 @@ describe('objectives', () => {
   it('free play has no progress', () => {
     expect(goalProgress(createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 }))).toBe('')
   })
+
+  it('train goals read naturally', () => {
+    expect(goalHeadline({ type: 'train', building: 'archeryRange', count: 5 })).toBe('Build an archery range and train 5 soldiers')
+    expect(goalHeadline({ type: 'train', building: 'barracks', count: 5 })).toBe('Build a barracks and train 5 soldiers')
+  })
+
+  it('defeat goals count the enemies', () => {
+    expect(goalHeadline({ type: 'defeat', players: [1] })).toBe('Defeat the enemy')
+    expect(goalHeadline({ type: 'defeat', players: [1, 2] })).toBe('Defeat both enemies')
+    expect(goalHeadline({ type: 'defeat', players: [1, 2, 3] })).toBe('Defeat all 3 enemies')
+  })
 })

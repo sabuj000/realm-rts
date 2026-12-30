@@ -50,6 +50,11 @@ export function researchOffered(world: World, player: number, kind: BuildingKind
   return RESEARCH_IDS.filter((id) => researchStats(id).at === kind && !done.includes(id))
 }
 
+/** The name of the difficulty the game is played at, shown on every level and in free play. */
+export function difficultyText(world: World): string {
+  return DIFFICULTY_TEXT[world.difficulty].name
+}
+
 /** The player's age for the HUD bar, e.g. "Settlement age". */
 export function ageText(world: World, player: number): string {
   return `${AGE_NAMES[world.players[player]?.age ?? 0]} age`
@@ -253,8 +258,7 @@ export class Hud {
     const raid = raidText(world)
     this.raid.hidden = raid === null
     setText(this.raid, raid ?? '')
-    const opponent = world.opponents[0]
-    setText(this.difficulty, opponent ? DIFFICULTY_TEXT[opponent.difficulty].name : '')
+    setText(this.difficulty, difficultyText(world))
     setText(this.age, ageText(world, player))
     setText(this.tick, `tick ${world.tick}`)
     this.cheats.hidden = !view.cheated

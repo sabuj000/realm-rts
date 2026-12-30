@@ -74,6 +74,11 @@ export type MenuChoice = { readonly kind: 'level'; readonly number: number } | {
 /** True once the free-play map is unlocked. */
 const freePlayOpen = (progress: Progress) => unlocked(progress).some((u) => u.kind === 'freePlay')
 
+/** True when `?seed=` may open free play: once it is unlocked, or when every level is open because progress can't be saved. */
+export function freePlayAllowed(progress: Progress, allOpen: boolean): boolean {
+  return allOpen || freePlayOpen(progress)
+}
+
 /** What a key does on the level menu, by `KeyboardEvent.code`: digits pick open levels, R the rewards, F free play; null for anything else. */
 export function menuAction(code: string, progress: Progress, allOpen = false): MenuChoice | null {
   const n = levelForKey(code)

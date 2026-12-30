@@ -201,6 +201,19 @@ describe('levels', () => {
     const bad = { ...level(7), stars: { ...level(7).stars, bonus: { without: 'castle' } } } as unknown as Level
     expect(() => checkLevel(bad)).toThrow("Level 7: unknown building kind 'castle' in the star bonus")
   })
+
+  it('level checks catch typos', () => {
+    const five = levelByNumber(5)!
+    const bad = (goal: unknown) => () => checkLevel({ ...five, goal } as Level)
+    expect(bad({ type: 'train', building: 'castle', count: 5 })).toThrow("Level 5: unknown building 'castle' in the goal")
+    expect(bad({ type: 'destroy', kind: 'castle', owner: 1 })).toThrow("Level 5: unknown building 'castle' in the goal")
+    expect(bad({ type: 'defeat', players: [] })).toThrow('Level 5: a defeat goal needs at least one player')
+    expect(bad({ type: 'gather', amount: 0 })).toThrow("Level 5: a goal's amount must be a whole number above 0")
+    expect(bad({ type: 'train', building: 'barracks', count: 2.5 })).toThrow("Level 5: a goal's count must be a whole number above 0")
+    expect(bad({ type: 'survive', raids: -1 })).toThrow("Level 5: a goal's raids must be a whole number above 0")
+    expect(bad({ type: 'hold', flags: [[10, 10]], radius: 3, ticks: 0 })).toThrow("Level 5: a goal's ticks must be a whole number above 0")
+    expect(bad({ type: 'hold', flags: [[10, 10]], radius: 0, ticks: 100 })).toThrow("Level 5: a goal's radius must be a whole number above 0")
+  })
 })
 
 /** The tile of `type` nearest `from`, by straight-line distance; ties to the smaller y, then x. */
