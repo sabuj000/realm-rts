@@ -1,6 +1,6 @@
 // Tests for the pure parts of the rewards screen.
 import { describe, it, expect } from 'vitest'
-import { chooseGraphics, chooseSetting, rewardsView } from '../../src/ui/rewards.ts'
+import { chooseGraphics, chooseSetting, chooseSound, rewardsView } from '../../src/ui/rewards.ts'
 import { emptyProgress, type Progress } from '../../src/save/progress.ts'
 
 /** Progress with 3 stars on each of levels 1..n (medium). */
@@ -36,8 +36,8 @@ describe('rewards screen', () => {
     const p = threeStarsUpTo(4) // 12 stars
     expect(chooseSetting(p, 'banner', 'teal')).toBe(p)
     expect(chooseSetting(p, 'banner', 'nope')).toBe(p)
-    expect(chooseSetting(p, 'banner', 'purple').settings).toEqual({ banner: 'purple', buildingStyle: 'plain', graphics: 'detailed' })
-    expect(chooseSetting(p, 'buildingStyle', 'rounded').settings).toEqual({ banner: 'blue', buildingStyle: 'rounded', graphics: 'detailed' })
+    expect(chooseSetting(p, 'banner', 'purple').settings).toEqual({ banner: 'purple', buildingStyle: 'plain', graphics: 'detailed', sound: 'on' })
+    expect(chooseSetting(p, 'buildingStyle', 'rounded').settings).toEqual({ banner: 'blue', buildingStyle: 'rounded', graphics: 'detailed', sound: 'on' })
     expect(chooseSetting(p, 'buildingStyle', 'purple')).toBe(p) // a banner id is not a style
   })
 
@@ -45,5 +45,11 @@ describe('rewards screen', () => {
     const p = emptyProgress()
     expect(chooseGraphics(p, 'simple').settings.graphics).toBe('simple')
     expect(chooseGraphics(chooseGraphics(p, 'simple'), 'detailed').settings).toEqual(p.settings)
+  })
+
+  it('the sound setting can be switched at any time', () => {
+    const p = emptyProgress()
+    expect(chooseSound(p, 'off').settings.sound).toBe('off')
+    expect(chooseSound(chooseSound(p, 'off'), 'on').settings).toEqual(p.settings)
   })
 })

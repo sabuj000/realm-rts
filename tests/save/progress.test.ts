@@ -27,7 +27,7 @@ const UNREADABLE = 'Your saved progress couldn\'t be read, so the campaign start
 describe('progress', () => {
   it('a fresh store gives empty progress that can be saved', () => {
     expect(loadProgress(fakeStore())).toEqual({ progress: emptyProgress(), canSave: true, note: null })
-    expect(emptyProgress()).toEqual({ version: 1, levels: {}, achievements: [], settings: { banner: 'blue', buildingStyle: 'plain', graphics: 'detailed' } })
+    expect(emptyProgress()).toEqual({ version: 1, levels: {}, achievements: [], settings: { banner: 'blue', buildingStyle: 'plain', graphics: 'detailed', sound: 'on' } })
   })
 
   it('progress survives a save and a load', () => {
@@ -102,7 +102,7 @@ describe('progress', () => {
   })
 
   it('export then import gives the same progress', () => {
-    const p: Progress = { ...recordResult(emptyProgress(), win(3, 'hard'), 2), settings: { banner: 'green', buildingStyle: 'rounded', graphics: 'detailed' } }
+    const p: Progress = { ...recordResult(emptyProgress(), win(3, 'hard'), 2), settings: { banner: 'green', buildingStyle: 'rounded', graphics: 'detailed', sound: 'on' } }
     expect(importProgress(exportProgress(p))).toEqual(p)
   })
 
@@ -115,12 +115,12 @@ describe('progress', () => {
 
   it('merging keeps the best of both saves', () => {
     const a: Progress = { ...emptyProgress(), levels: { 1: { hard: 1, medium: 3 } }, achievements: ['first-victory'] }
-    const b: Progress = { ...emptyProgress(), levels: { 1: { hard: 2 }, 2: { beginner: 1 } }, achievements: ['camp-breaker', 'first-victory'], settings: { banner: 'green', buildingStyle: 'plain', graphics: 'detailed' } }
+    const b: Progress = { ...emptyProgress(), levels: { 1: { hard: 2 }, 2: { beginner: 1 } }, achievements: ['camp-breaker', 'first-victory'], settings: { banner: 'green', buildingStyle: 'plain', graphics: 'detailed', sound: 'on' } }
     expect(mergeProgress(a, b)).toEqual({
       version: 1,
       levels: { 1: { hard: 2, medium: 3 }, 2: { beginner: 1 } },
       achievements: ['first-victory', 'camp-breaker'],
-      settings: { banner: 'green', buildingStyle: 'plain', graphics: 'detailed' },
+      settings: { banner: 'green', buildingStyle: 'plain', graphics: 'detailed', sound: 'on' },
     })
   })
 
@@ -160,5 +160,15 @@ describe('progress', () => {
   it('export and import keep the graphics setting', () => {
     const p: Progress = { ...emptyProgress(), settings: { ...emptyProgress().settings, graphics: 'simple' } }
     expect(importProgress(exportProgress(p))).toEqual(p)
+  })
+
+  it('sound defaults to on, and old saves load with it', () => {
+    expect(emptyProgress().settings.sound).toBe('on')
+    const m9 = parseProgress('{"version":1,"levels":{},"achievements":[],"settings":{"banner":"blue","buildingStyle":"plain"}}')
+    expect('error' in m9 ? null : m9.settings.sound).toBe('on')
+    const off = parseProgress('{"version":1,"levels":{},"achievements":[],"settings":{"sound":"off"}}')
+    expect('error' in off ? null : off.settings.sound).toBe('off')
+    const loud = parseProgress('{"version":1,"levels":{},"achievements":[],"settings":{"sound":"loud"}}')
+    expect('error' in loud ? null : loud.settings.sound).toBe('on')
   })
 })

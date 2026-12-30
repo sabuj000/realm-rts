@@ -40,18 +40,18 @@ describe('unlocks', () => {
 
   it('a save naming an unknown banner or style loads with the default', () => {
     const p = parseProgress('{"version":1,"levels":{},"achievements":[],"settings":{"banner":"pink","buildingStyle":"rounded"}}')
-    expect(p).toEqual({ ...emptyProgress(), settings: { banner: 'blue', buildingStyle: 'rounded', graphics: 'detailed' } })
+    expect(p).toEqual({ ...emptyProgress(), settings: { banner: 'blue', buildingStyle: 'rounded', graphics: 'detailed', sound: 'on' } })
   })
 
   it('lookOf turns settings into colours and a style', () => {
-    const all: Progress = { ...emptyProgress(), levels: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, { hard: 3 }])), settings: { banner: 'purple', buildingStyle: 'timber', graphics: 'detailed' } }
-    expect(lookOf(all)).toEqual({ banner: 0xa855f7, buildingStyle: 'timber', graphics: 'detailed' })
-    expect(lookOf(emptyProgress())).toEqual({ banner: 0x3b82f6, buildingStyle: 'plain', graphics: 'detailed' })
+    const all: Progress = { ...emptyProgress(), levels: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, { hard: 3 }])), settings: { banner: 'purple', buildingStyle: 'timber', graphics: 'detailed', sound: 'on' } }
+    expect(lookOf(all)).toEqual({ banner: 0xa855f7, buildingStyle: 'timber', graphics: 'detailed', sound: 'on' })
+    expect(lookOf(emptyProgress())).toEqual({ banner: 0x3b82f6, buildingStyle: 'plain', graphics: 'detailed', sound: 'on' })
   })
 
   it('a locked choice falls back to the default look', () => {
-    const three: Progress = { ...emptyProgress(), levels: { 1: { hard: 3 } }, settings: { banner: 'purple', buildingStyle: 'timber', graphics: 'detailed' } }
-    expect(lookOf(three)).toEqual({ banner: 0x3b82f6, buildingStyle: 'plain', graphics: 'detailed' })
+    const three: Progress = { ...emptyProgress(), levels: { 1: { hard: 3 } }, settings: { banner: 'purple', buildingStyle: 'timber', graphics: 'detailed', sound: 'on' } }
+    expect(lookOf(three)).toEqual({ banner: 0x3b82f6, buildingStyle: 'plain', graphics: 'detailed', sound: 'on' })
   })
 
   it('banner colours stay clear of UI colours', () => {

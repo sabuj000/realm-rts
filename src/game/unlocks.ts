@@ -4,7 +4,7 @@
  * entries with neither `stars` nor `afterLevel` are open from the start.
  */
 import data from '../data/unlocks.json' with { type: 'json' }
-import { starTotal, type Graphics, type Progress } from '../save/progress.ts'
+import { starTotal, type Graphics, type Progress, type Settings } from '../save/progress.ts'
 
 /** Something a player can unlock. A banner has a colour, as a number like 0x3b82f6. */
 export type Unlock = {
@@ -33,7 +33,7 @@ export function unlocked(progress: Progress): Unlock[] {
 export type BuildingStyle = 'plain' | 'rounded' | 'timber'
 
 /** How the human player's side looks: the banner colour and the building style. */
-export type Look = { readonly banner: number; readonly buildingStyle: BuildingStyle; readonly graphics: Graphics }
+export type Look = { readonly banner: number; readonly buildingStyle: BuildingStyle; readonly graphics: Graphics; readonly sound: Settings['sound'] }
 
 /**
  * The look `progress` chose. A choice that is unknown, or not unlocked (a
@@ -45,7 +45,7 @@ export function lookOf(progress: Progress): Look {
   const open = unlocked(progress)
   const banner = open.find((u) => u.kind === 'banner' && u.id === settings.banner)?.color ?? 0x3b82f6
   const style = open.find((u) => u.kind === 'buildingStyle' && u.id === settings.buildingStyle)?.id
-  return { banner, buildingStyle: (style ?? 'plain') as BuildingStyle, graphics: settings.graphics }
+  return { banner, buildingStyle: (style ?? 'plain') as BuildingStyle, graphics: settings.graphics, sound: settings.sound }
 }
 
 /** Unlocks open in `after` but not in `before`. */

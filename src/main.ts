@@ -42,7 +42,7 @@ let loaded = loadProgress(store)
 let setup: GameSetup
 if (seed !== null && freePlayAllowed(loaded.progress, !loaded.canSave)) {
   // Free play on a generated map, as before the campaign existed, in the player's chosen look.
-  setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)), look: lookOf(loaded.progress) }
+  setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)), loaded, store, look: lookOf(loaded.progress) }
 } else {
   let level = levelByNumber(startLevel(loaded.progress, levelFromUrl(search), !loaded.canSave) ?? 0)
   while (!level) {

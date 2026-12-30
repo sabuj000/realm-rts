@@ -20,13 +20,15 @@ Then open the address Vite prints (usually http://localhost:5173/realm-rts/).
 The game opens on the campaign: ten levels, each with a short story and one goal, from gathering your first resources to a final battle. Pick a level, then a difficulty (Beginner shows hints; Medium shows them when you press I; Hard shows none). Level 1 is open from the start, and winning a level opens the next.
 
 - `?level=3&difficulty=hard` opens a level directly, once it is open.
-- `?seed=2&difficulty=medium` opens free play on a generated map instead.
+- `?seed=2&difficulty=medium` opens free play on a generated map instead, once free play is unlocked.
 
 The map starts dark. Unexplored land is black, and land you have explored but can't see right now is greyed out; your units and buildings light up what is around them.
 
+The game has sound effects, made in the browser as it plays. Switch them off with the **Sound** button at the top of the screen, or on the rewards screen; the choice is saved. On a slower computer, choose **Simple** graphics on the rewards screen for flat colours instead of trees, rocks and building shapes.
+
 ### Rewards and saves
 
-Winning a level earns one to three stars: one for the win, one for finishing in time, and one for that level's bonus goal (shown on the briefing). The difficulty you won on earns a medal: bronze for Beginner, silver for Medium, gold for Hard. Stars add up to 30 and unlock banner colours for your side and new building styles; winning level 10 unlocks free play. There are also 15 achievements to earn. Press R on the level menu to see them all and to choose your banner and building style.
+Winning a level earns one to three stars: one for the win, one for finishing in time, and one for that level's bonus goal (shown on the briefing). The difficulty you won on earns a medal: bronze for Beginner, silver for Medium, gold for Hard. Stars add up to 30 and unlock banner colours for your side and new building styles; winning level 10 unlocks free play. There are also 15 achievements to earn. Press R on the level menu to see them all and to choose your banner, building style, graphics and sound.
 
 Progress is saved automatically in this browser's local storage, on this device only. Clearing your browser data deletes it, so use **Export progress** on the rewards screen to keep a copy in a file, and **Import progress** to bring it back, on this or another browser. If a save can't be read, the game starts fresh and keeps a copy of the old one under `realm-rts.progress.backup`.
 
