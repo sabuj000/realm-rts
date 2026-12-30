@@ -263,4 +263,12 @@ describe('combat', () => {
     for (let i = 0; i < 200; i++) w = step(w)
     expect(w.units.find((u) => u.id === 2)!.hp).toBe(statsOf('worker').hp)
   })
+
+  it('a caravan told to attack walks to the target instead', () => {
+    const w = arena([make(1, 0, 'caravan', 10.5, 10.5), make(2, 1, 'worker', 30.5, 10.5)], openGrass())
+    const after = step(w, [{ type: 'attack', player: 0, unitIds: [1], target: { kind: 'unit', id: 2 } }])
+    const caravan = after.units.find((u) => u.id === 1)!
+    expect(caravan.task.type).toBe('move')
+    expect(caravan.path.length).toBeGreaterThan(0)
+  })
 })

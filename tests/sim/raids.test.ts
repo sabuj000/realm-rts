@@ -95,8 +95,9 @@ describe('raids', () => {
     expect(nextRaidTick(camp('beginner'))).toBe(9600)
   })
 
-  it('raidsSent counts raids that have left', () => {
+  it('raidsSent counts raids due before this tick', () => {
     const w = { ...at(0), raids: { firstTick: 100, interval: 50 } }
-    expect([99, 100, 149, 150].map((tick) => raidsSent({ ...w, tick }))).toEqual([0, 1, 1, 2])
+    // A raid due on a tick has left once the world has moved past that tick.
+    expect([100, 101, 150, 151].map((tick) => raidsSent({ ...w, tick }))).toEqual([0, 1, 1, 2])
   })
 })

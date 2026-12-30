@@ -53,4 +53,14 @@ describe('teams', () => {
     const after = step(w, [{ type: 'attack', player: 1, unitIds: [1], target: { kind: 'unit', id: 2 } }])
     expect(after.units[0]!.task).toEqual({ type: 'idle' })
   })
+
+  it("an ally's tower spares idle and attack-moving units", () => {
+    const tower: Building = { id: 3, owner: 2, kind: 'tower', x: 20, y: 20, progress: buildingStats('tower').buildTicks, queue: [], hp: buildingStats('tower').hp }
+    const units = () => [make(1, 1, 'spearman', 22.5, 20.5), make(2, 1, 'spearman', 18.5, 25.5)]
+    const go = (w: World) => run(step(w, [{ type: 'attackMove', player: 1, unitIds: [2], target: { x: 21.5, y: 22.5 } }]), 400)
+    const allies = go(arena([0, 1, 1], units(), [tower]))
+    expect(fullHp(allies)).toBe(true)
+    expect(allies.buildings[0]!.hp).toBe(buildingStats('tower').hp)
+    expect(fullHp(go(arena([0, 1, 2], units(), [tower])))).toBe(false) // the same setup as enemies does fight
+  })
 })

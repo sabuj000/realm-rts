@@ -62,6 +62,7 @@ describe('missions', () => {
       raids: { firstTick: 10, interval: 10 },
     }
     expect(outcome(step({ ...w, tick: 14 }))).toBe('playing') // one raid sent
+    expect(outcome(step({ ...w, tick: 19 }))).toBe('playing') // the second raid is due next tick, not yet sent
     expect(outcome(step({ ...w, tick: 20 }))).toBe('playing') // the second raid leaves, and its raiders live
     expect(outcome(step({ ...w, tick: 21 }))).toBe('won') // both sent, none alive
     expect(outcome(step(without(w, 1)))).toBe('won') // the camp is gone and no raider lives

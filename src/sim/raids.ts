@@ -50,10 +50,14 @@ export function nextRaidTick(world: World): number | null {
   return firstTick + Math.ceil((world.tick - firstTick) / interval) * interval
 }
 
-/** How many raids have left so far, counting one leaving on this tick; only meaningful while the camp stands. */
+/**
+ * How many raids have left: those due before this tick. A raid due on this
+ * tick has not left yet, because the step that spawns it runs on this tick
+ * and the mission is checked after the step moves on to the next one.
+ */
 export function raidsSent(world: World): number {
   const { firstTick, interval } = world.raids
-  return world.tick < firstTick ? 0 : Math.floor((world.tick - firstTick) / interval) + 1
+  return world.tick <= firstTick ? 0 : Math.floor((world.tick - firstTick - 1) / interval) + 1
 }
 
 /**

@@ -36,7 +36,9 @@ describe('objectives', () => {
   it('survive progress counts raids and the time to the next', () => {
     expect(goalProgress(world(3))).toBe('Raids 0/5 · next in 5:00')
     const w = world(3)
-    const late = { ...w, tick: w.raids.firstTick + 4 * w.raids.interval }
+    const due = { ...w, tick: w.raids.firstTick + 4 * w.raids.interval }
+    expect(goalProgress(due)).toBe('Raids 4/5 · next in 0:00') // the last raid is due but not yet sent
+    const late = { ...due, tick: due.tick + 1 }
     expect(goalProgress(late)).toBe('Raids 5/5 · defeat the last raiders')
   })
 
