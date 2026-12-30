@@ -35,6 +35,8 @@ export type DifficultySettings = {
   readonly waveInterval: number
   /** The furthest age it advances to; build-order steps beyond it are skipped. */
   readonly maxAge: Age
+  /** Bandit strength, as a percentage: the size of bandit groups a level places, and of each raid. */
+  readonly banditPercent: number
 }
 
 /** True if `value` names a difficulty, exactly as written in `DIFFICULTIES`. */

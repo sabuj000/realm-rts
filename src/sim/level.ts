@@ -60,6 +60,8 @@ export type Level = {
   readonly players: readonly LevelPlayer[]
   /** Ticks between bandit raids; `raids.json`'s when left out. */
   readonly raidInterval?: number
+  /** The tick of the first raid on every difficulty; the difficulty's first attack tick when left out. A survive goal needs it, so its time is the same on every difficulty. */
+  readonly firstRaidTick?: number
   readonly goal: Goal
 }
 
@@ -98,6 +100,8 @@ export function checkLevel(level: Level): void {
     if (!Number.isInteger(n) || n < 0 || n >= level.players.length) fail(`the goal names player ${n}, who is not in the level`)
   }
   const goal = level.goal
+  if (goal.type === 'survive' && level.firstRaidTick === undefined) fail('a survive goal needs firstRaidTick')
+  if (level.firstRaidTick !== undefined && (!Number.isInteger(level.firstRaidTick) || level.firstRaidTick < 1)) fail('firstRaidTick must be a whole number above 0')
   if (goal.type === 'destroy') player(goal.owner)
   if (goal.type === 'defeat') goal.players.forEach(player)
   if (goal.type === 'hold') goal.flags.forEach((f) => onMap(f, 'flag'))
@@ -153,7 +157,10 @@ export function createLevelWorld(level: Level, difficulty: Difficulty): World {
     }
   })
   level.players.forEach((p, owner) => {
-    for (const { kind, at, count } of p.units) {
+    for (const group of p.units) {
+      const { kind, at } = group
+      // Bandits (neither the human nor a computer opponent) grow and shrink with the difficulty.
+      const count = owner === 0 || p.ai ? group.count : Math.max(1, Math.round((group.count * settings.banditPercent) / 100))
       const tiles = formationTiles(terrain, point(at), count, point(at))
       if (tiles.length < count) throw new Error(`Level ${level.number}: no room for ${count} ${kind} at ${at[0]},${at[1]}`)
       for (const t of tiles) {
@@ -190,7 +197,7 @@ export function createLevelWorld(level: Level, difficulty: Difficulty): World {
     shots: [],
     opponents,
     teams: level.players.map((p) => p.team),
-    raids: { firstTick: settings.firstAttackTick, interval: level.raidInterval ?? raidData.interval },
+    raids: { firstTick: level.firstRaidTick ?? settings.firstAttackTick, interval: level.raidInterval ?? raidData.interval, banditPercent: settings.banditPercent },
     mission: newMission(level.goal),
   }
 }

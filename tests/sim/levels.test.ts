@@ -155,6 +155,30 @@ describe('levels', () => {
       for (const p of createLevelWorld(l, d).players) expect([p.lostUnits, p.lostBuildings, p.built]).toEqual([0, 0, {}])
     }
   })
+
+  it('hard levels bring more bandits', () => {
+    const bandits = (n: number, d: 'beginner' | 'medium' | 'hard') => createLevelWorld(level(n), d).units.filter((u) => u.owner === 1).length
+    // Level 3's bandits start with no units; its raids scale instead (below).
+    for (const n of [4, 6]) {
+      expect(bandits(n, 'beginner')).toBeLessThan(bandits(n, 'medium'))
+      expect(bandits(n, 'medium')).toBeLessThan(bandits(n, 'hard'))
+    }
+    expect(bandits(4, 'medium')).toBe(level(4).players[1]!.units.reduce((n, g) => n + g.count, 0))
+  })
+
+  it("a survive level's raids start at the same tick on every difficulty", () => {
+    for (const d of DIFFICULTIES) expect(createLevelWorld(level(3), d).raids.firstTick).toBe(3600)
+  })
+
+  it('raids grow with difficulty on bandit levels', () => {
+    const percent = (d: 'beginner' | 'medium' | 'hard') => createLevelWorld(level(3), d).raids.banditPercent
+    expect([percent('beginner'), percent('medium'), percent('hard')]).toEqual([60, 100, 150])
+  })
+
+  it('a survive goal needs firstRaidTick', () => {
+    const { firstRaidTick: _, ...rest } = level(3)
+    expect(() => checkLevel(rest)).toThrow('Level 3: a survive goal needs firstRaidTick')
+  })
 })
 
 /** The tile of `type` nearest `from`, by straight-line distance; ties to the smaller y, then x. */

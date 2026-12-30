@@ -15,6 +15,7 @@
     48
   ],
   "raidInterval": 2400,
+  "firstRaidTick": 3600,
   "players": [
     {
       "start": [

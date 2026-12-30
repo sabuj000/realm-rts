@@ -61,7 +61,7 @@ export type World = {
   /** The team of each player, by player number; players on one team never fight each other. */
   readonly teams: readonly number[]
   /** When bandit raids leave the camp: the first raid's tick and the ticks between raids. */
-  readonly raids: { readonly firstTick: number; readonly interval: number }
+  readonly raids: { readonly firstTick: number; readonly interval: number; readonly banditPercent: number }
   /** The level's goal and how it stands; null in free play. */
   readonly mission: Mission | null
 }
@@ -150,7 +150,7 @@ export function createWorld(config: WorldConfig): World {
     shots: [],
     opponents: enemy ? [{ player: 1, difficulty, wave: 0, nextAttackTick: settings.firstAttackTick }] : [],
     teams: [0, 1],
-    raids: { firstTick: settings.firstAttackTick, interval: raidData.interval },
+    raids: { firstTick: settings.firstAttackTick, interval: raidData.interval, banditPercent: settings.banditPercent },
     mission: null,
   }
 }

@@ -96,8 +96,19 @@ describe('raids', () => {
   })
 
   it('raidsSent counts raids due before this tick', () => {
-    const w = { ...at(0), raids: { firstTick: 100, interval: 50 } }
+    const w = { ...at(0), raids: { firstTick: 100, interval: 50, banditPercent: 100 } }
     // A raid due on a tick has left once the world has moved past that tick.
     expect([100, 101, 150, 151].map((tick) => raidsSent({ ...w, tick }))).toEqual([0, 1, 1, 2])
+  })
+
+  it('raid size scales with bandit strength', () => {
+    const total = (k: number, percent?: number) => Object.values(raidSize(k, percent)).reduce((a, b) => a + (b ?? 0), 0)
+    for (let k = 0; k <= 6; k++) {
+      expect(raidSize(k, 100)).toEqual(raidSize(k))
+      expect(total(k, 60)).toBeGreaterThanOrEqual(1)
+      expect(total(k, 150)).toBeLessThanOrEqual(12)
+    }
+    expect(total(2, 150)).toBeGreaterThan(total(2, 100))
+    expect(total(2, 100)).toBeGreaterThan(total(2, 60))
   })
 })
