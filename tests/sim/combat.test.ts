@@ -46,10 +46,10 @@ function run(w: World, n: number): World {
 
 describe('combat', () => {
   it('damage uses attack, bonus and armor, with a minimum of 1', () => {
-    expect(damage('spearman', { class: 'cavalry', armor: 2 })).toBe(12)
-    expect(damage('archer', { class: 'infantry', armor: 2 })).toBe(7)
-    expect(damage('worker', { class: 'building', armor: 4 })).toBe(1)
-    expect(damage('tower', { class: 'infantry', armor: 1 })).toBe(6)
+    expect(damage(statsOf('spearman'), { class: 'cavalry', armor: 2 })).toBe(12)
+    expect(damage(statsOf('archer'), { class: 'infantry', armor: 2 })).toBe(7)
+    expect(damage(statsOf('worker'), { class: 'building', armor: 4 })).toBe(1)
+    expect(damage({ attack: buildingStats('tower').attack!, bonus: {} }, { class: 'infantry', armor: 1 })).toBe(6)
   })
 
   it('a spearman kills a lone enemy worker and then goes idle', () => {

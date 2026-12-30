@@ -59,7 +59,7 @@ export type GatherTask = {
   /** The resource tile, or a tile of the farm. */
   readonly target: TilePoint
   readonly phase: 'toResource' | 'working' | 'toDropOff'
-  /** Ticks spent working toward the next unit of resource. */
+  /** Hundredths of a tick of work done toward the next unit of resource (upgrades add more per tick). */
   readonly timer: number
 }
 
