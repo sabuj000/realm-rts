@@ -7,7 +7,7 @@ import type { World } from '../../src/sim/world.ts'
 
 /** A won level-4 record on medium that earns only the win star; `over` replaces fields. */
 const record = (over: Partial<GameRecord> = {}): GameRecord => ({
-  level: 4, difficulty: 'medium', won: true, ticks: 20000, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 9, lostBuildings: 0, built: {}, ...over,
+  level: 4, difficulty: 'medium', won: true, ticks: 20000, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 9, lostBuildings: 0, built: {}, cheated: false, ...over,
 })
 const level4 = levelByNumber(4)!
 
@@ -46,11 +46,18 @@ describe('rewards', () => {
       mission: { ...w0.mission!, outcome: 'won', endTick: 1234 },
     }
     expect(recordOf(w, 1, 'hard')).toEqual({
-      level: 1, difficulty: 'hard', won: true, ticks: 1234, gathered: 307, soldiersTrained: 5, unitsTrained: 9, lostUnits: 7, lostBuildings: 1, built: { house: 2 },
+      level: 1, difficulty: 'hard', won: true, ticks: 1234, gathered: 307, soldiersTrained: 5, unitsTrained: 9, lostUnits: 7, lostBuildings: 1, built: { house: 2 }, cheated: false,
     })
   })
 
   it('medals follow difficulty', () => {
     expect(MEDALS).toEqual({ beginner: 'bronze', medium: 'silver', hard: 'gold' })
+  })
+
+  it('recordOf notes cheats', () => {
+    const w0 = createLevelWorld(levelByNumber(1)!, 'medium')
+    const w: World = { ...w0, players: [{ ...w0.players[0]!, cheats: ['timber'] }, ...w0.players.slice(1)] }
+    expect(recordOf(w, 1, 'medium').cheated).toBe(true)
+    expect(recordOf(w0, 1, 'medium').cheated).toBe(false)
   })
 })

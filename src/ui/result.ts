@@ -17,11 +17,11 @@ export { formatTime }
 /** A button on the result screen: its text and the page address it opens. */
 export type ResultLink = { readonly label: string; readonly href: string }
 
-/** The result screen's buttons, the one Enter follows first. */
-export function resultLinks(level: number, difficulty: Difficulty, outcome: 'won' | 'lost'): ResultLink[] {
+/** The result screen's buttons, the one Enter follows first; "Next level" only after a win, and only when that level is open. */
+export function resultLinks(level: number, difficulty: Difficulty, outcome: 'won' | 'lost', nextOpen = true): ResultLink[] {
   const at = (n: number) => `?level=${n}&difficulty=${difficulty}`
   const links: ResultLink[] = []
-  if (outcome === 'won' && level < LEVEL_COUNT) links.push({ label: 'Next level', href: at(level + 1) })
+  if (outcome === 'won' && nextOpen && level < LEVEL_COUNT) links.push({ label: 'Next level', href: at(level + 1) })
   links.push({ label: 'Play again', href: at(level) }, { label: 'All levels', href: '?' })
   return links
 }
@@ -42,6 +42,7 @@ export type News = { readonly achievements: readonly Achievement[]; readonly unl
 /** The result screen's rewards part: the stars to draw, and lines for the stats, stars, medal, anything new, and a failed save. */
 export function resultView(record: GameRecord, stars: 0 | 1 | 2 | 3, news: News, saveFailed = false): { stars: 0 | 1 | 2 | 3; lines: string[] } {
   const lines = [`Units trained: ${record.unitsTrained.toLocaleString('en-US')}`, `Resources gathered: ${record.gathered.toLocaleString('en-US')}`]
+  if (record.cheated) return { stars: 0, lines: [...lines, 'Cheats were used, so this game earns no stars or rewards.'] }
   if (record.won) {
     const medal = MEDALS[record.difficulty]
     lines.push(`${stars} of 3 stars`, `${medal[0]!.toUpperCase()}${medal.slice(1)} medal`)
@@ -55,11 +56,12 @@ export function resultView(record: GameRecord, stars: 0 | 1 | 2 | 3, news: News,
 /**
  * Shows the result over `parent`. Enter follows the first link. Keys pressed
  * while it is open stop here, so the game behind it ignores them.
+ * `nextOpen` false leaves out "Next level" (a cheated win opens nothing).
  */
-export function showResult(parent: HTMLElement, level: Level, difficulty: Difficulty, mission: Mission, tickRate: number, rewards: { stars: 0 | 1 | 2 | 3; lines: readonly string[] } | null = null): void {
+export function showResult(parent: HTMLElement, level: Level, difficulty: Difficulty, mission: Mission, tickRate: number, rewards: { stars: 0 | 1 | 2 | 3; lines: readonly string[] } | null = null, nextOpen = true): void {
   if (mission.outcome === 'playing') return
   const text = resultText(level, mission, tickRate)
-  const links = resultLinks(level.number, difficulty, mission.outcome)
+  const links = resultLinks(level.number, difficulty, mission.outcome, nextOpen)
   const backdrop = document.createElement('div')
   backdrop.className = `level-screen level-result ${mission.outcome}`
   backdrop.setAttribute('role', 'dialog')
@@ -76,7 +78,8 @@ export function showResult(parent: HTMLElement, level: Level, difficulty: Diffic
   add('p', `Level ${level.number}: ${level.title}`, 'level-note')
   add('p', text.message)
   add('p', text.time, 'level-goal')
-  if (rewards && mission.outcome === 'won') {
+  // A win always earns a star; none means a cheated win, which shows no star row.
+  if (rewards && mission.outcome === 'won' && rewards.stars > 0) {
     // Each star animates in after the one before it (see levels.css); unearned ones stay dim.
     const row = document.createElement('div')
     row.className = 'result-stars'
@@ -90,7 +93,7 @@ export function showResult(parent: HTMLElement, level: Level, difficulty: Diffic
     }
     card.append(row)
   }
-  for (const line of rewards?.lines ?? []) add('p', line, line.startsWith('Achievement') || line.startsWith('Unlocked') || line.startsWith('These stars') ? 'result-news' : 'result-line')
+  for (const line of rewards?.lines ?? []) add('p', line, line.startsWith('Achievement') || line.startsWith('Unlocked') || line.startsWith('These stars') || line.startsWith('Cheats were') ? 'result-news' : 'result-line')
   const row = document.createElement('div')
   row.className = 'level-links'
   for (const link of links) {

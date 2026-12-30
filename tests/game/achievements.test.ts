@@ -6,7 +6,7 @@ import buildingData from '../../src/data/buildings.json' with { type: 'json' }
 import { emptyProgress, parseProgress, recordResult, type Progress } from '../../src/save/progress.ts'
 
 const record = (level: number, difficulty: GameRecord['difficulty'] = 'medium', over: Partial<GameRecord> = {}): GameRecord => ({
-  level, difficulty, won: true, ticks: 100000, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 50, lostBuildings: 5, built: {}, ...over,
+  level, difficulty, won: true, ticks: 100000, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 50, lostBuildings: 5, built: {}, cheated: false, ...over,
 })
 /** Progress with levels 1..n won once on `difficulty`. */
 const wonUpTo = (n: number, difficulty: GameRecord['difficulty'] = 'medium'): Progress => {

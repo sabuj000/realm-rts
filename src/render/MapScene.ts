@@ -13,6 +13,7 @@ import type { Difficulty } from '../sim/difficulty.ts'
 import { createLevelWorld, type Level } from '../sim/level.ts'
 import { TICK_RATE } from '../sim/constants.ts'
 import { resultView, showResult } from '../ui/result.ts'
+import { levelOpen } from '../ui/levelMenu.ts'
 import { recordOf } from '../game/rewards.ts'
 import { finishGame } from '../save/finish.ts'
 import type { Look } from '../game/unlocks.ts'
@@ -418,7 +419,8 @@ export class MapScene extends Phaser.Scene {
     // Only a save that should have worked is worth a line; a read-only or blocked save was explained at the start.
     const saveFailed = !done.saved && setup.loaded.canSave && done.loaded.progress !== setup.loaded.progress
     const parent = this.game.canvas.parentElement
-    if (parent) showResult(parent, setup.level, setup.difficulty, mission, TICK_RATE, resultView(record, done.stars, done.news, saveFailed))
+    const nextOpen = levelOpen(done.loaded.progress, setup.level.number + 1, !done.loaded.canSave)
+    if (parent) showResult(parent, setup.level, setup.difficulty, mission, TICK_RATE, resultView(record, done.stars, done.news, saveFailed), nextOpen)
   }
 
   /** Centres the main view on the map point under a pointer on the minimap. */

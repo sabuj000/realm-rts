@@ -17,7 +17,7 @@ const throwingStore = (): Store => ({
   setItem: () => { throw new Error('denied') },
 })
 const win = (level: number, difficulty: GameRecord['difficulty']): GameRecord => ({
-  level, difficulty, won: true, ticks: 100, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 0, lostBuildings: 0, built: {},
+  level, difficulty, won: true, ticks: 100, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 0, lostBuildings: 0, built: {}, cheated: false,
 })
 const loss = (level: number): GameRecord => ({ ...win(level, 'hard'), won: false })
 const NEWER = 'This progress was saved by a newer version of the game, so it won\'t be changed, and every level is open.'

@@ -8,7 +8,7 @@ import { UNLOCKS } from '../../src/game/unlocks.ts'
 import type { GameRecord } from '../../src/game/rewards.ts'
 
 const rec = (over: Partial<GameRecord> = {}): GameRecord => ({
-  level: 1, difficulty: 'hard', won: true, ticks: 100, gathered: 1234, soldiersTrained: 0, unitsTrained: 7, lostUnits: 0, lostBuildings: 0, built: {}, ...over,
+  level: 1, difficulty: 'hard', won: true, ticks: 100, gathered: 1234, soldiersTrained: 0, unitsTrained: 7, lostUnits: 0, lostBuildings: 0, built: {}, cheated: false, ...over,
 })
 
 describe('result screen', () => {
@@ -56,5 +56,17 @@ describe('result screen', () => {
     const view = resultView(rec(), 2, { achievements: [], unlocks: [] }, true)
     expect(view.lines.at(-1)).toBe('These stars could not be saved in this browser.')
     expect(resultView(rec(), 2, { achievements: [], unlocks: [] }).lines).not.toContain('These stars could not be saved in this browser.')
+  })
+
+  it('a cheated win says why it earns nothing', () => {
+    expect(resultView(rec({ cheated: true }), 0, { achievements: [], unlocks: [] })).toEqual({
+      stars: 0,
+      lines: ['Units trained: 7', 'Resources gathered: 1,234', 'Cheats were used, so this game earns no stars or rewards.'],
+    })
+  })
+
+  it('no Next level when the next level is locked', () => {
+    expect(resultLinks(3, 'medium', 'won', false).map((l) => l.label)).toEqual(['Play again', 'All levels'])
+    expect(resultLinks(3, 'medium', 'won', true).map((l) => l.label)).toEqual(['Next level', 'Play again', 'All levels'])
   })
 })
