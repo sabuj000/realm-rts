@@ -8,7 +8,11 @@ import { placementProblem } from '../../src/sim/buildings.ts'
 import { formationTiles } from '../../src/sim/units.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
-const newWorld = (seed = 1) => createWorld({ seed, mapWidth: 64, mapHeight: 64 })
+/** A 64×64 world with only the player's units and no computer opponent. */
+const newWorld = (seed = 1): World => {
+  const w = createWorld({ seed, mapWidth: 64, mapHeight: 64 })
+  return { ...w, units: w.units.filter((u) => u.owner === 0), opponents: [] }
+}
 
 /** A move order for player 0. */
 const move = (unitIds: number[], x: number, y: number): Command => ({ type: 'move', player: 0, unitIds, target: { x, y } })

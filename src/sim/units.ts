@@ -122,19 +122,30 @@ export function statsOf(kind: UnitKind): UnitStats {
 /** Below this distance a unit counts as having arrived; guards against rounding. */
 const ARRIVE_EPSILON = 1e-9
 
-/** The five workers the player starts with, side by side on the start row. */
-export function startingUnits(): Unit[] {
-  return [-2, -1, 0, 1, 2].map((offset, i) => ({
-    id: i + 1,
-    owner: 0,
-    kind: 'worker' as const,
-    x: PLAYER_START.x + offset + 0.5,
-    y: PLAYER_START.y + 0.5,
-    path: [],
-    task: { type: 'idle' as const },
-    carrying: null,
-    hp: statsOf('worker').hp,
-  }))
+/** Workers each side starts with. */
+const STARTING_WORKERS = 5
+/** The enemy's first worker id: after the player's workers and the two town centers (ids 6 and 7). */
+const ENEMY_FIRST_ID = STARTING_WORKERS + 3
+
+/**
+ * The workers each side starts with, side by side on its start row: the
+ * player's five (ids 1–5) and, when the map has an enemy corner at `enemy`,
+ * player 1's five (ids 8–12).
+ */
+export function startingUnits(enemy: TilePoint | null): Unit[] {
+  const row = (owner: number, firstId: number, start: TilePoint): Unit[] =>
+    [-2, -1, 0, 1, 2].map((offset, i) => ({
+      id: firstId + i,
+      owner,
+      kind: 'worker' as const,
+      x: start.x + offset + 0.5,
+      y: start.y + 0.5,
+      path: [],
+      task: { type: 'idle' as const },
+      carrying: null,
+      hp: statsOf('worker').hp,
+    }))
+  return [...row(0, 1, PLAYER_START), ...(enemy ? row(1, ENEMY_FIRST_ID, enemy) : [])]
 }
 
 /**

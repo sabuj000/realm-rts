@@ -45,17 +45,23 @@ describe('world', () => {
     for (const u of w.units) expect(w.nextId).toBeGreaterThan(u.id)
     for (const b of w.buildings) expect(w.nextId).toBeGreaterThan(b.id)
   })
-  it('player 1 has a raider camp in the far corner', () => {
+  it('the enemy starts with a town center and five workers', () => {
     const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
     expect(w.players).toHaveLength(2)
-    const camp = w.buildings.find((b) => b.owner === 1)!
-    expect(camp).toMatchObject({ id: 7, kind: 'raiderCamp', x: 54, y: 51, hp: 1800 })
-    expect(isComplete(camp)).toBe(true)
-    expect(w.nextId).toBe(8)
+    const tc = w.buildings.find((b) => b.id === 7)!
+    expect(tc).toMatchObject({ owner: 1, kind: 'townCenter', x: 54, y: 51, hp: 1600 })
+    expect(isComplete(tc)).toBe(true)
+    const enemy = w.units.filter((u) => u.owner === 1)
+    expect(enemy.map((u) => u.id)).toEqual([8, 9, 10, 11, 12])
+    expect(enemy.map((u) => [u.kind, u.x, u.y])).toEqual([53.5, 54.5, 55.5, 56.5, 57.5].map((x) => ['worker', x, 55.5]))
+    expect(w.nextId).toBe(13)
+    expect(w.opponents).toEqual([{ player: 1, difficulty: 'medium', wave: 0, nextAttackTick: 6000 }])
   })
-  it('has no camp on maps too small for one', () => {
+  it('has no enemy on maps too small for one', () => {
     const w = createWorld({ seed: 1, mapWidth: 32, mapHeight: 32 })
     expect(w.buildings.map((b) => b.kind)).toEqual(['townCenter'])
+    expect(w.units.some((u) => u.owner === 1)).toBe(false)
+    expect(w.opponents).toEqual([])
   })
   it('units and buildings start at full hp', () => {
     const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })

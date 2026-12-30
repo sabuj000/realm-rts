@@ -6,7 +6,8 @@
  * runs from the same seed can be compared with a plain equality check.
  */
 import { createRng, restoreRng } from './rng.ts'
-import { STARTING_STOCK, type Stock } from './economy.ts'
+import { settingsOf, type Difficulty } from './difficulty.ts'
+import { RESOURCE_KINDS, STARTING_STOCK, type Stock } from './economy.ts'
 import {
   advanceConstruction, advanceTraining, applyBuild, applyCancelTrain, applyConstruct, applyTrain, footprint, isComplete, startingBuildings,
   withBuildingTiles, type Building,
@@ -48,11 +49,25 @@ export type World = {
   readonly taken: ReadonlyMap<number, number>
   /** Ranged strikes made on the last tick, for drawing only. */
   readonly shots: readonly Shot[]
+  /** The computer opponents and what they are planning; empty on maps with no enemy. */
+  readonly opponents: readonly Opponent[]
+}
+
+/** A computer-controlled player and the state of its attack plan. */
+export type Opponent = {
+  readonly player: number
+  readonly difficulty: Difficulty
+  /** Attack waves sent so far. */
+  readonly wave: number
+  /** The earliest tick the next wave may leave. */
+  readonly nextAttackTick: number
 }
 
 /** What one player owns besides units and buildings. */
 export type PlayerState = {
   readonly stock: Stock
+  /** What this player's deliveries are worth, as a percentage of the load; 100 for the human. */
+  readonly gatherPercent: number
 }
 
 /** Settings for a new game. */
@@ -60,6 +75,8 @@ export type WorldConfig = {
   seed: number
   mapWidth: number
   mapHeight: number
+  /** How the computer opponent plays; Medium when left out. */
+  difficulty?: Difficulty
 }
 
 /** Throws a `RangeError` unless `size` is a whole number of tiles in the allowed range. */
@@ -75,9 +92,14 @@ export function createWorld(config: WorldConfig): World {
   assertMapSize('mapHeight', config.mapHeight)
   const rng = createRng(config.seed)
   // Terrain draws from the same generator first, so the seed alone decides the map.
-  const units = startingUnits()
   const enemy = ENEMY_START(config.mapWidth, config.mapHeight)
-  const buildings = startingBuildings(units.length + 1, enemy)
+  const units = startingUnits(enemy)
+  const buildings = startingBuildings(units.filter((u) => u.owner === 0).length + 1, enemy)
+  const difficulty = config.difficulty ?? 'medium'
+  const settings = settingsOf(difficulty)
+  const enemyStock = Object.fromEntries(
+    RESOURCE_KINDS.map((k) => [k, Math.floor((STARTING_STOCK[k] * settings.startStockPercent) / 100)]),
+  ) as Stock
   let terrain = generateTerrain(config.mapWidth, config.mapHeight, rng, PLAYER_START, enemy ? [enemy] : [])
   for (const b of buildings) terrain = withBuildingTiles(terrain, footprint(b))
   return {
@@ -89,11 +111,11 @@ export function createWorld(config: WorldConfig): World {
     terrain,
     units,
     buildings,
-    // Player 1 is the raider camp's owner; it has a stock so later milestones can give it an economy.
-    players: [{ stock: STARTING_STOCK }, { stock: STARTING_STOCK }],
-    nextId: buildings[buildings.length - 1]!.id + 1,
+    players: [{ stock: STARTING_STOCK, gatherPercent: 100 }, { stock: enemyStock, gatherPercent: settings.gatherPercent }],
+    nextId: Math.max(...units.map((u) => u.id), ...buildings.map((b) => b.id)) + 1,
     taken: new Map(),
     shots: [],
+    opponents: enemy ? [{ player: 1, difficulty, wave: 0, nextAttackTick: settings.firstAttackTick }] : [],
   }
 }
 

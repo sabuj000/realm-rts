@@ -77,7 +77,7 @@ describe('gathering', () => {
   it('wood goes to the nearest lumber camp rather than a farther town center', () => {
     let w = newWorld()
     const tree = tilesOf(w, Tile.Forest).find((p) => d2(p, PLAYER_START) >= 14 * 14)!
-    w = { ...w, players: [{ stock: { ...w.players[0]!.stock, wood: 1000 } }] }
+    w = { ...w, players: [{ gatherPercent: 100, stock: { ...w.players[0]!.stock, wood: 1000 } }] }
     const camp = spotNear(w, 'lumberCamp', tree)
     w = withComplete(w, 'lumberCamp', camp)
     const { world } = until(step(w, [gather([1], tree)]), (w) => w.players[0]!.stock.wood > 900)

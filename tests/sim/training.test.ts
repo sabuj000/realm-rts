@@ -5,7 +5,11 @@ import type { Command } from '../../src/sim/commands.ts'
 import { isWalkable } from '../../src/sim/terrain.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
-const newWorld = () => createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+/** A 64×64 world with only the player's units and no computer opponent, so counts are the player's alone. */
+const newWorld = (): World => {
+  const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+  return { ...w, units: w.units.filter((u) => u.owner === 0), opponents: [] }
+}
 const train = (buildingId = 6, player = 0): Command => ({ type: 'train', player, buildingId, kind: 'worker' })
 const tc = (w: World) => w.buildings.find((b) => b.id === 6)!
 
@@ -20,7 +24,7 @@ function withHouse(w: World, food = 200): World {
   const placed = step(w, [{ type: 'build', player: 0, kind: 'house', x: 10, y: 10, workerIds: [] }])
   return {
     ...placed,
-    players: [{ stock: { ...placed.players[0]!.stock, food } }],
+    players: [{ gatherPercent: 100, stock: { ...placed.players[0]!.stock, food } }],
     buildings: placed.buildings.map((b) => (b.kind === 'house' ? { ...b, progress: buildingStats('house').buildTicks } : b)),
   }
 }
@@ -98,7 +102,7 @@ describe('training', () => {
     const w = withHouse(newWorld())
     const unfinished: World = { ...w, buildings: w.buildings.map((b) => (b.id === 6 ? { ...b, progress: 10 } : b)) }
     const house = w.buildings.find((b) => b.kind === 'house')!.id
-    const broke: World = { ...w, players: [{ stock: { ...w.players[0]!.stock, food: 49 } }] }
+    const broke: World = { ...w, players: [{ gatherPercent: 100, stock: { ...w.players[0]!.stock, food: 49 } }] }
     for (const [world, command] of [[unfinished, train()], [w, train(6, 1)], [w, train(house)], [broke, train()], [w, train(99)]] as const) {
       expect(step(world, [command])).toEqual(step(world))
     }

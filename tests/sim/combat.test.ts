@@ -14,7 +14,7 @@ const make = (id: number, owner: number, kind: UnitKind, x: number, y: number, h
 /** The seed-1 64×64 world with only `units` on it (ids must be sorted) and, optionally, other terrain. */
 function arena(units: Unit[], terrain?: Terrain): World {
   const w0 = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
-  const w: World = { ...w0, units, nextId: 100 }
+  const w: World = { ...w0, units, nextId: 100, opponents: [] }
   return terrain ? { ...w, terrain, buildings: [] } : w
 }
 
@@ -103,7 +103,7 @@ describe('combat', () => {
     // The house is nearly gone and the town center is about to fall, with a worker queued.
     w = {
       ...w,
-      players: [{ stock: { ...w.players[0]!.stock, food: 150 } }, w.players[1]!],
+      players: [{ gatherPercent: 100, stock: { ...w.players[0]!.stock, food: 150 } }, w.players[1]!],
       buildings: w.buildings.map((b) => (b.id === house ? { ...b, hp: 1 } : b.id === 6 ? { ...b, hp: 1, queue: [{ kind: 'worker' as const, ticksLeft: 100 }] } : b)),
     }
     w = step(w, [attack(1, [3], 'building', house)])

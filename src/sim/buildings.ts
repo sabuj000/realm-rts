@@ -97,14 +97,14 @@ export function footprint(b: { readonly kind: BuildingKind; readonly x: number; 
 /**
  * The buildings at the start, ids from `firstId`: the player's complete town
  * center above the row of starting workers, and, when the map has an enemy
- * corner, player 1's raider camp in the same place relative to it.
+ * corner, player 1's town center in the same place relative to it.
  */
 export function startingBuildings(firstId: number, enemy: TilePoint | null): Building[] {
   const complete = (id: number, owner: number, kind: BuildingKind, start: TilePoint): Building => ({
     id, owner, kind, x: start.x - 1, y: start.y - 4, progress: buildingStats(kind).buildTicks, queue: [], hp: buildingStats(kind).hp,
   })
   const result = [complete(firstId, 0, 'townCenter', PLAYER_START)]
-  if (enemy) result.push(complete(firstId + 1, 1, 'raiderCamp', enemy))
+  if (enemy) result.push(complete(firstId + 1, 1, 'townCenter', enemy))
   return result
 }
 

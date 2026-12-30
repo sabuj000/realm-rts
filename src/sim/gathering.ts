@@ -31,6 +31,8 @@ type Work = {
   takenCopied: boolean
   buildings: Building[]
   stocks: Stock[]
+  /** Each player's delivery value in percent, from `PlayerState.gatherPercent`. */
+  gatherPercents: number[]
 }
 
 /** True if `b` is a finished farm of `owner` with food left. */
@@ -133,10 +135,11 @@ function dropOffsFor(buildings: readonly Building[], u: Unit, kind: ResourceKind
     .map(({ b }) => b)
 }
 
-/** Adds `u`'s load to its owner's stock and empties its hands. */
+/** Adds `u`'s load, scaled by its owner's gathering rate, to its owner's stock and empties its hands. */
 function deliver(work: Work, u: Unit): Unit {
   if (!u.carrying) return u
-  work.stocks[u.owner] = add(work.stocks[u.owner]!, u.carrying.kind, u.carrying.amount)
+  const amount = Math.floor((u.carrying.amount * (work.gatherPercents[u.owner] ?? 100)) / 100)
+  work.stocks[u.owner] = add(work.stocks[u.owner]!, u.carrying.kind, amount)
   return { ...u, carrying: null }
 }
 
@@ -238,6 +241,7 @@ export function advanceGathering(world: World): World {
     takenCopied: false,
     buildings: world.buildings.slice(),
     stocks: world.players.map((p) => p.stock),
+    gatherPercents: world.players.map((p) => p.gatherPercent),
   }
   const units = world.units.map((u) => {
     // Walking to deliver at a building that is gone: stop now, keeping the load.
