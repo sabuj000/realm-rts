@@ -132,5 +132,6 @@
     "type": "destroy",
     "kind": "raiderCamp",
     "owner": 1
-  }
+  },
+  "stars": {"underTicks": 14400, "bonus": {"lostUnitsAtMost": 5}, "bonusText": "Lose no more than 5 units"}
 }

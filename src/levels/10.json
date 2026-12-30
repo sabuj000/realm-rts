@@ -109,5 +109,6 @@
     "type": "destroy",
     "kind": "townCenter",
     "owner": 1
-  }
+  },
+  "stars": {"underTicks": 42000, "bonus": {"lostUnitsAtMost": 40}, "bonusText": "Lose no more than 40 units"}
 }

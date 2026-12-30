@@ -179,6 +179,19 @@ describe('levels', () => {
     const rest: Level = { ...level(3), firstRaidTick: undefined }
     expect(() => checkLevel(rest)).toThrow('Level 3: a survive goal needs firstRaidTick')
   })
+
+  it('every level has star rules', () => {
+    for (const l of LEVELS) {
+      expect(l.stars.underTicks).toBeGreaterThan(0)
+      expect(l.stars.bonusText.length).toBeGreaterThan(0)
+      expect(Object.keys(l.stars.bonus).length).toBeGreaterThan(0)
+    }
+  })
+
+  it('a star bonus naming an unknown building fails, naming the level', () => {
+    const bad = { ...level(7), stars: { ...level(7).stars, bonus: { without: 'castle' } } } as unknown as Level
+    expect(() => checkLevel(bad)).toThrow("Level 7: unknown building kind 'castle' in the star bonus")
+  })
 })
 
 /** The tile of `type` nearest `from`, by straight-line distance; ties to the smaller y, then x. */

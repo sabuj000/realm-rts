@@ -57,5 +57,6 @@
     "type": "train",
     "building": "barracks",
     "count": 10
-  }
+  },
+  "stars": {"underTicks": 7200, "bonus": {"soldiersAtLeast": 15}, "bonusText": "Train 15 soldiers"}
 }

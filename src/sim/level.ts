@@ -41,6 +41,31 @@ export type LevelPlayer = {
   readonly units: readonly { readonly kind: UnitKind; readonly at: Point; readonly count: number }[]
 }
 
+/**
+ * A condition on how a game went, used for star bonuses and achievements;
+ * every field given must hold. Ticks are game ticks, 20 a second.
+ */
+export type Check = {
+  /** Finished in fewer than this many ticks. */
+  readonly underTicks?: number
+  readonly lostUnitsAtMost?: number
+  readonly lostBuildingsAtMost?: number
+  /** Never finished a building of this kind. */
+  readonly without?: BuildingKind
+  /** Resources delivered, all four kinds together. */
+  readonly gatheredAtLeast?: number
+  /** Units trained other than workers. */
+  readonly soldiersAtLeast?: number
+}
+
+/** A level's star rules: one star for winning, one for `underTicks`, one for `bonus`. */
+export type StarRules = {
+  readonly underTicks: number
+  readonly bonus: Check
+  /** The bonus in plain words, for the briefing and the result screen. */
+  readonly bonusText: string
+}
+
 /** A campaign level, as written in its JSON file. */
 export type Level = {
   readonly number: number
@@ -63,6 +88,7 @@ export type Level = {
   /** The tick of the first raid on every difficulty; the difficulty's first attack tick when left out. A survive goal needs it, so its time is the same on every difficulty. */
   readonly firstRaidTick?: number
   readonly goal: Goal
+  readonly stars: StarRules
 }
 
 /** The number of levels in the campaign. */
@@ -99,6 +125,11 @@ export function checkLevel(level: Level): void {
   const player = (n: number) => {
     if (!Number.isInteger(n) || n < 0 || n >= level.players.length) fail(`the goal names player ${n}, who is not in the level`)
   }
+  const stars = level.stars
+  if (!stars || !Number.isInteger(stars.underTicks) || stars.underTicks < 1) fail('stars.underTicks must be a whole number above 0')
+  if (!stars.bonusText) fail('stars.bonusText is missing')
+  if (Object.keys(stars.bonus ?? {}).length === 0) fail('stars.bonus needs at least one condition')
+  if (stars.bonus.without !== undefined && !Object.hasOwn(buildingData.buildings, stars.bonus.without)) fail(`unknown building kind '${stars.bonus.without}' in the star bonus`)
   const goal = level.goal
   if (goal.type === 'survive' && level.firstRaidTick === undefined) fail('a survive goal needs firstRaidTick')
   if (level.firstRaidTick !== undefined && (!Number.isInteger(level.firstRaidTick) || level.firstRaidTick < 1)) fail('firstRaidTick must be a whole number above 0')
