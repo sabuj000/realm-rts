@@ -11,6 +11,7 @@ import type { Target } from '../sim/combat.ts'
 import { AGE_NAMES, researchProblem, researchStats, type Age, type ResearchId, type ResearchProblem } from '../sim/research.ts'
 import { statsOf, type UnitKind } from '../sim/units.ts'
 import { unitAt } from './selection.ts'
+import { canSee, hasExplored, type Fog } from './fog.ts'
 import type { TilePoint } from '../sim/terrain.ts'
 import type { World } from '../sim/world.ts'
 
@@ -47,8 +48,19 @@ export function researchProblemText(world: World, player: number, buildingId: nu
   return (world.players[player]?.age ?? 0) >= needs ? RESEARCH_PROBLEM_TEXT.done : ageProblemText(needs)
 }
 
-/** Why `player` can't place a `kind` building at (x, y), as a message, or null if it can. A locked building names the age it needs. */
-export function placementProblemText(world: World, player: number, kind: BuildingKind, x: number, y: number): string | null {
+/** Placing a building on a tile the player hasn't explored. */
+export const UNEXPLORED_TEXT = "You can't build where you haven't explored."
+
+/**
+ * Why `player` can't place a `kind` building at (x, y), as a message, or null
+ * if it can. A locked building names the age it needs. With `fog`, every tile
+ * it covers must have been explored; the simulation itself doesn't check this.
+ */
+export function placementProblemText(world: World, player: number, kind: BuildingKind, x: number, y: number, fog?: Fog): string | null {
+  if (fog) {
+    const size = buildingStats(kind).size
+    for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) if (!hasExplored(fog, x + dx, y + dy)) return UNEXPLORED_TEXT
+  }
   const problem = placementProblem(world, player, kind, x, y)
   if (problem === null) return null
   return problem === 'age' ? ageProblemText(buildingStats(kind).age) : PROBLEM_TEXT[problem]
@@ -70,13 +82,14 @@ function buildingUnder(buildings: readonly Building[], point: TilePoint): Buildi
  * them attack it, workers included. Otherwise, with workers among them, the workers
  * gather from a resource or a finished farm, build an unfinished building of
  * the player's, or take their loads to a finished drop-off. Anything else is a
- * move for all of the player's listed units.
+ * move for all of the player's listed units. With `fog`, an enemy unit counts
+ * only on a tile seen now, and an enemy building only on an explored tile.
  */
-export function rightClickOrder(world: World, player: number, unitIds: readonly number[], point: TilePoint): Command | null {
+export function rightClickOrder(world: World, player: number, unitIds: readonly number[], point: TilePoint, fog?: Fog): Command | null {
   const ids = new Set(unitIds)
   const mine = world.units.filter((u) => ids.has(u.id) && u.owner === player)
   if (mine.length === 0) return null
-  const enemy = enemyAt(world, player, point)
+  const enemy = enemyAt(world, player, point, fog)
   if (enemy) return { type: 'attack', player, unitIds: mine.map((u) => u.id), target: enemy }
   const workers = mine.filter((u) => u.kind === 'worker')
   const tile = { x: Math.floor(point.x), y: Math.floor(point.y) }
@@ -87,14 +100,16 @@ export function rightClickOrder(world: World, player: number, unitIds: readonly 
   return { type: 'move', player, unitIds: mine.map((u) => u.id), target: { x: point.x, y: point.y } }
 }
 
-/** The enemy unit under `point`, else the enemy building covering it, else null. */
-function enemyAt(world: World, player: number, point: TilePoint): Target | null {
+/** The enemy unit under `point`, else the enemy building covering it, else null; hidden ones don't count when `fog` is given. */
+function enemyAt(world: World, player: number, point: TilePoint, fog?: Fog): Target | null {
   for (let owner = 0; owner < world.players.length; owner++) {
     if (owner === player) continue
     const id = unitAt(world.units, owner, point)
-    if (id !== null) return { kind: 'unit', id }
+    const unit = id === null ? undefined : world.units.find((u) => u.id === id)
+    if (unit && (!fog || canSee(fog, unit.x, unit.y))) return { kind: 'unit', id: unit.id }
   }
   const b = buildingUnder(world.buildings, point)
+  if (fog && !hasExplored(fog, point.x, point.y)) return null
   return b && b.owner !== player ? { kind: 'building', id: b.id } : null
 }
 

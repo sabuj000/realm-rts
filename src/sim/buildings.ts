@@ -78,11 +78,12 @@ export type BuildingStats = {
   readonly armor: number
   /** False for buildings players can't place (the town center, the raider camp). */
   readonly buildable: boolean
-  /** Towers only: damage per strike, reach in tiles, ticks between strikes, and how far it notices enemies. */
+  /** How far its owner's side sees around it, in tiles; a tower also notices enemies this far away. */
+  readonly sight: number
+  /** Towers only: damage per strike, reach in tiles, and ticks between strikes. */
   readonly attack?: number
   readonly range?: number
   readonly attackTicks?: number
-  readonly sight?: number
 }
 
 /** Stats for a building type. */

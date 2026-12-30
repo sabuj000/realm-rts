@@ -1,6 +1,7 @@
 // Tests for what a right-click orders, given what is selected and what is under the pointer.
 import { describe, it, expect } from 'vitest'
-import { ageProblemText, placementOrigin, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../../src/game/orders.ts'
+import { ageProblemText, placementOrigin, placementProblemText, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../../src/game/orders.ts'
+import { createFog } from '../../src/game/fog.ts'
 import { buildingStats } from '../../src/sim/buildings.ts'
 import { Tile, type TilePoint } from '../../src/sim/terrain.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
@@ -117,5 +118,29 @@ describe('rightClickOrder', () => {
   it('placementOrigin keeps the pointer inside the ghost, near its middle', () => {
     expect(placementOrigin('house', { x: 10.3, y: 10.7 })).toEqual({ x: 9, y: 10 })
     expect(placementOrigin('townCenter', { x: 10.3, y: 10.5 })).toEqual({ x: 9, y: 9 })
+  })
+
+  it("a hidden enemy can't be targeted", () => {
+    const w = newWorld()
+    const worker = w.units.find((u) => u.owner === 0)!
+    const enemy = w.units.find((u) => u.owner === 1)!
+    const at = { x: enemy.x, y: enemy.y }
+    expect(rightClickOrder(w, 0, [worker.id], at)?.type).toBe('attack')
+    expect(rightClickOrder(w, 0, [worker.id], at, createFog(w))).toEqual({ type: 'move', player: 0, unitIds: [worker.id], target: at })
+  })
+
+  it("a hidden enemy building can't be targeted either", () => {
+    const w = newWorld()
+    const worker = w.units.find((u) => u.owner === 0)!
+    const town = w.buildings.find((b) => b.owner === 1)!
+    const at = { x: town.x + 1.5, y: town.y + 1.5 }
+    expect(rightClickOrder(w, 0, [worker.id], at, createFog(w))?.type).toBe('move')
+  })
+
+  it("you can't build in unexplored land", () => {
+    const w = newWorld()
+    const fog = createFog(w)
+    expect(placementProblemText(w, 0, 'house', 55, 10, fog)).toBe("You can't build where you haven't explored.")
+    expect(placementProblemText(w, 0, 'house', 55, 10)).not.toBe("You can't build where you haven't explored.")
   })
 })
