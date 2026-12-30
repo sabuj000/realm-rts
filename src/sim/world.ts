@@ -20,6 +20,7 @@ import { ENEMY_START, generateTerrain, PLAYER_START, type Terrain } from './terr
 import { opponentCommands } from './ai/opponent.ts'
 import { applyResearch, type Age, type ResearchId } from './research.ts'
 import { advanceRaids } from './raids.ts'
+import { advanceMission, type Mission } from './mission.ts'
 import { applyMove, moveUnits, startingUnits, type Unit, type UnitKind } from './units.ts'
 import raidData from '../data/raids.json' with { type: 'json' }
 
@@ -61,6 +62,8 @@ export type World = {
   readonly teams: readonly number[]
   /** When bandit raids leave the camp: the first raid's tick and the ticks between raids. */
   readonly raids: { readonly firstTick: number; readonly interval: number }
+  /** The level's goal and how it stands; null in free play. */
+  readonly mission: Mission | null
 }
 
 /** A computer-controlled player and the state of its attack plan. */
@@ -142,6 +145,7 @@ export function createWorld(config: WorldConfig): World {
     opponents: enemy ? [{ player: 1, difficulty, wave: 0, nextAttackTick: settings.firstAttackTick }] : [],
     teams: [0, 1],
     raids: { firstTick: settings.firstAttackTick, interval: raidData.interval },
+    mission: null,
   }
 }
 
@@ -188,5 +192,5 @@ export function step(world: World, commands: readonly Command[] = []): World {
   next = ai.world
   for (const command of ai.commands) next = applyCommand(next, command)
   next = advanceHealing(advanceCombat(advanceRaids(advanceTraining(advanceGathering(advanceConstruction(next))))))
-  return { ...next, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(next.units, next.terrain) }
+  return advanceMission({ ...next, tick: world.tick + 1, rngState: rng.state(), units: moveUnits(next.units, next.terrain) })
 }
