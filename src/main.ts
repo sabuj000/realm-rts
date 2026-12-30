@@ -42,7 +42,7 @@ let loaded = loadProgress(store)
 let setup: GameSetup
 if (seed !== null) {
   // Free play on a generated map, as before the campaign existed, in the player's chosen look.
-  setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)), look: lookOf(loaded.progress.settings) }
+  setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)), look: lookOf(loaded.progress) }
 } else {
   let level = levelByNumber(startLevel(loaded.progress, levelFromUrl(search), !loaded.canSave) ?? 0)
   while (!level) {
@@ -55,7 +55,7 @@ if (seed !== null) {
   }
   const difficulty = difficultyFromUrl(search) ?? (await showStartMenu(gameElement))
   await showBriefing(gameElement, level, difficulty)
-  setup = { kind: 'level', level, difficulty, loaded, store, look: lookOf(loaded.progress.settings) }
+  setup = { kind: 'level', level, difficulty, loaded, store, look: lookOf(loaded.progress) }
 }
 
 new Phaser.Game({

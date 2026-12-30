@@ -4,7 +4,7 @@
  * entries with neither `stars` nor `afterLevel` are open from the start.
  */
 import data from '../data/unlocks.json' with { type: 'json' }
-import { starTotal, type Progress, type Settings } from '../save/progress.ts'
+import { starTotal, type Progress } from '../save/progress.ts'
 
 /** Something a player can unlock. A banner has a colour, as a number like 0x3b82f6. */
 export type Unlock = {
@@ -35,10 +35,16 @@ export type BuildingStyle = 'plain' | 'rounded' | 'timber'
 /** How the human player's side looks: the banner colour and the building style. */
 export type Look = { readonly banner: number; readonly buildingStyle: BuildingStyle }
 
-/** The look `settings` choose; anything unknown falls back to the blue banner and plain walls. */
-export function lookOf(settings: Settings): Look {
-  const banner = UNLOCKS.find((u) => u.kind === 'banner' && u.id === settings.banner)?.color ?? 0x3b82f6
-  const style = UNLOCKS.find((u) => u.kind === 'buildingStyle' && u.id === settings.buildingStyle)?.id
+/**
+ * The look `progress` chose. A choice that is unknown, or not unlocked (a
+ * save edited by hand, or stars lost to an import), falls back to the blue
+ * banner and plain walls.
+ */
+export function lookOf(progress: Progress): Look {
+  const { settings } = progress
+  const open = unlocked(progress)
+  const banner = open.find((u) => u.kind === 'banner' && u.id === settings.banner)?.color ?? 0x3b82f6
+  const style = open.find((u) => u.kind === 'buildingStyle' && u.id === settings.buildingStyle)?.id
   return { banner, buildingStyle: (style ?? 'plain') as BuildingStyle }
 }
 

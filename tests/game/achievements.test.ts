@@ -79,4 +79,8 @@ describe('achievements', () => {
     const p = parseProgress('{"version":1,"levels":{},"achievements":["not-a-thing","first-victory"],"settings":{}}')
     expect(p).toEqual({ ...emptyProgress(), achievements: ['first-victory'] })
   })
+
+  it('full-harvest is called Early Harvest', () => {
+    expect(ACHIEVEMENTS.find((a) => a.id === 'full-harvest')!.name).toBe('Early Harvest')
+  })
 })

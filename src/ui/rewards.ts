@@ -86,7 +86,8 @@ function download(name: string, text: string): void {
   a.href = url
   a.download = name
   a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  // Some browsers start the download after click() returns; revoking at once can cancel it.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 /**
@@ -116,14 +117,15 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
      * under the buttons. A setting is merged with what another tab may have
      * saved; an import replaces everything, as the player confirmed.
      */
-    const update = (progress: Progress, status: string, replace = false): void => {
+    const update = (progress: Progress, status: string, replace = false, focusId = 'back'): void => {
       const written = !current.canSave ? null : replace ? (saveProgress(store, progress) ? progress : null) : saveMerged(store, progress)
       current = { ...current, progress: written ?? progress }
       const saved = written !== null
-      render(saved || !current.canSave ? status : `${status} It could not be saved in this browser.`)
+      render(saved || !current.canSave ? status : `${status} It could not be saved in this browser.`, focusId)
     }
 
-    const render = (status = ''): void => {
+    /** Redraws the card; focus goes to the button whose `data-id` is `focusId`, so keyboard players keep their place. */
+    const render = (status = '', focusId = 'back'): void => {
       const view = rewardsView(current.progress)
       card.replaceChildren(el('h1', 'Rewards'), el('p', view.total, 'level-note'))
       if (current.note) card.append(el('p', current.note, 'level-note'))
@@ -149,7 +151,8 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
         const row = el('div', '', 'level-links')
         for (const u of view.unlocks.filter((line) => line.kind === kind)) {
           const label = u.open ? (u.chosen ? `${u.name} ✓` : u.name) : `${u.name} (${u.needs})`
-          const b = button(label, () => update(chooseSetting(current.progress, kind, u.id), `${u.name} chosen.`), 'rewards-choice')
+          const b = button(label, () => update(chooseSetting(current.progress, kind, u.id), `${u.name} chosen.`, false, u.id), 'rewards-choice')
+          b.dataset.id = u.id
           b.disabled = !u.open
           const color = UNLOCKS.find((x) => x.id === u.id)?.color
           if (color !== undefined) b.style.borderLeft = `12px solid #${color.toString(16).padStart(6, '0')}`
@@ -172,14 +175,17 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
         else if (window.confirm('Replace your current progress?')) update(result, 'Progress imported.', true)
       })
       const actions = el('div', '', 'level-links')
+      const back = button('Back (Esc)', close)
+      back.dataset.id = 'back'
       actions.append(
         button('Export progress', () => download('realm-rts-progress.json', exportProgress(current.progress))),
         button('Import progress', () => file.click()),
-        button('Back (Esc)', close),
+        back,
         file,
       )
       card.append(actions)
       if (status) card.append(el('p', status, 'rewards-status'))
+      card.querySelector<HTMLButtonElement>(`button[data-id="${focusId}"]`)?.focus()
     }
     render()
   })
