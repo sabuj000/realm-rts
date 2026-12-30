@@ -144,7 +144,9 @@ export function militaryCommands(world: World, opponent: Opponent, rng: Rng): { 
     }
   }
 
-  const idle = soldiers.filter((u) => u.task.type === 'idle' && !busy.has(u.id))
+  // On Hard, soldiers too hurt to fight stay home: there is no healing, so sending them out again would only bring them back.
+  const fit = (u: Unit): boolean => settings.retreatPercent === null || u.hp * 100 > statsOf(u.kind).hp * settings.retreatPercent
+  const idle = soldiers.filter((u) => u.task.type === 'idle' && !busy.has(u.id) && fit(u))
   const reach = AI.defendRadius * AI.defendRadius
   const intruders = world.units.filter((u) => u.owner === 0 && own.some((b) => distanceSqToRect(footprint(b), u.x, u.y) <= reach))
   if (intruders.length > 0) {
@@ -156,13 +158,20 @@ export function militaryCommands(world: World, opponent: Opponent, rng: Rng): { 
   }
 
   const [base, perWave] = settings.waveSize
-  const ready = soldiers.filter((u) => !busy.has(u.id) && (u.task.type === 'idle' || u.task.type === 'attackMove'))
-  if (world.tick < opponent.nextAttackTick || ready.length < base + perWave * opponent.wave) return { opponent, commands }
+  const size = base + perWave * opponent.wave
+  const ready = soldiers.filter((u) => !busy.has(u.id) && fit(u) && (u.task.type === 'idle' || u.task.type === 'attackMove'))
+  if (world.tick < opponent.nextAttackTick || ready.length < size) return { opponent, commands }
   const from = tc ? centreOf(tc) : { x: ready[0]!.x, y: ready[0]!.y }
   const building = targetBuilding(world, player, 0, from)
   const unit = building ? undefined : nearestUnit(world.units, 0, from)
   const target = building ? centreOf(building) : unit ? { x: unit.x, y: unit.y } : null
   if (!target) return { opponent, commands }
-  commands.push({ type: 'attackMove', player, unitIds: ready.map((u) => u.id), target })
+  // Exactly the wave's size, nearest the target first; the rest stay home, so a later first attack is not a bigger one.
+  const wave = ready
+    .map((u) => ({ u, d: (u.x - target.x) ** 2 + (u.y - target.y) ** 2 }))
+    .sort((a, b) => a.d - b.d || a.u.id - b.u.id)
+    .slice(0, size)
+    .map(({ u }) => u.id)
+  commands.push({ type: 'attackMove', player, unitIds: wave, target })
   return { opponent: { ...opponent, wave: opponent.wave + 1, nextAttackTick: world.tick + settings.waveInterval }, commands }
 }

@@ -102,7 +102,7 @@ describe('AI military', () => {
     const army = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => soldier(80 + i, 1, 'spearman', 46 + i, 48))
     const w: World = { ...w0, tick: w0.opponents[0]!.nextAttackTick, units: [...w0.units, ...army], buildings: w0.buildings.filter((b) => b.id !== 7) }
     const { commands } = militaryCommands(w, w.opponents[0]!, createRng(1))
-    expect(commands).toContainEqual({ type: 'attackMove', player: 1, unitIds: army.map((u) => u.id), target: centre(w, 6) })
+    expect(commands).toContainEqual({ type: 'attackMove', player: 1, unitIds: [80, 81, 82, 83, 84, 85], target: centre(w, 6) })
   })
 
   it('the same seed and difficulty replay exactly', () => {
@@ -110,5 +110,30 @@ describe('AI military', () => {
     const b = run(newWorld('medium', 7), 6000)
     expect(a).toEqual(b)
     expect(run(newWorld('hard', 7), 6000)).not.toEqual(a)
+  })
+  it('a wave sends exactly its size, so Beginner never attacks with more than Hard', () => {
+    for (const [d, size] of [['beginner', 3], ['medium', 5], ['hard', 6]] as const) {
+      const w0 = newWorld(d)
+      const army = Array.from({ length: 20 }, (_, i) => soldier(80 + i, 1, 'spearman', 40 + (i % 10), 46 + Math.floor(i / 10)))
+      const w: World = { ...w0, tick: w0.opponents[0]!.nextAttackTick, units: [...w0.units, ...army] }
+      const { commands } = militaryCommands(w, w.opponents[0]!, createRng(1))
+      const wave = commands.find((c) => c.type === 'attackMove')
+      expect(wave?.type === 'attackMove' && wave.unitIds.length).toBe(size)
+    }
+  })
+
+  it('on Hard a wounded soldier at home is not sent out again', () => {
+    const w0 = newWorld('hard')
+    const healthy = Array.from({ length: 6 }, (_, i) => soldier(80 + i, 1, 'spearman', 46 + i, 48))
+    const hurt: Unit = { ...soldier(90, 1, 'spearman', 45, 48), hp: 10 }
+    const w: World = { ...w0, tick: w0.opponents[0]!.nextAttackTick, units: [...w0.units, hurt, ...healthy] }
+    const { commands } = militaryCommands(w, w.opponents[0]!, createRng(1))
+    const sent = commands.flatMap((c) => (c.type === 'attackMove' ? c.unitIds : []))
+    expect(sent).toHaveLength(6)
+    expect(sent).not.toContain(90)
+    // Defending doesn't take it either.
+    const raider = soldier(91, 0, 'spearman', 50, 50)
+    const defend = militaryCommands({ ...w, tick: 0, units: [...w.units, raider] }, w.opponents[0]!, createRng(1))
+    expect(defend.commands.flatMap((c) => (c.type === 'attackMove' ? c.unitIds : []))).not.toContain(90)
   })
 })

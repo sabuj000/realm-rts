@@ -1,6 +1,6 @@
 // Tests for the computer opponent's economy: workers, gathering and its build order.
 import { describe, it, expect } from 'vitest'
-import { findSite } from '../../src/sim/ai/economy.ts'
+import { economyCommands, findSite } from '../../src/sim/ai/economy.ts'
 import { buildingStats, footprint, isComplete, population, populationCap, withBuildingTiles } from '../../src/sim/buildings.ts'
 import { Tile } from '../../src/sim/terrain.ts'
 import { statsOf } from '../../src/sim/units.ts'
@@ -90,5 +90,28 @@ describe('AI economy', () => {
     const w = run(start, 2000)
     expect(w.buildings.filter((b) => b.owner === 1)).toEqual([])
     expect(buildingStats('townCenter').hp).toBe(1600) // sanity: data unchanged
+  })
+  it('the AI sends workers back to a building nobody is working on', () => {
+    const w0 = newWorld()
+    const abandoned = { id: 90, owner: 1, kind: 'house' as const, x: 50, y: 46, progress: 120, queue: [], hp: 500 }
+    const w: World = { ...w0, buildings: [...w0.buildings, abandoned] }
+    const commands = economyCommands(w, w.opponents[0]!)
+    expect(commands).toContainEqual({ type: 'construct', player: 1, buildingId: 90, workerIds: [8, 9] })
+  })
+
+  it('the AI farms its own farms before walking far for berries', () => {
+    const w0 = newWorld()
+    const tc = footprint(w0.buildings.find((b) => b.id === 7)!)
+    const tiles = w0.terrain.tiles.slice()
+    // Clear every berry bush within 20 tiles of the enemy town center.
+    for (let i = 0; i < tiles.length; i++) {
+      const x = i % 64
+      const y = Math.floor(i / 64)
+      if (tiles[i] === Tile.Berries && (x - tc.x) ** 2 + (y - tc.y) ** 2 <= 400) tiles[i] = Tile.Grass
+    }
+    const farm = { id: 90, owner: 1, kind: 'farm' as const, x: 50, y: 50, progress: 300, queue: [], hp: 400, food: 300 }
+    const w: World = { ...w0, terrain: withBuildingTiles({ ...w0.terrain, tiles }, footprint(farm)), buildings: [...w0.buildings, farm] }
+    const commands = economyCommands(w, w.opponents[0]!)
+    expect(commands).toContainEqual(expect.objectContaining({ type: 'gather', player: 1, x: 50, y: 50 }))
   })
 })

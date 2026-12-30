@@ -83,15 +83,25 @@ function nearestTile(world: World, tileType: number, from: TilePoint): TilePoint
   return best < 0 ? null : { x: best % width, y: Math.floor(best / width) }
 }
 
-/** Where `player`'s workers should gather `kind`, nearest `from`: a resource tile, or for food a farm with food left. */
+/**
+ * Where `player`'s workers should gather `kind`, near `from`: the nearest
+ * resource tile. For food, berries count only within `siteSearchRadius`; past
+ * that its own farms come first, so food workers don't wander across the map.
+ */
 function gatherTarget(world: World, player: number, kind: ResourceKind, from: TilePoint): TilePoint | null {
   const tile = nearestTile(world, TILE_OF[kind], from)
-  if (tile || kind !== 'food') return tile
+  if (kind !== 'food') return tile
+  if (tile && (tile.x + 0.5 - from.x) ** 2 + (tile.y + 0.5 - from.y) ** 2 <= AI.siteSearchRadius ** 2) return tile
   const farm = world.buildings
     .filter((b) => b.owner === player && b.kind === 'farm' && isComplete(b) && (b.food ?? 0) > 0)
     .map((b) => ({ b, d: (centreOf(b).x - from.x) ** 2 + (centreOf(b).y - from.y) ** 2 }))
     .sort((a, b) => a.d - b.d || a.b.id - b.b.id)[0]?.b
-  return farm ? { x: farm.x, y: farm.y } : null
+  return farm ? { x: farm.x, y: farm.y } : tile
+}
+
+/** Up to two workers for a building job: idle ones first, then gatherers, lowest id first. */
+function pickBuilders(workers: readonly Unit[]): number[] {
+  return [...workers.filter((u) => u.task.type === 'idle'), ...workers.filter((u) => u.task.type === 'gather')].slice(0, 2).map((u) => u.id)
 }
 
 /**
@@ -142,15 +152,21 @@ export function economyCommands(world: World, opponent: Opponent): Command[] {
       commands.push({ type: 'train', player, buildingId: tc.id, kind: 'worker' })
       budget = spend(budget, workerCost)
     }
-    const kind = nextBuilding(world, player, own)
+    // A building whose builders died or gave up would otherwise block the build order for good.
+    const abandoned = own
+      .filter((b) => !isComplete(b) && !workers.some((u) => u.task.type === 'build' && u.task.buildingId === b.id))
+      .sort((a, b) => a.id - b.id)[0]
+    const helpers = abandoned ? pickBuilders(workers) : []
+    if (abandoned && helpers.length > 0) {
+      commands.push({ type: 'construct', player, buildingId: abandoned.id, workerIds: helpers })
+      for (const id of helpers) assigned.add(id)
+    }
+    const kind = abandoned ? null : nextBuilding(world, player, own)
     if (kind && canAfford(budget, buildingStats(kind).cost)) {
       const resource = NEAR_RESOURCE[kind]
       const near = (resource && nearestTile(world, TILE_OF[resource], centreOf(tc))) || centreOf(tc)
       const site = findSite(world, player, kind, near, AI.siteSearchRadius)
-      const builders = [
-        ...workers.filter((u) => u.task.type === 'idle'),
-        ...workers.filter((u) => u.task.type === 'gather'),
-      ].slice(0, 2).map((u) => u.id)
+      const builders = pickBuilders(workers)
       if (site && builders.length > 0) {
         commands.push({ type: 'build', player, kind, x: site.x, y: site.y, workerIds: builders })
         for (const id of builders) assigned.add(id)
