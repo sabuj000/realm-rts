@@ -3,7 +3,9 @@
  *
  * The ground is redrawn only when the world's terrain changes (a building is
  * placed or a resource runs out), which `step` signals by handing over a new
- * terrain object. Buildings are few, so they are redrawn every frame. Both
+ * terrain object. It is drawn into a texture, so the detailed graphics' many
+ * small shapes cost nothing per frame. Buildings are few, so they are redrawn
+ * every frame, with their silhouettes from `art.ts` in the detailed graphics. Both
  * cameras see these graphics, so the minimap shows them too; the letters on
  * buildings are kept off the minimap, where they would be unreadable. A health
  * bar shows over a damaged or selected building.
@@ -16,6 +18,8 @@ import { TILE_PX } from './coords.ts'
 import { drawHealthBar } from './healthBar.ts'
 import { colorOf, PLAYER_COLORS } from './colors.ts'
 import type { BuildingStyle } from '../game/unlocks.ts'
+import type { Graphics } from '../save/progress.ts'
+import { buildingArt, tileArt, type Shape } from './art.ts'
 
 /** Two grass tones, alternated in a checkerboard so scrolling is visible. */
 const GRASS_COLORS = [0x4f7a3a, 0x58853f] as const
@@ -40,8 +44,10 @@ const BERRY_DOTS = [[0.3, 0.3], [0.7, 0.35], [0.45, 0.7]] as const
 
 /** Graphics for the ground and the buildings on it. */
 export class BuildingLayer {
-  /** The ground and resource tiles. */
-  readonly ground: Phaser.GameObjects.Graphics
+  /** The ground and resource tiles, as drawn by the last terrain change; created on the first draw, when the map size is known. */
+  private ground: Phaser.GameObjects.RenderTexture | null = null
+  /** How many times the ground has been drawn; the debug hook reads it to prove the ground is not drawn every frame. */
+  groundDraws = 0
   /** Building squares, outlines and progress bars. */
   readonly buildings: Phaser.GameObjects.Graphics
   /** Building letters; the scene hides this from the minimap camera. */
@@ -51,13 +57,18 @@ export class BuildingLayer {
   private drawnTerrain: Terrain | null = null
   private readonly palette: readonly number[]
   private readonly style: BuildingStyle
+  private readonly detailed: boolean
 
-  /** Adds the layer's graphics to `scene`; `palette` colours each player, and `style` is how the human's buildings look. */
-  constructor(scene: Phaser.Scene, palette: readonly number[] = PLAYER_COLORS, style: BuildingStyle = 'plain') {
+  /**
+   * Adds the layer's graphics to `scene`; `palette` colours each player,
+   * `style` is how the human's buildings look, and `graphics` picks the
+   * detailed or the simple, flat look.
+   */
+  constructor(scene: Phaser.Scene, palette: readonly number[] = PLAYER_COLORS, style: BuildingStyle = 'plain', graphics: Graphics = 'detailed') {
     this.scene = scene
     this.palette = palette
     this.style = style
-    this.ground = scene.add.graphics().setDepth(0)
+    this.detailed = graphics === 'detailed'
     this.buildings = scene.add.graphics().setDepth(1)
     this.labels = scene.add.container().setDepth(2)
   }
@@ -88,13 +99,17 @@ export class BuildingLayer {
         g.lineStyle(3, BEAM_COLOR, done ? 1 : 0.5)
         g.lineBetween(x + 4, y + h / 6, x + w - 4, y + h / 6).lineBetween(x + 4, y + h / 3, x + w - 4, y + h / 3)
       }
+      if (this.detailed) drawShapes(g, buildingArt(b.kind, r.w).map((s) => scaled(s, TILE_PX)), x, y, colorOf(b.owner, this.palette), done ? 1 : 0.5)
       if (!done) {
         g.fillStyle(OUTLINE_COLOR).fillRect(x + 6, y + h - 12, w - 12, 6)
         g.fillStyle(PROGRESS_COLOR).fillRect(x + 6, y + h - 12, ((w - 12) * b.progress) / buildingStats(b.kind).buildTicks, 6)
       }
       const maxHp = buildingStats(b.kind).hp
       if (b.id === selectedBuilding || b.hp < maxHp) drawHealthBar(g, x + 6, y - 8, w - 12, b.hp / maxHp)
-      this.letterFor(b.id, b.kind).setPosition(x + w / 2, y + h / 2).setAlpha(done ? 1 : 0.6)
+      // The detailed look shows what a building is, so its letter shrinks to a corner, where it still helps.
+      const letter = this.letterFor(b.id, b.kind).setAlpha(done ? 1 : 0.6)
+      if (this.detailed) letter.setPosition(x + 12, y + 12)
+      else letter.setPosition(x + w / 2, y + h / 2)
     }
     // Drop the letters of buildings that are gone (an emptied farm).
     for (const [id, text] of this.letters) {
@@ -109,7 +124,7 @@ export class BuildingLayer {
     let text = this.letters.get(id)
     if (!text) {
       text = this.scene.add
-        .text(0, 0, LETTERS[kind], { fontFamily: 'system-ui, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#ffffff' })
+        .text(0, 0, LETTERS[kind], { fontFamily: 'system-ui, sans-serif', fontSize: this.detailed ? '12px' : '20px', fontStyle: 'bold', color: '#ffffff' })
         .setOrigin(0.5)
       this.labels.add(text)
       this.letters.set(id, text)
@@ -117,19 +132,45 @@ export class BuildingLayer {
     return text
   }
 
-  /** Draws every tile of `terrain` into the ground graphics. */
+  /** Draws every tile of `terrain` into the ground texture, through a throwaway graphics object. */
   private drawGround(terrain: Terrain): void {
-    const g = this.ground.clear()
+    this.groundDraws++
+    const g = this.scene.make.graphics({}, false)
     for (let y = 0; y < terrain.height; y++) {
       for (let x = 0; x < terrain.width; x++) {
-        const type = terrain.tiles[y * terrain.width + x]
+        const type = terrain.tiles[y * terrain.width + x] ?? Tile.Grass
         const px = x * TILE_PX
         const py = y * TILE_PX
         g.fillStyle(groundColor(type, x, y)).fillRect(px, py, TILE_PX, TILE_PX)
-        if (type === Tile.Berries) {
+        if (this.detailed) drawShapes(g, tileArt(type, x, y).map((s) => scaled(s, TILE_PX)), px, py, 0, 1)
+        else if (type === Tile.Berries) {
           for (const [fx, fy] of BERRY_DOTS) g.fillStyle(BERRY_COLOR).fillCircle(px + fx * TILE_PX, py + fy * TILE_PX, TILE_PX * 0.14)
         }
       }
+    }
+    this.ground ??= this.scene.add.renderTexture(0, 0, terrain.width * TILE_PX, terrain.height * TILE_PX).setOrigin(0).setDepth(0)
+    this.ground.clear().draw(g)
+    g.destroy()
+  }
+}
+
+/** `shape` with its tile measures multiplied by `factor`. */
+function scaled(shape: Shape, factor: number): Shape {
+  if (shape.kind === 'rect') return { ...shape, x: shape.x * factor, y: shape.y * factor, w: shape.w * factor, h: shape.h * factor }
+  if (shape.kind === 'circle') return { ...shape, x: shape.x * factor, y: shape.y * factor, r: shape.r * factor }
+  return { ...shape, points: shape.points.map((p) => p * factor) }
+}
+
+/** Fills `shapes` (in pixels from the origin) at (`ox`, `oy`); 'owner' shapes take `owner`'s colour. */
+function drawShapes(g: Phaser.GameObjects.Graphics, shapes: readonly Shape[], ox: number, oy: number, owner: number, alpha: number): void {
+  for (const s of shapes) {
+    g.fillStyle(s.color === 'owner' ? owner : s.color, alpha)
+    if (s.kind === 'rect') g.fillRect(ox + s.x, oy + s.y, s.w, s.h)
+    else if (s.kind === 'circle') g.fillCircle(ox + s.x, oy + s.y, s.r)
+    else {
+      const points: { x: number; y: number }[] = []
+      for (let i = 0; i < s.points.length; i += 2) points.push({ x: ox + s.points[i]!, y: oy + s.points[i + 1]! })
+      g.fillPoints(points, true)
     }
   }
 }

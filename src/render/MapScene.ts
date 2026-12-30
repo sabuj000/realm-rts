@@ -111,7 +111,7 @@ export class MapScene extends Phaser.Scene {
       : createWorld({ seed: setup.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: setup.difficulty }))
     const terrain = this.session.world().terrain
     const palette = paletteFor(setup.look.banner)
-    this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle) // seen by both the main camera and the minimap
+    this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle, setup.look.graphics) // seen by both the main camera and the minimap
     this.missionMarks = new MissionLayer(this, palette) // seen by both cameras, like the ground
     this.units = new UnitLayer(this, palette)
     this.fog = createFog(this.session.world())
@@ -131,6 +131,11 @@ export class MapScene extends Phaser.Scene {
     main.ignore([this.units.onMinimap, this.minimap.viewOutline])
     this.minimap.camera.ignore([this.units.onMap, this.dragBox, this.ghost, this.ground.labels, this.minimap.frame])
     this.scale.on('resize', (size: Phaser.Structs.Size) => this.minimap.layout(size.width, size.height))
+    // With ?debug=1, browser checks can reach the scene and count ground redraws; nothing is exposed otherwise.
+    if (new URLSearchParams(window.location.search).get('debug') === '1') {
+      const ground = this.ground
+      Object.assign(window, { __realm: { scene: this, get groundDraws() { return ground.groundDraws } } })
+    }
 
     const parent = this.game.canvas.parentElement
     if (!parent) throw new Error('The game canvas has no parent element')
