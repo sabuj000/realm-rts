@@ -166,18 +166,27 @@ describe('levels', () => {
     expect(bandits(4, 'medium')).toBe(level(4).players[1]!.units.reduce((n, g) => n + g.count, 0))
   })
 
-  it("a survive level's raids start at the same tick on every difficulty", () => {
-    for (const d of DIFFICULTIES) expect(createLevelWorld(level(3), d).raids.firstTick).toBe(3600)
-  })
-
   it('raids grow with difficulty on bandit levels', () => {
     const percent = (d: 'beginner' | 'medium' | 'hard') => createLevelWorld(level(3), d).raids.banditPercent
     expect([percent('beginner'), percent('medium'), percent('hard')]).toEqual([60, 100, 150])
   })
 
-  it('a survive goal needs firstRaidTick', () => {
-    const rest: Level = { ...level(3), firstRaidTick: undefined }
-    expect(() => checkLevel(rest)).toThrow('Level 3: a survive goal needs firstRaidTick')
+  it("level 3's first raid follows the difficulty", () => {
+    const first = (d: 'beginner' | 'medium' | 'hard') => createLevelWorld(level(3), d).raids.firstTick
+    expect([first('beginner'), first('medium'), first('hard')]).toEqual([9600, 6000, 3600])
+  })
+
+  it('a level can delay raids but not hasten them', () => {
+    const late: Level = { ...level(3), firstRaidTick: 12000 }
+    const early: Level = { ...level(3), firstRaidTick: 100 }
+    for (const d of DIFFICULTIES) expect(createLevelWorld(late, d).raids.firstTick).toBe(12000)
+    expect(DIFFICULTIES.map((d) => createLevelWorld(early, d).raids.firstTick)).toEqual([9600, 6000, 3600])
+  })
+
+  it("level 3's time star can be earned by surviving on beginner", () => {
+    const l = level(3)
+    expect(l.raidInterval).toBe(2400)
+    expect(9600 + 4 * 2400 + 3000).toBeLessThanOrEqual(l.stars.underTicks)
   })
 
   it('every level has star rules', () => {

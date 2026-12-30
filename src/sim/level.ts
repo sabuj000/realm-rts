@@ -85,7 +85,7 @@ export type Level = {
   readonly players: readonly LevelPlayer[]
   /** Ticks between bandit raids; `raids.json`'s when left out. */
   readonly raidInterval?: number
-  /** The tick of the first raid on every difficulty; the difficulty's first attack tick when left out. A survive goal needs it, so its time is the same on every difficulty. */
+  /** A later first raid than the difficulty's first attack tick; it can delay raids but never bring them earlier (the spec's difficulty table). */
   readonly firstRaidTick?: number
   readonly goal: Goal
   readonly stars: StarRules
@@ -131,7 +131,6 @@ export function checkLevel(level: Level): void {
   if (Object.keys(stars.bonus ?? {}).length === 0) fail('stars.bonus needs at least one condition')
   if (stars.bonus.without !== undefined && !Object.hasOwn(buildingData.buildings, stars.bonus.without)) fail(`unknown building kind '${stars.bonus.without}' in the star bonus`)
   const goal = level.goal
-  if (goal.type === 'survive' && level.firstRaidTick === undefined) fail('a survive goal needs firstRaidTick')
   if (level.firstRaidTick !== undefined && (!Number.isInteger(level.firstRaidTick) || level.firstRaidTick < 1)) fail('firstRaidTick must be a whole number above 0')
   if (goal.type === 'destroy') player(goal.owner)
   if (goal.type === 'defeat') goal.players.forEach(player)
@@ -228,7 +227,7 @@ export function createLevelWorld(level: Level, difficulty: Difficulty): World {
     shots: [],
     opponents,
     teams: level.players.map((p) => p.team),
-    raids: { firstTick: level.firstRaidTick ?? settings.firstAttackTick, interval: level.raidInterval ?? raidData.interval, banditPercent: settings.banditPercent },
+    raids: { firstTick: Math.max(level.firstRaidTick ?? 0, settings.firstAttackTick), interval: level.raidInterval ?? raidData.interval, banditPercent: settings.banditPercent },
     mission: newMission(level.goal),
   }
 }
