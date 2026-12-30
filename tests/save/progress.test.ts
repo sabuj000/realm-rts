@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import type { GameRecord } from '../../src/game/rewards.ts'
 import {
-  BACKUP_KEY, SAVE_KEY, bestMedal, mergeProgress, emptyProgress, exportProgress, importProgress, loadProgress, parseProgress, recordResult, saveProgress, starTotal,
+  BACKUP_KEY, PROBE_KEY, SAVE_KEY, bestMedal, mergeProgress, emptyProgress, exportProgress, importProgress, loadProgress, parseProgress, recordResult, saveProgress, starTotal,
   type Progress, type Store,
 } from '../../src/save/progress.ts'
 
@@ -17,7 +17,7 @@ const throwingStore = (): Store => ({
   setItem: () => { throw new Error('denied') },
 })
 const win = (level: number, difficulty: GameRecord['difficulty']): GameRecord => ({
-  level, difficulty, won: true, ticks: 100, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 0, lostBuildings: 0, built: {},
+  level, difficulty, won: true, ticks: 100, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 0, lostBuildings: 0, built: {}, cheated: false,
 })
 const loss = (level: number): GameRecord => ({ ...win(level, 'hard'), won: false })
 const NEWER = 'This progress was saved by a newer version of the game, so it won\'t be changed, and every level is open.'
@@ -122,5 +122,28 @@ describe('progress', () => {
       achievements: ['first-victory', 'camp-breaker'],
       settings: { banner: 'green', buildingStyle: 'plain' },
     })
+  })
+
+  it('loading writes no probe key and removes the old one', () => {
+    const text = JSON.stringify(recordResult(emptyProgress(), win(1, 'medium'), 2))
+    const store = fakeStore({ [SAVE_KEY]: text, [PROBE_KEY]: '1' })
+    const removed: string[] = []
+    const withRemove: Store = { ...store, removeItem: (k) => { removed.push(k); store.data.delete(k) } }
+    expect(loadProgress(withRemove).canSave).toBe(true)
+    expect(store.data.has(PROBE_KEY)).toBe(false)
+    expect(removed).toEqual([PROBE_KEY])
+    expect(store.data.get(SAVE_KEY)).toBe(text)
+  })
+
+  it('a fresh browser saves empty progress at load', () => {
+    const store = fakeStore()
+    loadProgress(store)
+    expect([...store.data.keys()]).toEqual([SAVE_KEY])
+    expect(JSON.parse(store.data.get(SAVE_KEY)!)).toEqual(emptyProgress())
+  })
+
+  it('a white banner loads as blue', () => {
+    const p = parseProgress('{"version":1,"levels":{},"achievements":[],"settings":{"banner":"white","buildingStyle":"plain"}}')
+    expect('error' in p ? null : p.settings.banner).toBe('blue')
   })
 })

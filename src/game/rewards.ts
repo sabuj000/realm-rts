@@ -7,6 +7,7 @@
  * record, so one function, `meets`, judges them all. Nothing here touches
  * the simulation's state.
  */
+import { usedCheats } from '../sim/cheats.ts'
 import type { BuildingKind } from '../sim/buildings.ts'
 import type { Difficulty } from '../sim/difficulty.ts'
 import { RESOURCE_KINDS } from '../sim/economy.ts'
@@ -30,6 +31,8 @@ export type GameRecord = {
   readonly lostUnits: number
   readonly lostBuildings: number
   readonly built: Readonly<Partial<Record<BuildingKind, number>>>
+  /** True if player 0 used any cheat code; such a game earns nothing. */
+  readonly cheated: boolean
 }
 
 /** The medal a win earns, by difficulty. */
@@ -56,6 +59,7 @@ export function recordOf(world: World, level: number, difficulty: Difficulty): G
     soldiersTrained,
     unitsTrained,
     lostUnits: me.lostUnits,
+    cheated: usedCheats(world, 0).length > 0,
     lostBuildings: me.lostBuildings,
     built: me.built,
   }

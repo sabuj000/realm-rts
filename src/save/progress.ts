@@ -16,7 +16,7 @@ import { LEVEL_COUNT } from '../sim/level.ts'
 
 /** Where progress is kept. */
 export const SAVE_KEY = 'realm-rts.progress'
-/** Written once at load to learn whether the browser accepts writes; its value means nothing. */
+/** Legacy: milestone 8 wrote this at load to test writes. Loading now deletes it; nothing writes it. */
 export const PROBE_KEY = 'realm-rts.probe'
 /** Where an unreadable save is copied before it is replaced. */
 export const BACKUP_KEY = 'realm-rts.progress.backup'
@@ -40,7 +40,12 @@ export type Progress = {
 }
 
 /** Just the two methods of `localStorage` this module uses, so tests can pass a fake. */
-export type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
+export type Store = {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  /** Optional, so a minimal store still works; used only to delete the legacy probe key. */
+  removeItem?(key: string): void
+}
 
 /** Progress as loaded, and whether it may be written back. `note` is shown once to the player. */
 export type Loaded = { readonly progress: Progress; readonly canSave: boolean; readonly note: string | null }
@@ -123,11 +128,17 @@ export function loadProgress(store: Store | null): Loaded {
   if ('error' in parsed && parsed.error === NEWER_FILE) return { progress: emptyProgress(), canSave: false, note: NEWER_NOTE }
   const progress = 'error' in parsed ? emptyProgress() : parsed
   try {
-    // An unreadable save is kept aside; otherwise a tiny test write finds out now, not after a win, whether saving works.
+    // An unreadable save is kept aside. Otherwise writing the save back unchanged (or, in a fresh
+    // browser, the empty one) finds out now, not after a win, whether saving works.
     if ('error' in parsed) store.setItem(BACKUP_KEY, text!)
-    else store.setItem(PROBE_KEY, '1')
+    else store.setItem(SAVE_KEY, text ?? JSON.stringify(progress))
   } catch {
     return { progress, canSave: false, note: BLOCKED_NOTE }
+  }
+  try {
+    store.removeItem?.(PROBE_KEY)
+  } catch {
+    // A leftover key that can't be deleted costs nothing.
   }
   return { progress, canSave: true, note: 'error' in parsed ? UNREADABLE_NOTE : null }
 }

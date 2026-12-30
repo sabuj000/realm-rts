@@ -11,7 +11,7 @@ function fakeStore(initial: Record<string, string> = {}): Store & { data: Map<st
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) }
 }
 /** A level-1 win on medium earning all three stars. */
-const win: GameRecord = { level: 1, difficulty: 'medium', won: true, ticks: 100, gathered: 1500, soldiersTrained: 0, unitsTrained: 0, lostUnits: 0, lostBuildings: 0, built: {} }
+const win: GameRecord = { level: 1, difficulty: 'medium', won: true, ticks: 100, gathered: 1500, soldiersTrained: 0, unitsTrained: 0, lostUnits: 0, lostBuildings: 0, built: {}, cheated: false }
 const level1 = levelByNumber(1)!
 
 describe('finishing a game', () => {
@@ -67,5 +67,22 @@ describe('finishing a game', () => {
     finishGame(loaded, blocked, level1, win)
     expect(startLevel(loadProgress(blocked).progress, 2, !loaded.canSave)).toBe(2)
     expect(menuEntries(loaded.progress, true).every((e) => e.open)).toBe(true)
+  })
+
+  it('a cheated win saves nothing', () => {
+    const store = fakeStore()
+    const loaded = loadProgress(store)
+    const before = new Map(store.data)
+    const result = finishGame(loaded, store, level1, { ...win, cheated: true })
+    expect(result).toEqual({ loaded, stars: 0, news: { achievements: [], unlocks: [] }, saved: false })
+    expect(store.data).toEqual(before)
+  })
+
+  it('an honest replay after a cheated game earns normally', () => {
+    const store = fakeStore()
+    finishGame(loadProgress(store), store, level1, { ...win, cheated: true })
+    const result = finishGame(loadProgress(store), store, level1, win)
+    expect(result.stars).toBe(3)
+    expect(loadProgress(store).progress.levels[1]).toEqual({ medium: 3 })
   })
 })

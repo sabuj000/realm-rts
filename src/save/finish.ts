@@ -20,8 +20,9 @@ export type Finished = {
   readonly saved: boolean
 }
 
-/** Scores `record` on `level`, records it into `loaded`'s progress, and saves to `store` if anything changed and saving is allowed. */
+/** Scores `record` on `level`, records it into `loaded`'s progress, and saves to `store` if anything changed and saving is allowed. A cheated game changes nothing. */
 export function finishGame(loaded: Loaded, store: Store | null, level: Level, record: GameRecord): Finished {
+  if (record.cheated) return { loaded, stars: 0, news: { achievements: [], unlocks: [] }, saved: false }
   const stars = starsFor(level, record)
   const { progress, newAchievements } = recordGame(loaded.progress, record, stars)
   const news = { achievements: newAchievements, unlocks: newUnlocks(loaded.progress, progress) }

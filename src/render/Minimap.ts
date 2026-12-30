@@ -27,8 +27,10 @@ export class Minimap {
     // Zoom so the longer side of the map fits; scroll so the map starts at the minimap's top-left corner.
     this.camera.setZoom(MINIMAP_SIZE / Math.max(this.mapPx.width, this.mapPx.height))
     this.camera.setOrigin(0, 0)
-    this.viewOutline = scene.add.graphics()
-    this.frame = scene.add.graphics().setScrollFactor(0)
+    // Above the fog (2.4), so the box showing where you look is never hidden by unexplored black.
+    this.viewOutline = scene.add.graphics().setDepth(6)
+    // Above the fog (2.4) and units (3), so the frame shows over unexplored black.
+    this.frame = scene.add.graphics().setScrollFactor(0).setDepth(6)
     this.layout(scene.scale.width, scene.scale.height)
   }
 

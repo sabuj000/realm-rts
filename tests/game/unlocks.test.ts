@@ -33,7 +33,8 @@ describe('unlocks', () => {
 
   it('banner colours never match an enemy and are read as numbers', () => {
     const banners = UNLOCKS.filter((u) => u.kind === 'banner')
-    expect(banners.map((u) => u.color)).toEqual([0x3b82f6, 0x22c55e, 0xa855f7, 0x14b8a6, 0xe5e7eb])
+    expect(banners.map((u) => u.color)).toEqual([0x3b82f6, 0x15803d, 0xa855f7, 0x14b8a6, 0xf472b6])
+    expect(banners.map((u) => u.name).at(-1)).toBe('Rose banner')
     for (const u of banners) expect([0xef4444, 0xf59e0b]).not.toContain(u.color)
   })
 
@@ -43,7 +44,21 @@ describe('unlocks', () => {
   })
 
   it('lookOf turns settings into colours and a style', () => {
-    expect(lookOf({ banner: 'purple', buildingStyle: 'timber' })).toEqual({ banner: 0xa855f7, buildingStyle: 'timber' })
-    expect(lookOf(emptyProgress().settings)).toEqual({ banner: 0x3b82f6, buildingStyle: 'plain' })
+    const all: Progress = { ...emptyProgress(), levels: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, { hard: 3 }])), settings: { banner: 'purple', buildingStyle: 'timber' } }
+    expect(lookOf(all)).toEqual({ banner: 0xa855f7, buildingStyle: 'timber' })
+    expect(lookOf(emptyProgress())).toEqual({ banner: 0x3b82f6, buildingStyle: 'plain' })
+  })
+
+  it('a locked choice falls back to the default look', () => {
+    const three: Progress = { ...emptyProgress(), levels: { 1: { hard: 3 } }, settings: { banner: 'purple', buildingStyle: 'timber' } }
+    expect(lookOf(three)).toEqual({ banner: 0x3b82f6, buildingStyle: 'plain' })
+  })
+
+  it('banner colours stay clear of UI colours', () => {
+    const rgb = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255]
+    const distance = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]!))
+    for (const u of UNLOCKS.filter((x) => x.kind === 'banner')) {
+      for (const ui of [0xffffff, 0x22c55e, 0xef4444, 0xf59e0b, 0x9ca3af]) expect(distance(u.color!, ui), `${u.id} vs ${ui.toString(16)}`).toBeGreaterThanOrEqual(60)
+    }
   })
 })

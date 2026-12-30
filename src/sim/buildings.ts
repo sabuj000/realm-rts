@@ -78,11 +78,12 @@ export type BuildingStats = {
   readonly armor: number
   /** False for buildings players can't place (the town center, the raider camp). */
   readonly buildable: boolean
-  /** Towers only: damage per strike, reach in tiles, ticks between strikes, and how far it notices enemies. */
+  /** How far its owner's side sees around it, in tiles; a tower also notices enemies this far away. */
+  readonly sight: number
+  /** Towers only: damage per strike, reach in tiles, and ticks between strikes. */
   readonly attack?: number
   readonly range?: number
   readonly attackTicks?: number
-  readonly sight?: number
 }
 
 /** Stats for a building type. */
@@ -218,9 +219,11 @@ export function applyConstruct(world: World, command: ConstructCommand): World {
  * its building adds 1 to its progress, never past `buildTicks`. A builder
  * whose building is finished or gone goes idle; one that has stopped walking
  * but isn't beside it (its path was changed around a new building) looks for
- * a new path, and goes idle if there is none.
+ * a new path, and goes idle if there is none. A player who used the
+ * `quick-hands` cheat has every unfinished building finished first.
  */
-export function advanceConstruction(world: World): World {
+export function advanceConstruction(start: World): World {
+  const world = finishAtOnce(start)
   if (!world.units.some((u) => u.task.type === 'build')) return world
   const buildings = new Map(world.buildings.map((b) => [b.id, b]))
   let changed = false
@@ -246,6 +249,20 @@ export function advanceConstruction(world: World): World {
   })
   if (!changed) return { ...world, units }
   return { ...world, players: withBuilt(world.players, finished), units, buildings: world.buildings.map((b) => buildings.get(b.id)!) }
+}
+
+/** `world` with every unfinished building of a `quick-hands` player complete; the same world when there are none. */
+function finishAtOnce(world: World): World {
+  const quick = world.players.map((p) => p.cheats.includes('quick-hands'))
+  if (!quick.includes(true)) return world
+  const finished: Building[] = []
+  const buildings = world.buildings.map((b) => {
+    if (!quick[b.owner] || isComplete(b)) return b
+    const done = { ...b, progress: buildingStats(b.kind).buildTicks }
+    finished.push(done)
+    return done
+  })
+  return finished.length === 0 ? world : { ...world, buildings, players: withBuilt(world.players, finished) }
 }
 
 /** The players with `finished` buildings added to their `built` counts. */

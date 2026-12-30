@@ -1,6 +1,6 @@
 [
   { "id": "first-victory", "name": "First Light", "text": "Win any level.", "when": { "type": "win" } },
-  { "id": "full-harvest", "name": "Full Granary", "text": "Win level 1 in under 4 minutes.", "when": { "type": "win", "level": 1, "check": { "underTicks": 4800 } } },
+  { "id": "full-harvest", "name": "Early Harvest", "text": "Win level 1 in under 4 minutes.", "when": { "type": "win", "level": 1, "check": { "underTicks": 4800 } } },
   { "id": "standing-army", "name": "Standing Army", "text": "Win a level after training 30 soldiers.", "when": { "type": "win", "check": { "soldiersAtLeast": 30 } } },
   { "id": "not-a-scratch", "name": "Not a Scratch", "text": "Win level 3 without losing a building.", "when": { "type": "win", "level": 3, "check": { "lostBuildingsAtMost": 0 } } },
   { "id": "camp-breaker", "name": "Camp Breaker", "text": "Win level 4 on Hard.", "when": { "type": "win", "level": 4, "difficulty": "hard" } },

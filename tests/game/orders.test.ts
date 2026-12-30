@@ -1,6 +1,7 @@
 // Tests for what a right-click orders, given what is selected and what is under the pointer.
 import { describe, it, expect } from 'vitest'
-import { ageProblemText, placementOrigin, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../../src/game/orders.ts'
+import { ageProblemText, placementOrigin, placementProblemText, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../../src/game/orders.ts'
+import { createFog } from '../../src/game/fog.ts'
 import { buildingStats } from '../../src/sim/buildings.ts'
 import { Tile, type TilePoint } from '../../src/sim/terrain.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
@@ -89,7 +90,7 @@ describe('rightClickOrder', () => {
     const w = newWorld()
     expect(trainProblem(w, 0, 6, 'worker')).toBeNull()
     expect(trainProblem(w, 1, 6, 'worker')).toBe("Can't train here")
-    expect(trainProblem({ ...w, players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { ...w.players[0]!.stock, food: 0 } }] }, 0, 6, 'worker')).toBe('Not enough resources')
+    expect(trainProblem({ ...w, players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, cheats: [], stock: { ...w.players[0]!.stock, food: 0 } }] }, 0, 6, 'worker')).toBe('Not enough resources')
     const full: World = { ...w, buildings: w.buildings.map((b) => ({ ...b, queue: Array.from({ length: 5 }, () => ({ kind: 'worker' as const, ticksLeft: 240 })) })) }
     expect(trainProblem(full, 0, 6, 'worker')).toBe('The queue is full')
   })
@@ -98,14 +99,14 @@ describe('rightClickOrder', () => {
     const w = newWorld()
     expect(trainProblem(w, 0, 6, 'spearman')).toBe("Can't train here")
     const barracks = { id: 90, owner: 0, kind: 'barracks' as const, x: 20, y: 20, progress: buildingStats('barracks').buildTicks, queue: [], hp: 1100 }
-    const rich: World = { ...w, buildings: [...w.buildings, barracks], players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { food: 500, wood: 500, gold: 500, stone: 0 } }, w.players[1]!] }
+    const rich: World = { ...w, buildings: [...w.buildings, barracks], players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, cheats: [], stock: { food: 500, wood: 500, gold: 500, stone: 0 } }, w.players[1]!] }
     expect(trainProblem(rich, 0, 90, 'spearman')).toBeNull()
     expect(trainProblem(rich, 0, 90, 'swordsman')).toBe('Needs Kingdom age')
     const kingdom: World = { ...rich, players: rich.players.map((p, i) => (i === 0 ? { ...p, age: 1 } : p)) }
     expect(trainProblem(kingdom, 0, 90, 'swordsman')).toBeNull()
     expect(trainProblem(rich, 0, 90, 'worker')).toBe("Can't train here")
     expect(trainProblem(rich, 0, 90, 'archer')).toBe("Can't train here")
-    const poor: World = { ...rich, players: [{ gatherPercent: 100, age: 1, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { food: 500, wood: 500, gold: 0, stone: 0 } }, w.players[1]!] }
+    const poor: World = { ...rich, players: [{ gatherPercent: 100, age: 1, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, cheats: [], stock: { food: 500, wood: 500, gold: 0, stone: 0 } }, w.players[1]!] }
     expect(trainProblem(poor, 0, 90, 'swordsman')).toBe('Not enough resources')
   })
 
@@ -117,5 +118,41 @@ describe('rightClickOrder', () => {
   it('placementOrigin keeps the pointer inside the ghost, near its middle', () => {
     expect(placementOrigin('house', { x: 10.3, y: 10.7 })).toEqual({ x: 9, y: 10 })
     expect(placementOrigin('townCenter', { x: 10.3, y: 10.5 })).toEqual({ x: 9, y: 9 })
+  })
+
+  it("a hidden enemy can't be targeted", () => {
+    const w = newWorld()
+    const worker = w.units.find((u) => u.owner === 0)!
+    const enemy = w.units.find((u) => u.owner === 1)!
+    const at = { x: enemy.x, y: enemy.y }
+    expect(rightClickOrder(w, 0, [worker.id], at)?.type).toBe('attack')
+    expect(rightClickOrder(w, 0, [worker.id], at, createFog(w))).toEqual({ type: 'move', player: 0, unitIds: [worker.id], target: at })
+  })
+
+  it("a hidden enemy building can't be targeted either", () => {
+    const w = newWorld()
+    const worker = w.units.find((u) => u.owner === 0)!
+    const town = w.buildings.find((b) => b.owner === 1)!
+    const at = { x: town.x + 1.5, y: town.y + 1.5 }
+    expect(rightClickOrder(w, 0, [worker.id], at, createFog(w))?.type).toBe('move')
+  })
+
+  it("you can't build in unexplored land", () => {
+    const w = newWorld()
+    const fog = createFog(w)
+    expect(placementProblemText(w, 0, 'house', 55, 10, fog)).toBe("You can't build where you haven't explored.")
+    expect(placementProblemText(w, 0, 'house', 55, 10)).not.toBe("You can't build where you haven't explored.")
+  })
+
+  it('the placement check never reveals a hidden enemy unit', () => {
+    const w = newWorld()
+    const fog = createFog(w)
+    // An explored tile out of sight: explored by hand, as a unit that walked away would leave it.
+    const x = 20, y = 20
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) { fog.explored[(y + dy) * fog.width + x + dx] = 1; fog.visible[(y + dy) * fog.width + x + dx] = 0 }
+    const enemy = w.units.find((u) => u.owner === 1)!
+    const hidden: World = { ...w, units: w.units.map((u) => (u.id === enemy.id ? { ...u, x: x + 0.5, y: y + 0.5 } : u)) }
+    expect(placementProblemText(hidden, 0, 'house', x, y, fog)).toBe(placementProblemText(w, 0, 'house', x, y, fog))
+    expect(placementProblemText(hidden, 0, 'house', x, y)).toBe(PROBLEM_TEXT.unit)
   })
 })

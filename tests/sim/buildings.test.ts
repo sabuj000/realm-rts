@@ -75,7 +75,7 @@ describe('buildings', () => {
 
   it('placementProblem reports cost, blocked, unit and outside; invalid builds change nothing', () => {
     const w = newWorld(3)
-    const broke: World = { ...w, players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { ...w.players[0]!.stock, wood: 29 } }] }
+    const broke: World = { ...w, players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, cheats: [], stock: { ...w.players[0]!.stock, wood: 29 } }] }
     const water = firstTile(w, Tile.Water)
     const forest = firstTile(w, Tile.Forest)
     const cases: [World, number, number, number, string][] = [
@@ -155,13 +155,13 @@ describe('buildings', () => {
   })
 
   it('a raider camp or town center cannot be placed', () => {
-    const w: World = { ...newWorld(), players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { food: 9999, wood: 9999, stone: 9999, gold: 9999 } }] }
+    const w: World = { ...newWorld(), players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, cheats: [], stock: { food: 9999, wood: 9999, stone: 9999, gold: 9999 } }] }
     expect(placementProblem(w, 0, 'raiderCamp', 10, 10)).toBe('blocked')
     expect(placementProblem(w, 0, 'townCenter', 10, 10)).toBe('blocked')
   })
 
   it('a barracks costs 175 wood and is 3×3', () => {
-    const w: World = { ...newWorld(), players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { food: 0, wood: 200, stone: 0, gold: 0 } }] }
+    const w: World = { ...newWorld(), players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, cheats: [], stock: { food: 0, wood: 200, stone: 0, gold: 0 } }] }
     const after = step(w, [build('barracks', 11, 10)])
     expect(after.players[0]!.stock.wood).toBe(25)
     expect(footprint(after.buildings.find((b) => b.kind === 'barracks')!)).toEqual({ x: 11, y: 10, w: 3, h: 3 })

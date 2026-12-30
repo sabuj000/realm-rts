@@ -104,6 +104,8 @@ export type HudView = {
   readonly selectedBuilding: number | null
   /** The building being placed, if placement mode is on. */
   readonly placing: BuildingKind | null
+  /** True once the player used a cheat code: the HUD shows a "Cheats on" badge. */
+  readonly cheated: boolean
 }
 
 /** When a level's hint is shown, from the difficulty's settings. */
@@ -167,6 +169,7 @@ export class Hud {
   private readonly raid: HTMLElement
   private readonly difficulty: HTMLElement
   private readonly age: HTMLElement
+  private readonly cheats: HTMLElement
   private readonly panel: HTMLDivElement
   private readonly message: HTMLDivElement
   /** The goal panel's progress line and hint, in a level; null in free play. */
@@ -202,7 +205,10 @@ export class Hud {
     this.difficulty = el('span', 'hud-difficulty')
     this.age = el('span', 'hud-age')
     this.tick = el('span', 'hud-tick')
-    bar.append(popItem, this.raid, this.difficulty, this.age, this.tick)
+    this.cheats = el('span', 'hud-cheats', 'Cheats on')
+    this.cheats.title = 'Cheats are on: this game earns no stars or rewards'
+    this.cheats.hidden = true
+    bar.append(popItem, this.raid, this.difficulty, this.age, this.cheats, this.tick)
 
     this.panel = el('div', 'hud-panel')
     this.message = el('div', 'hud-message')
@@ -251,6 +257,7 @@ export class Hud {
     setText(this.difficulty, opponent ? DIFFICULTY_TEXT[opponent.difficulty].name : '')
     setText(this.age, ageText(world, player))
     setText(this.tick, `tick ${world.tick}`)
+    this.cheats.hidden = !view.cheated
     if (this.goal) setText(this.goal.progress, goalProgress(world))
 
     const key = this.keyFor(view)

@@ -6,7 +6,7 @@ import buildingData from '../../src/data/buildings.json' with { type: 'json' }
 import { emptyProgress, parseProgress, recordResult, type Progress } from '../../src/save/progress.ts'
 
 const record = (level: number, difficulty: GameRecord['difficulty'] = 'medium', over: Partial<GameRecord> = {}): GameRecord => ({
-  level, difficulty, won: true, ticks: 100000, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 50, lostBuildings: 5, built: {}, ...over,
+  level, difficulty, won: true, ticks: 100000, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 50, lostBuildings: 5, built: {}, cheated: false, ...over,
 })
 /** Progress with levels 1..n won once on `difficulty`. */
 const wonUpTo = (n: number, difficulty: GameRecord['difficulty'] = 'medium'): Progress => {
@@ -78,5 +78,9 @@ describe('achievements', () => {
   it('unknown achievement ids are dropped when loading', () => {
     const p = parseProgress('{"version":1,"levels":{},"achievements":["not-a-thing","first-victory"],"settings":{}}')
     expect(p).toEqual({ ...emptyProgress(), achievements: ['first-victory'] })
+  })
+
+  it('full-harvest is called Early Harvest', () => {
+    expect(ACHIEVEMENTS.find((a) => a.id === 'full-harvest')!.name).toBe('Early Harvest')
   })
 })
