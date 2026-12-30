@@ -11,9 +11,10 @@ import type { World } from '../sim/world.ts'
 import { statsOf, type UnitKind } from '../sim/units.ts'
 import { drawHealthBar } from './healthBar.ts'
 import { TILE_PX } from './coords.ts'
+import { colorOf } from './colors.ts'
 
-/** Fill colour per player. */
-const PLAYER_COLORS = [0x3b82f6, 0xef4444] as const
+/** The caravan's cart, whatever its owner. */
+const CARAVAN_COLOR = 0x92400e
 const OUTLINE_COLOR = 0x111827
 const SELECTED_COLOR = 0xffffff
 /** Minimap dot radius in world pixels; large enough to show up when the minimap shrinks the map about 10 times. */
@@ -66,7 +67,7 @@ export class UnitLayer {
     for (const { u, x, y } of drawn) {
       const stats = statsOf(u.kind)
       const radius = stats.radius * TILE_PX
-      const color = PLAYER_COLORS[u.owner] ?? PLAYER_COLORS[0]
+      const color = colorOf(u.owner)
       const isSelected = selected.has(u.id)
 
       drawShape(this.onMap, u.kind, x, y, radius, color)
@@ -88,7 +89,8 @@ export class UnitLayer {
  * Draws one unit's shape, filled in its owner's colour and outlined: a circle
  * for a worker, a triangle for a spearman, a square for a swordsman, a diamond
  * for an archer, a circle with an inner ring for cavalry, a plus sign for a
- * healer, and a wide rounded rectangle for a siege ram.
+ * healer, a wide rounded rectangle for a siege ram, and a brown cart
+ * outlined in the owner's colour for a caravan.
  */
 function drawShape(g: Phaser.GameObjects.Graphics, kind: UnitKind, x: number, y: number, r: number, color: number): void {
   g.fillStyle(color).lineStyle(2, OUTLINE_COLOR)
@@ -125,6 +127,15 @@ function drawShape(g: Phaser.GameObjects.Graphics, kind: UnitKind, x: number, y:
       const w = r * 2.4
       const h = r * 1.3
       g.fillRoundedRect(x - w / 2, y - h / 2, w, h, h / 3).strokeRoundedRect(x - w / 2, y - h / 2, w, h, h / 3)
+      return
+    }
+    case 'caravan': {
+      // A brown cart, outlined in the owner's colour, on two wheels.
+      const w = r * 2
+      const h = r * 1.25
+      g.fillStyle(CARAVAN_COLOR).lineStyle(2, color)
+      g.fillRect(x - w / 2, y - h / 2, w, h).strokeRect(x - w / 2, y - h / 2, w, h)
+      g.fillStyle(OUTLINE_COLOR).fillCircle(x - w / 3, y + h / 2, r * 0.25).fillCircle(x + w / 3, y + h / 2, r * 0.25)
       return
     }
     default:

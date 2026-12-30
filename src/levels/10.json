@@ -1,0 +1,113 @@
+{
+  "number": 10,
+  "title": "The Ashen Capital",
+  "teaches": "Everything",
+  "story": [
+    "The Ashen Crown's capital stands on the far side of the valley, behind towers and barracks.",
+    "This is the last battle. Break through and destroy their town center."
+  ],
+  "hint": "Siege rams from the workshop hit buildings hard but cannot fight soldiers. Send them in with an escort.",
+  "victory": "The Ashen capital has fallen. The valley is at peace, and Larkvale's name is known in every hall.",
+  "defeat": "Larkvale has fallen.",
+  "seed": 1010,
+  "size": [
+    64,
+    64
+  ],
+  "players": [
+    {
+      "start": [
+        8,
+        8
+      ],
+      "team": 0,
+      "age": 1,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            7,
+            4
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            8,
+            8
+          ],
+          "count": 5
+        }
+      ]
+    },
+    {
+      "start": [
+        55,
+        55
+      ],
+      "team": 1,
+      "ai": true,
+      "stock": {
+        "food": 400,
+        "wood": 400,
+        "stone": 300,
+        "gold": 200
+      },
+      "age": 1,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            54,
+            51
+          ]
+        },
+        {
+          "kind": "barracks",
+          "at": [
+            49,
+            52
+          ]
+        },
+        {
+          "kind": "archeryRange",
+          "at": [
+            54,
+            45
+          ]
+        },
+        {
+          "kind": "tower",
+          "at": [
+            52,
+            49
+          ]
+        },
+        {
+          "kind": "tower",
+          "at": [
+            58,
+            49
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            55,
+            55
+          ],
+          "count": 5
+        }
+      ]
+    }
+  ],
+  "goal": {
+    "type": "destroy",
+    "kind": "townCenter",
+    "owner": 1
+  }
+}

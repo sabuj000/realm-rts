@@ -1,0 +1,166 @@
+{
+  "number": 6,
+  "title": "The Long Road",
+  "teaches": "Moving groups",
+  "story": [
+    "A caravan of grain must reach the fort at the eastern edge of the valley. The Thornbacks lie in wait along the road.",
+    "Guard the caravan with your soldiers. If it is lost, the fort goes hungry."
+  ],
+  "hint": "Send soldiers ahead of the caravan to clear each ambush, then move the caravan up behind them. The caravan cannot fight.",
+  "victory": "The caravan rolls through the fort's gate. The fort is fed.",
+  "defeat": "The caravan is lost.",
+  "seed": 606,
+  "size": [
+    64,
+    40
+  ],
+  "players": [
+    {
+      "start": [
+        6,
+        20
+      ],
+      "team": 0,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            5,
+            16
+          ]
+        },
+        {
+          "kind": "house",
+          "at": [
+            2,
+            16
+          ]
+        },
+        {
+          "kind": "house",
+          "at": [
+            2,
+            19
+          ]
+        },
+        {
+          "kind": "house",
+          "at": [
+            2,
+            22
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            6,
+            20
+          ],
+          "count": 4
+        },
+        {
+          "kind": "spearman",
+          "at": [
+            11,
+            22
+          ],
+          "count": 6
+        },
+        {
+          "kind": "archer",
+          "at": [
+            11,
+            18
+          ],
+          "count": 4
+        },
+        {
+          "kind": "cavalry",
+          "at": [
+            13,
+            20
+          ],
+          "count": 2
+        },
+        {
+          "kind": "caravan",
+          "at": [
+            9,
+            20
+          ],
+          "count": 1
+        }
+      ]
+    },
+    {
+      "start": [
+        56,
+        34
+      ],
+      "team": 1,
+      "stock": {},
+      "buildings": [],
+      "units": [
+        {
+          "kind": "spearman",
+          "at": [
+            22,
+            20
+          ],
+          "count": 3
+        },
+        {
+          "kind": "archer",
+          "at": [
+            23,
+            17
+          ],
+          "count": 2
+        },
+        {
+          "kind": "spearman",
+          "at": [
+            36,
+            24
+          ],
+          "count": 3
+        },
+        {
+          "kind": "archer",
+          "at": [
+            37,
+            27
+          ],
+          "count": 2
+        },
+        {
+          "kind": "spearman",
+          "at": [
+            48,
+            18
+          ],
+          "count": 3
+        },
+        {
+          "kind": "archer",
+          "at": [
+            49,
+            15
+          ],
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "goal": {
+    "type": "escort",
+    "to": [
+      58,
+      18,
+      4,
+      4
+    ]
+  }
+}

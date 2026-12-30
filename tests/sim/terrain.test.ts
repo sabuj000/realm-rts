@@ -127,4 +127,21 @@ describe('terrain', () => {
       expect(nearStart(t, Tile.Berries)).toBeGreaterThanOrEqual(6)
     })
   })
+
+  it.each([1, 2, 3, 4, 5])('keep points are clear, reachable and unstocked (seed %s)', (seed) => {
+    const keep = [{ x: 32, y: 50 }, { x: 50, y: 22 }]
+    const t = generateTerrain(64, 64, createRng(seed), PLAYER_START, [], keep)
+    const reach = reachable(t)
+    for (const k of keep) {
+      expect(t.tiles[k.y * t.width + k.x]).toBe(Tile.Grass)
+      expect(reach.has(k.y * t.width + k.x)).toBe(true)
+      for (let y = k.y - 3; y <= k.y + 3; y++) for (let x = k.x - 3; x <= k.x + 3; x++) {
+        expect([Tile.Berries, Tile.Stone, Tile.Gold]).not.toContain(t.tiles[y * t.width + x])
+      }
+    }
+  })
+
+  it('no keep points leave the map as it was', () => {
+    expect(generateTerrain(64, 64, createRng(9), PLAYER_START, [], []).tiles).toEqual(make(9).tiles)
+  })
 })

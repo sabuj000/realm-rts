@@ -1,0 +1,68 @@
+{
+  "number": 5,
+  "title": "A Crown of Stone",
+  "teaches": "Ages and upgrades",
+  "story": [
+    "Larkvale has grown into a busy town. The elders say it is time to become a kingdom, with stone halls and trained horsemen.",
+    "Gather food and gold, and advance to the Kingdom age at your town center. Bandits still raid now and then."
+  ],
+  "hint": "Advancing costs 500 food and 200 gold. Build farms (F) for steady food and a mine (M) beside the gold. Then select the town center and press Z.",
+  "victory": "Larkvale is a kingdom now. New buildings and soldiers are open to you.",
+  "defeat": "Larkvale has fallen.",
+  "seed": 505,
+  "size": [
+    48,
+    48
+  ],
+  "raidInterval": 4800,
+  "players": [
+    {
+      "start": [
+        8,
+        8
+      ],
+      "team": 0,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            7,
+            4
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            8,
+            8
+          ],
+          "count": 5
+        }
+      ]
+    },
+    {
+      "start": [
+        39,
+        39
+      ],
+      "team": 1,
+      "stock": {},
+      "buildings": [
+        {
+          "kind": "raiderCamp",
+          "at": [
+            38,
+            38
+          ]
+        }
+      ],
+      "units": []
+    }
+  ],
+  "goal": {
+    "type": "age",
+    "age": 1
+  }
+}

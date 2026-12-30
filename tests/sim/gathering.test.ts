@@ -81,7 +81,7 @@ describe('gathering', () => {
   it('wood goes to the nearest lumber camp rather than a farther town center', () => {
     let w = newWorld()
     const tree = tilesOf(w, Tile.Forest).find((p) => d2(p, PLAYER_START) >= 14 * 14)!
-    w = { ...w, players: [{ gatherPercent: 100, age: 0, researched: [], stock: { ...w.players[0]!.stock, wood: 1000 } }] }
+    w = { ...w, players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, stock: { ...w.players[0]!.stock, wood: 1000 } }] }
     const camp = spotNear(w, 'lumberCamp', tree)
     w = withComplete(w, 'lumberCamp', camp)
     const { world } = until(step(w, [gather([1], tree)]), (w) => w.players[0]!.stock.wood > 900)
@@ -195,6 +195,14 @@ describe('gathering', () => {
     const a = play()
     expect(a.players[0]!.stock).not.toEqual({ food: 200, wood: 200, stone: 150, gold: 100 })
     expect(a).toEqual(play())
+  })
+
+  it('deliveries add to gathered', () => {
+    const w0 = newWorld()
+    const tree = tilesOf(w0, Tile.Forest)[0]!
+    const { world } = until(step(w0, [gather([1], tree)]), (w) => w.players[0]!.stock.wood > 200)
+    const gained = world.players[0]!.stock.wood - w0.players[0]!.stock.wood
+    expect(world.players[0]!.gathered).toEqual({ food: 0, wood: gained, gold: 0, stone: 0 })
   })
 })
 

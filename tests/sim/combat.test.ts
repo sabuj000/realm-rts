@@ -1,7 +1,7 @@
 // Tests for combat: damage, attacking, chasing, simultaneous strikes and death.
 import { describe, it, expect } from 'vitest'
 import { buildingStats, populationCap, type Building } from '../../src/sim/buildings.ts'
-import { damage } from '../../src/sim/combat.ts'
+import { canAttack, damage } from '../../src/sim/combat.ts'
 import type { Command } from '../../src/sim/commands.ts'
 import { Tile, type Terrain } from '../../src/sim/terrain.ts'
 import { statsOf, type Unit, type UnitKind } from '../../src/sim/units.ts'
@@ -103,7 +103,7 @@ describe('combat', () => {
     // The house is nearly gone and the town center is about to fall, with a worker queued.
     w = {
       ...w,
-      players: [{ gatherPercent: 100, age: 0, researched: [], stock: { ...w.players[0]!.stock, food: 150 } }, w.players[1]!],
+      players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, stock: { ...w.players[0]!.stock, food: 150 } }, w.players[1]!],
       buildings: w.buildings.map((b) => (b.id === house ? { ...b, hp: 1 } : b.id === 6 ? { ...b, hp: 1, queue: [{ kind: 'worker' as const, ticksLeft: 100 }] } : b)),
     }
     w = step(w, [attack(1, [3], 'building', house)])
@@ -254,5 +254,21 @@ describe('combat', () => {
       w = run(w, 300)
       expect(unit(w, 2)?.hp ?? 0).toBeLessThan(statsOf('spearman').hp)
     })
+  })
+
+  it('a caravan never attacks', () => {
+    expect(canAttack('caravan', 'unit')).toBe(false)
+    expect(canAttack('caravan', 'building')).toBe(false)
+    let w = arena([make(1, 0, 'caravan', 20.5, 20.5), make(2, 1, 'worker', 21.5, 20.5)], openGrass())
+    for (let i = 0; i < 200; i++) w = step(w)
+    expect(w.units.find((u) => u.id === 2)!.hp).toBe(statsOf('worker').hp)
+  })
+
+  it('a caravan told to attack walks to the target instead', () => {
+    const w = arena([make(1, 0, 'caravan', 10.5, 10.5), make(2, 1, 'worker', 30.5, 10.5)], openGrass())
+    const after = step(w, [{ type: 'attack', player: 0, unitIds: [1], target: { kind: 'unit', id: 2 } }])
+    const caravan = after.units.find((u) => u.id === 1)!
+    expect(caravan.task.type).toBe('move')
+    expect(caravan.path.length).toBeGreaterThan(0)
   })
 })

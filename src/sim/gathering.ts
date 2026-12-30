@@ -32,6 +32,8 @@ type Work = {
   takenCopied: boolean
   buildings: Building[]
   stocks: Stock[]
+  /** Each player's running total of deliveries. */
+  gathered: Stock[]
   /** Each player's delivery value in percent, from `PlayerState.gatherPercent`. */
   gatherPercents: number[]
   /** The players, for their upgrades. */
@@ -143,6 +145,7 @@ function deliver(work: Work, u: Unit): Unit {
   if (!u.carrying) return u
   const amount = Math.floor((u.carrying.amount * (work.gatherPercents[u.owner] ?? 100)) / 100)
   work.stocks[u.owner] = add(work.stocks[u.owner]!, u.carrying.kind, amount)
+  work.gathered[u.owner] = add(work.gathered[u.owner]!, u.carrying.kind, amount)
   return { ...u, carrying: null }
 }
 
@@ -248,6 +251,7 @@ export function advanceGathering(world: World): World {
     takenCopied: false,
     buildings: world.buildings.slice(),
     stocks: world.players.map((p) => p.stock),
+    gathered: world.players.map((p) => p.gathered),
     gatherPercents: world.players.map((p) => p.gatherPercent),
     players: world.players,
   }
@@ -268,7 +272,7 @@ export function advanceGathering(world: World): World {
     terrain: work.terrain,
     taken: work.taken,
     buildings: work.buildings,
-    players: world.players.map((p, i) => (p.stock === work.stocks[i] ? p : { ...p, stock: work.stocks[i]! })),
+    players: world.players.map((p, i) => (p.stock === work.stocks[i] ? p : { ...p, stock: work.stocks[i]!, gathered: work.gathered[i]! })),
   }
 }
 

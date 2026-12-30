@@ -1,0 +1,91 @@
+{
+  "number": 7,
+  "title": "Three Banners",
+  "teaches": "Map control",
+  "story": [
+    "The Ashen Crown has sent settlers into the valley, and both realms claim the three hilltops between them.",
+    "Raise your banner on all three hills and hold them for three minutes."
+  ],
+  "hint": "A flag is yours when your units stand by it and no enemy does. Keep a group at each flag, and towers help hold them.",
+  "victory": "All three banners fly the colours of Larkvale.",
+  "defeat": "Larkvale has fallen.",
+  "seed": 707,
+  "size": [
+    56,
+    56
+  ],
+  "players": [
+    {
+      "start": [
+        8,
+        8
+      ],
+      "team": 0,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            7,
+            4
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            8,
+            8
+          ],
+          "count": 5
+        }
+      ]
+    },
+    {
+      "start": [
+        47,
+        47
+      ],
+      "team": 1,
+      "ai": true,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            46,
+            43
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            47,
+            47
+          ],
+          "count": 5
+        }
+      ]
+    }
+  ],
+  "goal": {
+    "type": "hold",
+    "flags": [
+      [
+        28,
+        28
+      ],
+      [
+        17,
+        38
+      ],
+      [
+        38,
+        17
+      ]
+    ],
+    "radius": 3,
+    "ticks": 3600
+  }
+}

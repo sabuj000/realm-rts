@@ -6,7 +6,7 @@
  */
 import type { Command } from '../sim/commands.ts'
 import { createFixedStepper } from '../sim/loop.ts'
-import { createWorld, step, type World, type WorldConfig } from '../sim/world.ts'
+import { step, type World } from '../sim/world.ts'
 
 /** A game in progress. */
 export type Session = {
@@ -14,7 +14,7 @@ export type Session = {
   world(): World
   /** The world one tick before `world()` (the same world before the first tick); drawing blends the two using `alpha()`. */
   previousWorld(): World
-  /** Adds the milliseconds since the last frame, runs any whole ticks, and returns how many ran. */
+  /** Adds the milliseconds since the last frame, runs any whole ticks, and returns how many ran; none once a level is won or lost. */
   update(elapsedMs: number): number
   /** Fraction of the next tick already elapsed, in [0, 1), for smooth drawing. */
   alpha(): number
@@ -22,9 +22,9 @@ export type Session = {
   issue(command: Command): void
 }
 
-/** Starts a new game from `config`. */
-export function createSession(config: WorldConfig): Session {
-  let world = createWorld(config)
+/** Starts a game from the world `start`. */
+export function createSession(start: World): Session {
+  let world = start
   let previous = world
   let pending: Command[] = []
   const stepper = createFixedStepper(() => {
@@ -35,7 +35,8 @@ export function createSession(config: WorldConfig): Session {
   return {
     world: () => world,
     previousWorld: () => previous,
-    update: (elapsedMs) => stepper.advance(elapsedMs),
+    // The clock stops when a level ends, so the result screen shows the map as it was.
+    update: (elapsedMs) => (world.mission && world.mission.outcome !== 'playing' ? 0 : stepper.advance(elapsedMs)),
     alpha: () => stepper.alpha(),
     issue: (command) => {
       pending.push(command)

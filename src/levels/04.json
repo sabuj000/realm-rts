@@ -1,0 +1,136 @@
+{
+  "number": 4,
+  "title": "Smoke in the Hills",
+  "teaches": "Attacking",
+  "story": [
+    "The raids have stopped for now, but the Thornback camp still stands in the hills, guarded by spears and bows.",
+    "March on the camp and burn it, so the valley can sleep at night."
+  ],
+  "hint": "Select your army with a drag box and press A, then click near the camp to attack-move. Archers do well behind spearmen.",
+  "victory": "The Thornback camp is ashes. The hills are quiet.",
+  "defeat": "Larkvale has fallen.",
+  "seed": 404,
+  "size": [
+    48,
+    48
+  ],
+  "players": [
+    {
+      "start": [
+        8,
+        8
+      ],
+      "team": 0,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            7,
+            4
+          ]
+        },
+        {
+          "kind": "barracks",
+          "at": [
+            13,
+            9
+          ]
+        },
+        {
+          "kind": "archeryRange",
+          "at": [
+            3,
+            11
+          ]
+        },
+        {
+          "kind": "house",
+          "at": [
+            11,
+            4
+          ]
+        },
+        {
+          "kind": "house",
+          "at": [
+            3,
+            4
+          ]
+        },
+        {
+          "kind": "house",
+          "at": [
+            3,
+            7
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            8,
+            8
+          ],
+          "count": 5
+        },
+        {
+          "kind": "spearman",
+          "at": [
+            12,
+            15
+          ],
+          "count": 6
+        },
+        {
+          "kind": "archer",
+          "at": [
+            8,
+            15
+          ],
+          "count": 4
+        }
+      ]
+    },
+    {
+      "start": [
+        39,
+        39
+      ],
+      "team": 1,
+      "stock": {},
+      "buildings": [
+        {
+          "kind": "raiderCamp",
+          "at": [
+            38,
+            38
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "spearman",
+          "at": [
+            35,
+            35
+          ],
+          "count": 6
+        },
+        {
+          "kind": "archer",
+          "at": [
+            40,
+            34
+          ],
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "goal": {
+    "type": "destroy",
+    "kind": "raiderCamp",
+    "owner": 1
+  }
+}

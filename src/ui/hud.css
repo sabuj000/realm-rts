@@ -11,7 +11,8 @@
   color: #f3f4f6;
 }
 .hud-bar,
-.hud-panel {
+.hud-panel,
+.hud-goal {
   pointer-events: auto;
   position: absolute;
   background: rgb(17 24 39 / 88%);
@@ -126,4 +127,39 @@
 }
 .hud-message:empty {
   display: none;
+}
+
+/* The goal panel: under the resource bar, at the top left, in a level only. */
+.hud-goal {
+  top: 48px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(420px, calc(100% - 16px));
+  padding: 6px 12px;
+}
+.hud-goal-title {
+  font-weight: 600;
+}
+.hud-goal-progress {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.hud-goal-hint {
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 3px solid #facc15;
+}
+.hud-hint-button {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 4px;
+  cursor: pointer;
 }

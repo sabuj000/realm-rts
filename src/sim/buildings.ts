@@ -355,6 +355,7 @@ export function advanceTraining(world: World): World {
       id: nextId++, owner: b.owner, kind: first.kind, x: tile.x + 0.5, y: tile.y + 0.5, path: [], task: { type: 'idle' }, carrying: null, hp: statsOf(first.kind).hp,
     }
     units = [...units, unit] // new ids are the largest, so appending keeps units sorted
+    players = players.map((p, i) => (i === b.owner ? { ...p, trained: { ...p.trained, [first.kind]: (p.trained[first.kind] ?? 0) + 1 } } : p))
     return { ...b, queue: b.queue.slice(1) }
   })
   return { ...world, units, buildings, nextId, players }
