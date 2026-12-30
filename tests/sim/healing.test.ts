@@ -44,4 +44,22 @@ describe('healing', () => {
     w = run(w, 100)
     expect(hpOf(w, 51)).toBe(10)
   })
+
+  it('a healer on attack-move stays with the fight and heals', () => {
+    // Two spearmen and a healer attack-move east along a clear row, past two enemy spearmen.
+    let w = worldWith([
+      unit(50, 0, 'healer', 19.5, 30.5, 30), unit(51, 0, 'spearman', 20.5, 30.5, 45), unit(52, 0, 'spearman', 20.5, 31.5, 45),
+      unit(60, 1, 'spearman', 26.5, 30.5, 45), unit(61, 1, 'spearman', 26.5, 31.5, 45),
+    ])
+    w = step(w, [{ type: 'attackMove', player: 0, unitIds: [50, 51, 52], target: { x: 50.5, y: 30.5 } }])
+    let healed = false
+    let last = new Map(w.units.map((u) => [u.id, u.hp]))
+    for (let i = 0; i < 300; i++) {
+      w = step(w)
+      for (const u of w.units) if (u.owner === 0 && u.kind === 'spearman' && u.hp > (last.get(u.id) ?? u.hp)) healed = true
+      last = new Map(w.units.map((u) => [u.id, u.hp]))
+    }
+    expect(healed).toBe(true)
+    expect(w.units.find((u) => u.id === 50)!.x).toBeLessThan(35)
+  })
 })

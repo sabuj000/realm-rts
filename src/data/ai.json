@@ -1,6 +1,6 @@
 {
   "workerTarget": 18,
-  "gatherShares": { "food": 45, "wood": 35, "gold": 15, "stone": 5 },
+  "gatherShares": { "food": 35, "wood": 30, "gold": 30, "stone": 5 },
   "buildOrder": ["house", "lumberCamp", "house", "barracks", "farm", "carryingFrames", "mine", "house", "archeryRange", "keenAxes", "farm", "house", "kingdomAge", "stable", "temperedBlades", "farm", "house", "tower", "seasonedBowstaves", "sievePans", "house", "ridingDrills", "empireAge", "workshop", "plateShields", "house", "watchFires"],
   "army": ["spearman", "archer", "swordsman", "cavalry", "healer", "siegeRam"],
   "decideEvery": 20,

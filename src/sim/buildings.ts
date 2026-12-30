@@ -50,7 +50,7 @@ export type UnitItem = {
 /** One research in a building's queue. */
 export type ResearchItem = {
   readonly research: ResearchId
-  /** Ticks of research left; research is never held up by the population cap. */
+  /** Ticks of research left. Research needs no population room or space: behind a unit that is held up, it counts down anyway. */
   readonly ticksLeft: number
 }
 
@@ -327,24 +327,30 @@ export function advanceTraining(world: World): World {
   let nextId = world.nextId
   let players = world.players
   const caps = new Map<number, number>()
+  /** One tick of the research at `index` in `b`'s queue; a finished one leaves the queue and is applied to its owner. */
+  const research = (b: Building, index: number): Building => {
+    const item = b.queue[index] as ResearchItem
+    if (item.ticksLeft > 1) return { ...b, queue: b.queue.map((q, i) => (i === index ? { ...item, ticksLeft: item.ticksLeft - 1 } : q)) }
+    const done = researchStats(item.research)
+    players = players.map((p, i) => (i === b.owner ? { ...p, researched: [...p.researched, item.research], age: done.advancesTo ?? p.age } : p))
+    return { ...b, queue: b.queue.filter((_, i) => i !== index) }
+  }
+  /** `b` with its head unit held up: research needs no room or space, so the first research behind it moves on instead. */
+  const held = (b: Building): Building => {
+    const index = b.queue.findIndex((q) => 'research' in q)
+    return index < 0 ? b : research(b, index)
+  }
   const buildings = world.buildings.map((b) => {
     const first = b.queue[0]
     if (!first) return b
-    if ('research' in first) {
-      if (first.ticksLeft > 1) return { ...b, queue: [{ ...first, ticksLeft: first.ticksLeft - 1 }, ...b.queue.slice(1)] }
-      const done = researchStats(first.research)
-      players = players.map((p, i) =>
-        i === b.owner ? { ...p, researched: [...p.researched, first.research], age: done.advancesTo ?? p.age } : p,
-      )
-      return { ...b, queue: b.queue.slice(1) }
-    }
+    if ('research' in first) return research(b, 0)
     const counts = { ...world, units }
     if (!caps.has(b.owner)) caps.set(b.owner, populationCap(world, b.owner))
-    if (population(counts, b.owner) >= caps.get(b.owner)!) return b
+    if (population(counts, b.owner) >= caps.get(b.owner)!) return held(b)
     const ticksLeft = Math.max(0, first.ticksLeft - 1)
     if (ticksLeft > 0) return { ...b, queue: [{ ...first, ticksLeft }, ...b.queue.slice(1)] }
     const tile = spawnTile(world.terrain, units, b)
-    if (!tile) return first.ticksLeft === 0 ? b : { ...b, queue: [{ ...first, ticksLeft: 0 }, ...b.queue.slice(1)] }
+    if (!tile) return held(first.ticksLeft === 0 ? b : { ...b, queue: [{ ...first, ticksLeft: 0 }, ...b.queue.slice(1)] })
     const unit: Unit = {
       id: nextId++, owner: b.owner, kind: first.kind, x: tile.x + 0.5, y: tile.y + 0.5, path: [], task: { type: 'idle' }, carrying: null, hp: statsOf(first.kind).hp,
     }

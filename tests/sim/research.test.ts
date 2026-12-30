@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildingStats, footprint, placementProblem, withBuildingTiles, type Building, type BuildingKind } from '../../src/sim/buildings.ts'
 import { AGE_NAMES, RESEARCH_IDS, researchProblem, researchStats, type Age } from '../../src/sim/research.ts'
+import type { Unit } from '../../src/sim/units.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
 const RICH = { food: 5000, wood: 5000, stone: 5000, gold: 5000 }
@@ -104,5 +105,26 @@ describe('research', () => {
     expect(w0.units).toHaveLength(5)
     const w = run(step(w0, [research(tc.id, 'carryingFrames')]), 400)
     expect(w.players[0]!.researched).toEqual(['carryingFrames'])
+  })
+
+  it('a research behind a unit that is held up still finishes', () => {
+    // A barracks ringed by idle workers: its spearman can't appear (and the population is over the cap too).
+    let w = withBuilding(newWorld(1), 'barracks', 20, 20, 50)
+    const ring: Unit[] = []
+    for (let y = 19; y <= 23; y++) {
+      for (let x = 19; x <= 23; x++) {
+        if (x >= 20 && x <= 22 && y >= 20 && y <= 22) continue
+        ring.push({ id: 100 + ring.length, owner: 0, kind: 'worker', x: x + 0.5, y: y + 0.5, path: [], task: { type: 'idle' }, carrying: null, hp: 25 })
+      }
+    }
+    w = {
+      ...w,
+      units: ring,
+      nextId: 200,
+      buildings: w.buildings.map((b) => (b.id === 50 ? { ...b, queue: [{ kind: 'spearman' as const, ticksLeft: 0 }, { research: 'temperedBlades' as const, ticksLeft: 700 }] } : b)),
+    }
+    w = run(w, 700)
+    expect(w.players[0]!.researched).toEqual(['temperedBlades'])
+    expect(w.buildings.find((b) => b.id === 50)!.queue).toEqual([{ kind: 'spearman', ticksLeft: 0 }])
   })
 })

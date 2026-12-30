@@ -13,6 +13,7 @@ import type { Rng } from '../rng.ts'
 import type { TilePoint } from '../terrain.ts'
 import { statsOf, type Unit, type UnitClass, type UnitKind } from '../units.ts'
 import type { Opponent, World } from '../world.ts'
+import { savingFor } from './economy.ts'
 import { AI } from './settings.ts'
 
 /** The soldier that answers each class, and the order ties between classes are broken in. */
@@ -93,12 +94,25 @@ function nearestUnit(units: readonly Unit[], owner: number, from: TilePoint): Un
 function trainCommands(world: World, opponent: Opponent, own: readonly Building[], soldiers: readonly Unit[], rng: Rng): Command[] {
   const player = opponent.player
   const commands: Command[] = []
-  let budget: Stock = world.players[player]!.stock
+  // Soldiers are paid only from what the economy isn't saving for its next step.
+  const saving = savingFor(world, opponent)
+  const stock = world.players[player]!.stock
+  let budget: Stock = {
+    food: Math.max(0, stock.food - (saving.food ?? 0)),
+    wood: Math.max(0, stock.wood - (saving.wood ?? 0)),
+    stone: Math.max(0, stock.stone - (saving.stone ?? 0)),
+    gold: Math.max(0, stock.gold - (saving.gold ?? 0)),
+  }
   let room = populationCap(world, player) - population(world, player)
   let cycle = soldiers.length + own.reduce((n, b) => n + b.queue.filter((q) => !('research' in q) && statsOf(q.kind).class !== 'worker').length, 0)
   const { counterPercent } = settingsOf(opponent.difficulty)
   const age = world.players[player]!.age
-  for (const b of own) {
+  // A building that trains a kind its army lacks goes first, so a new unit (a ram, say) isn't priced out by the older buildings every time.
+  const have = new Set<UnitKind>(soldiers.map((u) => u.kind))
+  for (const b of own) for (const q of b.queue) if (!('research' in q)) have.add(q.kind)
+  const lacks = (b: Building) => buildingStats(b.kind).trains.some((k) => !have.has(k) && statsOf(k).age <= age && statsOf(k).class !== 'worker')
+  const ordered = [...own.filter(lacks), ...own.filter((b) => !lacks(b))]
+  for (const b of ordered) {
     // Kinds above its age would be refused, so they are left out of both the counter and the cycle.
     const trains = buildingStats(b.kind).trains.filter((k) => statsOf(k).class !== 'worker' && statsOf(k).age <= age)
     if (trains.length === 0 || !isComplete(b) || b.queue.length > 0 || room <= 0) continue

@@ -11,7 +11,7 @@ import {
 } from '../buildings.ts'
 import type { Command, ResearchCommand } from '../commands.ts'
 import { settingsOf } from '../difficulty.ts'
-import { canAfford, RESOURCE_KINDS, spend, type ResourceKind, type Stock } from '../economy.ts'
+import { canAfford, RESOURCE_KINDS, spend, type Cost, type ResourceKind, type Stock } from '../economy.ts'
 import { RESEARCH_IDS, researchProblem, researchStats, type Age, type ResearchId } from '../research.ts'
 import { Tile, type TilePoint } from '../terrain.ts'
 import { statsOf, type Unit } from '../units.ts'
@@ -133,25 +133,71 @@ function nextStep(world: World, player: number, own: readonly Building[], maxAge
   const houseGoingUp = own.some((b) => b.kind === 'house' && !isComplete(b))
   if (population(world, player) >= cap - 2 && cap < POPULATION_LIMIT && !houseGoingUp) return { building: 'house' }
   if (own.some((b) => !isComplete(b))) return null
+  return firstUnmet(world, player, own, maxAge)
+}
+
+/** The first build-order entry `player` hasn't met (see `nextStep`), or null when all are met. */
+function firstUnmet(world: World, player: number, own: readonly Building[], maxAge: Age): Step | null {
+  return unmetSteps(world, player, own, maxAge)[0] ?? null
+}
+
+/** Every build-order entry `player` hasn't met (see `nextStep`), in order. */
+function unmetSteps(world: World, player: number, own: readonly Building[], maxAge: Age): Step[] {
   const researched = world.players[player]?.researched ?? []
   const wanted = new Map<BuildingKind, number>()
+  const steps: Step[] = []
   for (const entry of AI.buildOrder) {
     if (isResearch(entry)) {
       const r = researchStats(entry)
       if (r.age > maxAge || (r.advancesTo ?? 0) > maxAge || researched.includes(entry) || isQueued(own, entry)) continue
-      return { research: entry }
+      steps.push({ research: entry })
+      continue
     }
     if (buildingStats(entry).age > maxAge) continue
     wanted.set(entry, (wanted.get(entry) ?? 0) + 1)
-    if (own.filter((b) => b.kind === entry).length < wanted.get(entry)!) return { building: entry }
+    if (own.filter((b) => b.kind === entry).length < wanted.get(entry)!) steps.push({ building: entry })
   }
-  return null
+  return steps
 }
 
 /** A research order for `id` at the first of `own` that can take it now, or null when none can (it then waits). */
 function researchCommand(world: World, player: number, own: readonly Building[], id: ResearchId): ResearchCommand | null {
   const at = own.find((b) => researchProblem(world, player, b.id, id) === null)
   return at ? { type: 'research', player, buildingId: at.id, research: id } : null
+}
+
+/**
+ * What `opponent` is saving for: the cost of its next build-order step when
+ * that step waits only on resources, else nothing. Its soldiers are trained
+ * from what is left, so a research or building it can't yet pay for isn't
+ * starved by training forever.
+ */
+export function savingFor(world: World, opponent: Opponent): Cost {
+  const player = opponent.player
+  const stock = world.players[player]?.stock
+  if (!stock) return {}
+  const own = world.buildings.filter((b) => b.owner === player)
+  // The build order's own entries, even while a house is going up, and past cheap ones it can already pay for
+  // (a farm that ran out is wanted again and again): otherwise it would never save up for a costly step.
+  for (const next of unmetSteps(world, player, own, settingsOf(opponent.difficulty).maxAge)) {
+    const cost = stepCost(world, player, own, next)
+    if (cost === null) return {} // the next step waits on an age or a building, not on resources
+    if (!canAfford(stock, cost)) return cost
+  }
+  return {}
+}
+
+/** What `step` costs if only resources stand in its way now, or null if it waits on something else. */
+function stepCost(world: World, player: number, own: readonly Building[], step: Step): Cost | null {
+  if ('building' in step) {
+    const stats = buildingStats(step.building)
+    return stats.age <= (world.players[player]?.age ?? 0) ? stats.cost : null
+  }
+  const ready = own.some((b) => {
+    const problem = researchProblem(world, player, b.id, step.research)
+    return problem === null || problem === 'cost' || problem === 'full'
+  })
+  return ready ? researchStats(step.research).cost : null
 }
 
 /** The resource a worker is gathering or carrying back, if any. */

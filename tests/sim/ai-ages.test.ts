@@ -5,7 +5,7 @@ import { buildingStats, footprint, isComplete, withBuildingTiles, type Building,
 import type { Difficulty } from '../../src/sim/difficulty.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
-const newWorld = (difficulty: Difficulty = 'medium'): World => createWorld({ seed: 1, mapWidth: 64, mapHeight: 64, difficulty })
+const newWorld = (difficulty: Difficulty = 'medium', seed = 1): World => createWorld({ seed, mapWidth: 64, mapHeight: 64, difficulty })
 
 /** Runs `w` for `n` ticks, calling `each` after every tick. */
 function run(w: World, n: number, each: (w: World) => void = () => {}): World {
@@ -41,6 +41,18 @@ describe('AI ages', () => {
     expect(w.players[1]!.age).toBe(2)
     expect(ram).toBe(true)
   }, LONG)
+
+  it('on other maps too, Medium reaches Kingdom in 10 minutes and Hard reaches Empire with a ram in 20', () => {
+    // Real games are seeded from the clock, so one lucky map proves nothing.
+    for (const seed of [2, 3, 4, 5]) {
+      expect(run(newWorld('medium', seed), 12000).players[1]!.age, `medium seed ${seed}`).toBeGreaterThanOrEqual(1)
+      let ram = false
+      const w = run(newWorld('hard', seed), 24000, (w) => {
+        if (!ram && w.tick % 200 === 0) ram = w.units.some((u) => u.owner === 1 && u.kind === 'siegeRam')
+      })
+      expect([w.players[1]!.age, ram], `hard seed ${seed}`).toEqual([2, true])
+    }
+  }, LONG * 2)
 
   it('a research whose building is gone waits for it to be rebuilt', () => {
     // Everything before Keen Axes is done except the lumber camp, which was destroyed.

@@ -148,6 +148,31 @@ function pathToFiringSpot(terrain: Terrain, from: TilePoint, target: Resolved, r
   return best ? findPath(terrain, from, best) : null
 }
 
+/**
+ * For a healer on attack-move: walk to within healing range of the nearest
+ * friend in sight who is hurt or fighting, and wait there; with none, go on
+ * to the goal. It keeps its attack-move task, so the group order still holds.
+ */
+function escort(world: World, u: Unit, goal: TilePoint, range: number, sight: number): Unit {
+  let friend: Unit | null = null
+  let bestD = sight * sight
+  for (const v of world.units) {
+    if (v.owner !== u.owner || v.id === u.id || statsOf(v.kind).class === 'healer') continue
+    if (v.task.type !== 'attack' && v.hp >= statsOf(v.kind).hp) continue
+    const d = (v.x - u.x) ** 2 + (v.y - u.y) ** 2
+    if (d < bestD) {
+      friend = v
+      bestD = d
+    }
+  }
+  // Within range less a tile, so a friend who steps back a little stays in reach.
+  const near = Math.max(1, range - 1)
+  if (friend) return bestD <= near * near ? { ...u, path: [] } : { ...u, path: findPath(world.terrain, tileOf(u), tileOf(friend)) ?? [] }
+  const at = tileOf(u)
+  if (u.path.length > 0 || (at.x === goal.x && at.y === goal.y)) return u
+  return { ...u, path: findPath(world.terrain, at, goal) ?? [] }
+}
+
 /** What `u` does when its attack ends: walk on to an attack-move's goal, or else stand idle. */
 function afterAttack(world: World, u: Unit, task: AttackTask): Unit {
   if (!task.goal) return { ...u, path: [], task: { type: 'idle' } }
@@ -200,10 +225,10 @@ function fight(world: World, index: Index, unit: Unit, hits: Hits): Unit {
   let task = u.task
   if (task.type === 'attack' && !resolve(index, task.target)) return afterAttack(world, u, task)
   const stats = unitStatsFor(world.players[u.owner], u.kind)
-  // Healers count their cooldown down in `advanceHealing`.
-  if (stats.class === 'healer') return unit
   const hitsUnits = stats.attacksUnits !== false
   const now = (world.tick + u.id) % SCAN_EVERY === 0
+  // Healers count their cooldown down in `advanceHealing`.
+  if (stats.class === 'healer') return task.type === 'attackMove' && now ? escort(world, unit, task.goal, stats.range, stats.sight) : unit
   if (task.type === 'attackMove' || (task.type === 'idle' && u.kind !== 'worker' && now)) {
     const found = nearestEnemy(world, u.owner, u.x, u.y, stats.sight, hitsUnits)
     if (found) {
