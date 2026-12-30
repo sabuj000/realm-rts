@@ -24,7 +24,7 @@ function withHouse(w: World, food = 200): World {
   const placed = step(w, [{ type: 'build', player: 0, kind: 'house', x: 10, y: 10, workerIds: [] }])
   return {
     ...placed,
-    players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, stock: { ...placed.players[0]!.stock, food } }],
+    players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { ...placed.players[0]!.stock, food } }],
     buildings: placed.buildings.map((b) => (b.kind === 'house' ? { ...b, progress: buildingStats('house').buildTicks } : b)),
   }
 }
@@ -102,7 +102,7 @@ describe('training', () => {
     const w = withHouse(newWorld())
     const unfinished: World = { ...w, buildings: w.buildings.map((b) => (b.id === 6 ? { ...b, progress: 10 } : b)) }
     const house = w.buildings.find((b) => b.kind === 'house')!.id
-    const broke: World = { ...w, players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, stock: { ...w.players[0]!.stock, food: 49 } }] }
+    const broke: World = { ...w, players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { ...w.players[0]!.stock, food: 49 } }] }
     for (const [world, command] of [[unfinished, train()], [w, train(6, 1)], [w, train(house)], [broke, train()], [w, train(99)]] as const) {
       expect(step(world, [command])).toEqual(step(world))
     }

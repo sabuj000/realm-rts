@@ -149,6 +149,12 @@ describe('levels', () => {
     }
     expect(w.mission!.outcome).toBe('won')
   }, LONG)
+
+  it('levels start with no losses or builds', () => {
+    for (const l of LEVELS) for (const d of DIFFICULTIES) {
+      for (const p of createLevelWorld(l, d).players) expect([p.lostUnits, p.lostBuildings, p.built]).toEqual([0, 0, {}])
+    }
+  })
 })
 
 /** The tile of `type` nearest `from`, by straight-line distance; ties to the smaller y, then x. */

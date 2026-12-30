@@ -168,7 +168,7 @@ export function createLevelWorld(level: Level, difficulty: Difficulty): World {
       ? (Object.fromEntries(RESOURCE_KINDS.map((k) => [k, Math.floor((base[k] * settings.startStockPercent) / 100)])) as Stock)
       : base
     const age = p.age ?? 0
-    return { stock, gatherPercent: p.ai ? settings.gatherPercent : 100, age, researched: advancesTo(age), gathered: NOTHING, trained: {} }
+    return { stock, gatherPercent: p.ai ? settings.gatherPercent : 100, age, researched: advancesTo(age), gathered: NOTHING, trained: {}, lostUnits: 0, lostBuildings: 0, built: {} }
   })
   const opponents: Opponent[] = []
   level.players.forEach((p, player) => {
