@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { levelByNumber } from '../../src/levels/index.ts'
 import { formatTime } from '../../src/game/objectives.ts'
-import { briefingText, levelForKey, levelFromUrl, levelOpen, menuAction, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
+import { briefingText, freePlayAllowed, levelForKey, levelFromUrl, levelOpen, menuAction, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
 import { emptyProgress, type Progress } from '../../src/save/progress.ts'
 
 /** Progress with levels won as given. */
@@ -73,5 +73,12 @@ describe('level menu', () => {
     expect(menuAction('KeyF', p)).toBeNull()
     expect(menuAction('KeyF', won({ 10: { beginner: 1 } }))).toEqual({ kind: 'freePlay' })
     expect(menuAction('KeyQ', p)).toBeNull()
+  })
+
+  it('free play needs its unlock', () => {
+    expect(freePlayAllowed(emptyProgress(), false)).toBe(false)
+    expect(freePlayAllowed(emptyProgress(), true)).toBe(true)
+    const all = won(Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, { medium: 1 }])) as Progress['levels'])
+    expect(freePlayAllowed(all, false)).toBe(true)
   })
 })

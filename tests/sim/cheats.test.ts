@@ -1,5 +1,6 @@
 // Tests for cheats in the simulation: what each code does, and that it is recorded and replays the same.
 import { describe, it, expect } from 'vitest'
+import cheatData from '../../src/data/cheats.json'
 import { usedCheats, type CheatId } from '../../src/sim/cheats.ts'
 import type { Command } from '../../src/sim/commands.ts'
 import { buildingStats, placementProblem } from '../../src/sim/buildings.ts'
@@ -57,7 +58,7 @@ describe('cheats', () => {
   it('victory now wins a playing level and is recorded', () => {
     const w = step(level(1), [cheat('victory-now')])
     expect(w.mission!.outcome).toBe('won')
-    expect(w.mission!.endTick).toBe(0)
+    expect(w.mission!.endTick).toBe(1)
     expect(usedCheats(w, 0)).toEqual(['victory-now'])
   })
 
@@ -82,5 +83,16 @@ describe('cheats', () => {
       return w
     }
     expect(run()).toEqual(run())
+  })
+
+  it('victory now ends on the tick the step returns', () => {
+    const returned = step(level(1), [cheat('victory-now')])
+    expect(returned.mission!.endTick).toBe(returned.tick)
+  })
+
+  it('the simulation adds the amount in the data', () => {
+    const before = level(1)
+    const after = step(before, [cheat('timber')])
+    expect(after.players[0]!.stock.wood - before.players[0]!.stock.wood).toBe(cheatData.amount)
   })
 })

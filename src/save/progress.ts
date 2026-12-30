@@ -27,7 +27,17 @@ export const SAVE_VERSION = 1
 export type LevelBest = Readonly<Partial<Record<Difficulty, 1 | 2 | 3>>>
 
 /** Choices the player makes on the rewards screen. */
-export type Settings = { readonly banner: string; readonly buildingStyle: string }
+export type Settings = {
+  readonly banner: string
+  readonly buildingStyle: string
+  /** Detailed draws trees, rocks and building shapes; Simple keeps flat colours for slower machines. */
+  readonly graphics: Graphics
+  /** Whether the game plays its sound effects. */
+  readonly sound: 'on' | 'off'
+}
+
+/** The two graphics settings. */
+export type Graphics = 'detailed' | 'simple'
 
 /** Everything saved between visits. */
 export type Progress = {
@@ -50,7 +60,7 @@ export type Store = {
 /** Progress as loaded, and whether it may be written back. `note` is shown once to the player. */
 export type Loaded = { readonly progress: Progress; readonly canSave: boolean; readonly note: string | null }
 
-const DEFAULT_SETTINGS: Settings = { banner: 'blue', buildingStyle: 'plain' }
+const DEFAULT_SETTINGS: Settings = { banner: 'blue', buildingStyle: 'plain', graphics: 'detailed', sound: 'on' }
 const NEWER_NOTE = 'This progress was saved by a newer version of the game, so it won\'t be changed, and every level is open.'
 const BLOCKED_NOTE = 'Progress can\'t be saved in this browser, so every level is open.'
 const UNREADABLE_NOTE = 'Your saved progress couldn\'t be read, so the campaign starts again. A copy of it was kept.'
@@ -104,6 +114,8 @@ export function parseProgress(text: string): Progress | { error: string } {
     settings: {
       banner: typeof settings.banner === 'string' && BANNER_IDS.has(settings.banner) ? settings.banner : DEFAULT_SETTINGS.banner,
       buildingStyle: typeof settings.buildingStyle === 'string' && STYLE_IDS.has(settings.buildingStyle) ? settings.buildingStyle : DEFAULT_SETTINGS.buildingStyle,
+      graphics: settings.graphics === 'simple' ? 'simple' : DEFAULT_SETTINGS.graphics,
+      sound: settings.sound === 'off' ? 'off' : DEFAULT_SETTINGS.sound,
     },
   }
 }

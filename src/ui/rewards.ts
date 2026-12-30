@@ -1,7 +1,7 @@
 /**
  * The rewards screen, opened from the level menu with R: the star total,
  * each level's best stars and medal, the 15 achievements, and the unlocks.
- * Here the player picks a banner colour and building style, and keeps their
+ * Here the player picks a banner colour, building style, graphics and sound, and keeps their
  * progress safe by exporting it to a file and importing it back (browser
  * data can be cleared). Esc goes back to the menu.
  */
@@ -10,7 +10,7 @@ import type { Medal } from '../game/rewards.ts'
 import { UNLOCKS, unlocked, type Unlock } from '../game/unlocks.ts'
 import { LEVELS } from '../levels/index.ts'
 import {
-  bestMedal, exportProgress, importProgress, saveMerged, saveProgress, starTotal, type Loaded, type Progress, type Settings, type Store,
+  bestMedal, exportProgress, importProgress, saveMerged, saveProgress, starTotal, type Graphics, type Loaded, type Progress, type Settings, type Store,
 } from '../save/progress.ts'
 
 /** One line of the screen's unlock list. `needs` says what opens a locked one. */
@@ -61,6 +61,16 @@ export function chooseSetting(progress: Progress, kind: 'banner' | 'buildingStyl
   if (!unlocked(progress).some((u) => u.kind === kind && u.id === id)) return progress
   const settings: Settings = { ...progress.settings, [kind]: id }
   return { ...progress, settings }
+}
+
+/** `progress` with the graphics setting changed; it needs no unlock. */
+export function chooseGraphics(progress: Progress, graphics: Graphics): Progress {
+  return { ...progress, settings: { ...progress.settings, graphics } }
+}
+
+/** `progress` with sound switched on or off; it needs no unlock. */
+export function chooseSound(progress: Progress, sound: Settings['sound']): Progress {
+  return { ...progress, settings: { ...progress.settings, sound } }
 }
 
 /** An element of `tag` holding `text`, with an optional class. */
@@ -160,6 +170,22 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
         }
         card.append(el('h2', heading), row)
       }
+      const graphics = el('div', '', 'level-links')
+      for (const [value, name] of [['detailed', 'Detailed'], ['simple', 'Simple']] as const) {
+        const chosen = current.progress.settings.graphics === value
+        const b = button(chosen ? `${name} ✓` : name, () => update(chooseGraphics(current.progress, value), `${name} graphics chosen.`, false, `graphics-${value}`), 'rewards-choice')
+        b.dataset.id = `graphics-${value}`
+        graphics.append(b)
+      }
+      card.append(el('h2', 'Graphics'), graphics, el('p', 'Simple draws flat colours, for slower computers. It applies to the next game.', 'level-note'))
+      const sound = el('div', '', 'level-links')
+      for (const [value, name] of [['on', 'On'], ['off', 'Off']] as const) {
+        const chosen = current.progress.settings.sound === value
+        const b = button(chosen ? `${name} ✓` : name, () => update(chooseSound(current.progress, value), `Sound ${value}.`, false, `sound-${value}`), 'rewards-choice')
+        b.dataset.id = `sound-${value}`
+        sound.append(b)
+      }
+      card.append(el('h2', 'Sound'), sound)
       const freePlay = view.unlocks.find((u) => u.kind === 'freePlay')
       if (freePlay) card.append(el('p', freePlay.open ? 'Free play map: open (F on the level menu).' : `Free play map: ${freePlay.needs}.`, 'level-note'))
 

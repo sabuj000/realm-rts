@@ -7,6 +7,7 @@
 import type { CheatCommand } from './commands.ts'
 import type { Stock } from './economy.ts'
 import type { World } from './world.ts'
+import data from '../data/cheats.json' with { type: 'json' }
 
 /** Every cheat, by the id an order names it with. */
 export const CHEAT_IDS = ['full-larder', 'timber', 'bedrock', 'golden-hour', 'clear-skies', 'quick-hands', 'victory-now'] as const
@@ -14,8 +15,8 @@ export const CHEAT_IDS = ['full-larder', 'timber', 'bedrock', 'golden-hour', 'cl
 /** One of `CHEAT_IDS`. */
 export type CheatId = (typeof CHEAT_IDS)[number]
 
-/** What a resource cheat adds. */
-export const CHEAT_AMOUNT = 1000
+/** What a resource cheat adds, from `cheats.json`, where the replies quote it too. */
+export const CHEAT_AMOUNT: number = data.amount
 
 /** The resource each resource cheat adds to. */
 const RESOURCE_OF: Readonly<Partial<Record<CheatId, keyof Stock>>> = { 'full-larder': 'food', timber: 'wood', bedrock: 'stone', 'golden-hour': 'gold' }
@@ -49,7 +50,8 @@ export function applyCheat(world: World, command: CheatCommand): World {
   if (cheat === 'victory-now') {
     const mission = world.mission
     if (!mission || mission.outcome !== 'playing') return world
-    return recorded({ ...world, mission: { ...mission, outcome: 'won', endTick: world.tick } }, player, cheat)
+    // `step` is about to advance the tick; a normal win records the tick it returns, so this does too.
+    return recorded({ ...world, mission: { ...mission, outcome: 'won', endTick: world.tick + 1 } }, player, cheat)
   }
   // clear-skies and quick-hands only switch on: the view and construction read them.
   return recorded(world, player, cheat)

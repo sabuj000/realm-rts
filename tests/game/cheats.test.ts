@@ -43,4 +43,10 @@ describe('cheat codes', () => {
   it('the code words are original', () => {
     expect(CHEATS.map((c) => c.words)).toEqual(['full larder', 'timber', 'bedrock', 'golden hour', 'clear skies', 'quick hands', 'victory now'])
   })
+
+  it('replies show the cheat amount', () => {
+    const food = CHEATS.find((c) => c.id === 'full-larder')!
+    expect(food.reply).toContain('{amount}')
+    expect(cheatReply(level1(), 'full-larder')).toBe('+1000 food')
+  })
 })

@@ -50,6 +50,11 @@ export function researchOffered(world: World, player: number, kind: BuildingKind
   return RESEARCH_IDS.filter((id) => researchStats(id).at === kind && !done.includes(id))
 }
 
+/** The name of the difficulty the game is played at, shown on every level and in free play. */
+export function difficultyText(world: World): string {
+  return DIFFICULTY_TEXT[world.difficulty].name
+}
+
 /** The player's age for the HUD bar, e.g. "Settlement age". */
 export function ageText(world: World, player: number): string {
   return `${AGE_NAMES[world.players[player]?.age ?? 0]} age`
@@ -125,6 +130,8 @@ export type HudActions = {
   train(kind: UnitKind): void
   research(id: ResearchId): void
   cancelTrain(index: number): void
+  /** The Sound button was pressed. */
+  toggleSound(): void
 }
 
 /** A cost as text, e.g. "30 wood" or "300 wood, 200 stone". */
@@ -180,6 +187,8 @@ export class Hud {
   private panelKey = ''
   /** Updates the panel's changing parts (enabled buttons, progress) each frame. */
   private refreshPanel: (view: HudView) => void = () => {}
+  /** The Sound on/off button in the bar. */
+  private readonly sound: HTMLButtonElement
   private messageTimer: ReturnType<typeof setTimeout> | undefined
 
   /** Adds the HUD to `parent`, which must be positioned (it is laid over it); `goal` adds the goal panel in a level. */
@@ -208,7 +217,10 @@ export class Hud {
     this.cheats = el('span', 'hud-cheats', 'Cheats on')
     this.cheats.title = 'Cheats are on: this game earns no stars or rewards'
     this.cheats.hidden = true
-    bar.append(popItem, this.raid, this.difficulty, this.age, this.cheats, this.tick)
+    this.sound = el('button', 'hud-sound', 'Sound on')
+    this.sound.type = 'button'
+    this.sound.addEventListener('click', () => this.actions.toggleSound())
+    bar.append(popItem, this.raid, this.difficulty, this.age, this.cheats, this.tick, this.sound)
 
     this.panel = el('div', 'hud-panel')
     this.message = el('div', 'hud-message')
@@ -253,8 +265,7 @@ export class Hud {
     const raid = raidText(world)
     this.raid.hidden = raid === null
     setText(this.raid, raid ?? '')
-    const opponent = world.opponents[0]
-    setText(this.difficulty, opponent ? DIFFICULTY_TEXT[opponent.difficulty].name : '')
+    setText(this.difficulty, difficultyText(world))
     setText(this.age, ageText(world, player))
     setText(this.tick, `tick ${world.tick}`)
     this.cheats.hidden = !view.cheated
@@ -267,6 +278,12 @@ export class Hud {
       this.refreshPanel = this.buildPanel(view)
     }
     this.refreshPanel(view)
+  }
+
+  /** Shows whether sound is on, on the Sound button. */
+  showSound(on: boolean): void {
+    this.sound.textContent = on ? 'Sound on' : 'Sound off'
+    this.sound.setAttribute('aria-pressed', String(on))
   }
 
   /** Shows `text` on the message line for a few seconds. */

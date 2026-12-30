@@ -132,7 +132,27 @@ export function checkLevel(level: Level): void {
   if (stars.bonus.without !== undefined && !Object.hasOwn(buildingData.buildings, stars.bonus.without)) fail(`unknown building kind '${stars.bonus.without}' in the star bonus`)
   const goal = level.goal
   if (level.firstRaidTick !== undefined && (!Number.isInteger(level.firstRaidTick) || level.firstRaidTick < 1)) fail('firstRaidTick must be a whole number above 0')
-  if (goal.type === 'destroy') player(goal.owner)
+  const building = (kind: string) => {
+    if (!Object.hasOwn(buildingData.buildings, kind)) fail(`unknown building '${kind}' in the goal`)
+  }
+  const count = (field: string, n: number) => {
+    if (!Number.isInteger(n) || n < 1) fail(`a goal's ${field} must be a whole number above 0`)
+  }
+  if (goal.type === 'gather') count('amount', goal.amount)
+  if (goal.type === 'train') {
+    building(goal.building)
+    count('count', goal.count)
+  }
+  if (goal.type === 'survive') count('raids', goal.raids)
+  if (goal.type === 'destroy') {
+    building(goal.kind)
+    player(goal.owner)
+  }
+  if (goal.type === 'hold') {
+    count('ticks', goal.ticks)
+    count('radius', goal.radius)
+  }
+  if (goal.type === 'defeat' && goal.players.length === 0) fail('a defeat goal needs at least one player')
   if (goal.type === 'defeat') goal.players.forEach(player)
   if (goal.type === 'hold') goal.flags.forEach((f) => onMap(f, 'flag'))
   if (goal.type === 'escort') {
@@ -229,5 +249,6 @@ export function createLevelWorld(level: Level, difficulty: Difficulty): World {
     teams: level.players.map((p) => p.team),
     raids: { firstTick: Math.max(level.firstRaidTick ?? 0, settings.firstAttackTick), interval: level.raidInterval ?? raidData.interval, banditPercent: settings.banditPercent },
     mission: newMission(level.goal),
+    difficulty,
   }
 }

@@ -25,13 +25,16 @@ const HUMAN = 0
 /** A building's name in the middle of a sentence. */
 const named = (kind: keyof typeof BUILDING_NAMES) => BUILDING_NAMES[kind].toLowerCase()
 
+/** `name` with "a" or "an" before it; every building name that starts with a vowel letter also starts with a vowel sound. */
+const withArticle = (name: string) => `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`
+
 /** The goal in one line, such as "Gather 200 of each resource". */
 export function goalHeadline(goal: Goal): string {
   switch (goal.type) {
     case 'gather':
       return `Gather ${goal.amount} of each resource`
     case 'train':
-      return `Build a ${named(goal.building)} and train ${goal.count} soldiers`
+      return `Build ${withArticle(named(goal.building))} and train ${goal.count} soldiers`
     case 'survive':
       return `Survive ${goal.raids} raids`
     case 'destroy':
@@ -43,7 +46,8 @@ export function goalHeadline(goal: Goal): string {
     case 'hold':
       return `Hold all ${goal.flags.length} flags for ${formatTime(goal.ticks)}`
     case 'defeat':
-      return goal.players.length === 1 ? 'Defeat the enemy' : 'Defeat both enemies'
+      if (goal.players.length === 1) return 'Defeat the enemy'
+      return goal.players.length === 2 ? 'Defeat both enemies' : `Defeat all ${goal.players.length} enemies`
   }
 }
 

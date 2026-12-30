@@ -65,6 +65,8 @@ export type World = {
   readonly raids: { readonly firstTick: number; readonly interval: number; readonly banditPercent: number }
   /** The level's goal and how it stands; null in free play. */
   readonly mission: Mission | null
+  /** The difficulty the game is played at; it also scales bandits on levels with no computer opponent. */
+  readonly difficulty: Difficulty
 }
 
 /** A computer-controlled player and the state of its attack plan. */
@@ -155,6 +157,7 @@ export function createWorld(config: WorldConfig): World {
     teams: [0, 1],
     raids: { firstTick: settings.firstAttackTick, interval: raidData.interval, banditPercent: settings.banditPercent },
     mission: null,
+    difficulty,
   }
 }
 

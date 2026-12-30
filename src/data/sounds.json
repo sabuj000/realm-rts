@@ -1,0 +1,17 @@
+{
+  "minGapMs": 120,
+  "recipes": {
+    "select": { "wave": "triangle", "notes": [660], "noteMs": 60, "gain": 0.12 },
+    "order": { "wave": "triangle", "notes": [520, 620], "noteMs": 50, "gain": 0.12 },
+    "error": { "wave": "square", "notes": [180, 150], "noteMs": 90, "gain": 0.08 },
+    "built": { "wave": "triangle", "notes": [392, 523, 659], "noteMs": 110, "gain": 0.18 },
+    "trained": { "wave": "sine", "notes": [494, 740], "noteMs": 90, "gain": 0.16 },
+    "age": { "wave": "triangle", "notes": [262, 330, 392, 523, 659], "noteMs": 160, "gain": 0.2 },
+    "hit": { "wave": "square", "notes": [220], "noteMs": 40, "gain": 0.05 },
+    "death": { "wave": "sawtooth", "notes": [196, 147], "noteMs": 120, "gain": 0.07 },
+    "raid": { "wave": "sawtooth", "notes": [233, 233, 175], "noteMs": 200, "gain": 0.12 },
+    "victory": { "wave": "triangle", "notes": [392, 494, 587, 784, 587, 784], "noteMs": 180, "gain": 0.22 },
+    "defeat": { "wave": "sine", "notes": [392, 349, 311, 262], "noteMs": 260, "gain": 0.2 },
+    "cheat": { "wave": "sine", "notes": [880, 1175, 1568], "noteMs": 70, "gain": 0.1 }
+  }
+}

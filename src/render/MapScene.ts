@@ -23,7 +23,10 @@ import { recordOf } from '../game/rewards.ts'
 import { finishGame } from '../save/finish.ts'
 import type { Look } from '../game/unlocks.ts'
 import { paletteFor } from './colors.ts'
-import type { Loaded, Store } from '../save/progress.ts'
+import { saveMerged, type Loaded, type Store } from '../save/progress.ts'
+import { chooseSound } from '../ui/rewards.ts'
+import { soundsBetween } from '../game/sounds.ts'
+import { SoundPlayer } from './audio.ts'
 import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
 import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford } from '../sim/economy.ts'
@@ -48,8 +51,8 @@ const HUMAN = 0
 
 /** What a game plays: free play on a generated map, or a campaign level; either at a difficulty. */
 export type GameSetup =
-  | { readonly kind: 'free'; readonly seed: number; readonly difficulty: Difficulty; readonly look: Look }
-  /** `loaded` is the saved progress the result is recorded into, and `store` where it is saved (null when the browser has none). */
+  /** `loaded` is the saved progress a result or a settings change is recorded into, and `store` where it is saved (null when the browser has none). */
+  | { readonly kind: 'free'; readonly seed: number; readonly difficulty: Difficulty; readonly loaded: Loaded; readonly store: Store | null; readonly look: Look }
   | { readonly kind: 'level'; readonly level: Level; readonly difficulty: Difficulty; readonly loaded: Loaded; readonly store: Store | null; readonly look: Look }
 const DRAG_BOX_COLOR = 0xffffff
 /** Placement ghost colours: allowed and not allowed. */
@@ -75,6 +78,9 @@ export class MapScene extends Phaser.Scene {
   private ground!: BuildingLayer
   private units!: UnitLayer
   private cheatConsole!: CheatConsole
+  private effects!: SoundPlayer
+  /** Saved progress as it stands now: a result or a Sound change is recorded into it. */
+  private loaded!: Loaded
   /** What the player has explored and sees; updated each frame, drawn only when it changes. */
   private fog!: Fog
   private fogLayer!: FogLayer
@@ -111,7 +117,7 @@ export class MapScene extends Phaser.Scene {
       : createWorld({ seed: setup.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: setup.difficulty }))
     const terrain = this.session.world().terrain
     const palette = paletteFor(setup.look.banner)
-    this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle) // seen by both the main camera and the minimap
+    this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle, setup.look.graphics) // seen by both the main camera and the minimap
     this.missionMarks = new MissionLayer(this, palette) // seen by both cameras, like the ground
     this.units = new UnitLayer(this, palette)
     this.fog = createFog(this.session.world())
@@ -131,6 +137,11 @@ export class MapScene extends Phaser.Scene {
     main.ignore([this.units.onMinimap, this.minimap.viewOutline])
     this.minimap.camera.ignore([this.units.onMap, this.dragBox, this.ghost, this.ground.labels, this.minimap.frame])
     this.scale.on('resize', (size: Phaser.Structs.Size) => this.minimap.layout(size.width, size.height))
+    // With ?debug=1, browser checks can reach the scene and count ground redraws; nothing is exposed otherwise.
+    if (new URLSearchParams(window.location.search).get('debug') === '1') {
+      const ground = this.ground
+      Object.assign(window, { __realm: { scene: this, get groundDraws() { return ground.groundDraws } } })
+    }
 
     const parent = this.game.canvas.parentElement
     if (!parent) throw new Error('The game canvas has no parent element')
@@ -141,10 +152,18 @@ export class MapScene extends Phaser.Scene {
       cancelTrain: (index) => {
         if (this.selectedBuilding !== null) this.session.issue({ type: 'cancelTrain', player: HUMAN, buildingId: this.selectedBuilding, index })
       },
+      toggleSound: () => this.toggleSound(),
     }, setup.kind === 'level' ? { headline: goalHeadline(setup.level.goal), hint: setup.level.hint, hints: settingsOf(setup.difficulty).hints } : null)
     // Why progress won't be saved (blocked storage, or a newer version's save), said once at the start.
     if (setup.kind === 'level' && setup.loaded.note) this.hud.showMessage(setup.loaded.note)
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.hud.destroy())
+    this.loaded = setup.loaded
+    this.effects = new SoundPlayer(setup.look.sound === 'on')
+    this.hud.showSound(setup.look.sound === 'on')
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.hud.destroy()
+      this.effects.destroy()
+      this.cheatConsole.destroy()
+    })
 
     const keyboard = this.input.keyboard
     if (!keyboard) throw new Error('Keyboard input is not available')
@@ -165,7 +184,7 @@ export class MapScene extends Phaser.Scene {
 
   /** Runs every frame: advances the game, scrolls the camera and redraws what moves. */
   update(_time: number, delta: number): void {
-    this.session.update(delta)
+    const ticks = this.session.update(delta)
 
     const { arrows, wasd } = this.keys
     // A is the attack-move key, so it never scrolls: a key that scrolls or arms an army depending on the selection invites misclicks.
@@ -176,6 +195,7 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.scrollY += dy * distance
 
     const world = this.session.world()
+    const previous = this.lastWorld
     this.showResultOnce(world)
     if (this.lastWorld) for (const text of ageMessages(this.lastWorld, world)) this.hud.showMessage(text)
     this.lastWorld = world
@@ -187,7 +207,9 @@ export class MapScene extends Phaser.Scene {
     if (this.attackMoving && this.selected.size === 0) this.setAttackMoving(false)
     this.ground.draw(world, this.selectedBuilding)
     this.missionMarks.draw(world)
-    if (updateFog(this.fog, world)) this.fogLayer.draw(this.fog)
+    // Sight only changes when the world does, so frames between ticks skip the fog.
+    if (ticks > 0 && updateFog(this.fog, world)) this.fogLayer.draw(this.fog)
+    if (previous && previous !== world) for (const id of soundsBetween(previous, world, this.fog)) this.effects.play(id)
     this.units.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected, this.fog)
     this.drawGhost()
     this.minimap.drawView(this.cameras.main)
@@ -210,11 +232,11 @@ export class MapScene extends Phaser.Scene {
     const player = this.session.world().players[HUMAN]
     const needs = buildingStats(kind).age
     if (player && player.age < needs) {
-      this.hud.showMessage(ageProblemText(needs))
+      this.problem(ageProblemText(needs))
       return
     }
     if (!player || !canAfford(player.stock, buildingStats(kind).cost)) {
-      this.hud.showMessage(PROBLEM_TEXT.cost)
+      this.problem(PROBLEM_TEXT.cost)
       return
     }
     this.placing = kind
@@ -239,12 +261,12 @@ export class MapScene extends Phaser.Scene {
     const at = placementOrigin(kind, this.tileAt(p.x, p.y))
     const problem = placementProblemText(this.session.world(), HUMAN, kind, at.x, at.y, this.fog)
     if (problem) {
-      this.hud.showMessage(problem)
+      this.problem(problem)
       return
     }
     // A unit hidden by the fog can still block the spot; say so without saying whose.
     if (placementProblem(this.session.world(), HUMAN, kind, at.x, at.y) !== null) {
-      this.hud.showMessage("Can't build there right now.")
+      this.problem("Can't build there right now.")
       return
     }
     this.session.issue({ type: 'build', player: HUMAN, kind, x: at.x, y: at.y, workerIds: this.selectedWorkers() })
@@ -256,7 +278,7 @@ export class MapScene extends Phaser.Scene {
   private train(kind: UnitKind): void {
     if (this.selectedBuilding === null) return
     const problem = trainProblem(this.session.world(), HUMAN, this.selectedBuilding, kind)
-    if (problem) this.hud.showMessage(problem)
+    if (problem) this.problem(problem)
     else this.session.issue({ type: 'train', player: HUMAN, buildingId: this.selectedBuilding, kind })
   }
 
@@ -264,7 +286,7 @@ export class MapScene extends Phaser.Scene {
   private research(id: ResearchId): void {
     if (this.selectedBuilding === null) return
     const problem = researchProblemText(this.session.world(), HUMAN, this.selectedBuilding, id)
-    if (problem) this.hud.showMessage(problem)
+    if (problem) this.problem(problem)
     else this.session.issue({ type: 'research', player: HUMAN, buildingId: this.selectedBuilding, research: id })
   }
 
@@ -298,13 +320,17 @@ export class MapScene extends Phaser.Scene {
         return
       }
       const order = rightClickOrder(this.session.world(), HUMAN, [...this.selected], this.tileAt(p.x, p.y), this.fog)
-      if (order) this.session.issue(order)
+      if (order) {
+        this.session.issue(order)
+        this.effects.play('order')
+      }
       return
     }
     if (!p.leftButtonDown()) return
     if (this.attackMoving) {
       const target = this.tileAt(p.x, p.y)
       this.session.issue({ type: 'attackMove', player: HUMAN, unitIds: [...this.selected], target })
+      this.effects.play('order')
       this.setAttackMoving(false)
       return
     }
@@ -359,10 +385,28 @@ export class MapScene extends Phaser.Scene {
     if (building !== null) {
       this.selected = new Set()
       this.selectedBuilding = building
+      this.effects.play('select')
       return
     }
     this.selectedBuilding = null
     this.selected = new Set(shift ? [...this.selected, ...picked] : picked)
+    if (picked.length > 0) this.effects.play('select')
+  }
+
+  /** Says why an order can't be carried out, with the error sound. */
+  private problem(text: string): void {
+    this.hud.showMessage(text)
+    this.effects.play('error')
+  }
+
+  /** Switches sound on or off, for this game and in saved progress. */
+  private toggleSound(): void {
+    const on = this.loaded.progress.settings.sound !== 'on'
+    const progress = chooseSound(this.loaded.progress, on ? 'on' : 'off')
+    const written = this.loaded.canSave ? saveMerged(this.setup.store, progress) : null
+    this.loaded = { ...this.loaded, progress: written ?? progress }
+    this.effects.setEnabled(on)
+    this.hud.showSound(on)
   }
 
   /** Uses the code `typed` in the console, if it is one, and says what happened. */
@@ -372,6 +416,7 @@ export class MapScene extends Phaser.Scene {
     const id = cheatFor(typed)
     if (id) this.session.issue({ type: 'cheat', player: HUMAN, cheat: id })
     this.hud.showMessage(cheatReply(world, id))
+    this.effects.play(id ? 'cheat' : 'error')
   }
 
   /**
@@ -389,9 +434,11 @@ export class MapScene extends Phaser.Scene {
   private onKey(event: KeyboardEvent): void {
     const plainKey = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
     if ((event.code === 'Enter' || event.code === 'NumpadEnter') && plainKey) {
-      if (!canOpenConsole(this.session.world())) return
-      // Off while typing: no shortcuts, and arrows and WASD don't scroll.
+      // A held Enter repeats; only the first press opens the console, so holding it can't toggle it.
+      if (event.repeat || !canOpenConsole(this.session.world())) return
+      // Off while typing: no shortcuts, and arrows and WASD don't scroll. Keys held now are let go, so a held arrow stops scrolling.
       this.input.keyboard!.enabled = false
+      this.input.keyboard!.resetKeys()
       this.cheatConsole.open()
       return
     }
@@ -453,10 +500,12 @@ export class MapScene extends Phaser.Scene {
     const setup = this.setup
     if (this.resultShown || setup.kind !== 'level' || !mission || mission.outcome === 'playing') return
     this.resultShown = true
+    this.cheatConsole.close() // the result screen takes the keyboard; a console left open would sit on top of it
     const record = recordOf(world, setup.level.number, setup.difficulty)
-    const done = finishGame(setup.loaded, setup.store, setup.level, record)
+    const done = finishGame(this.loaded, setup.store, setup.level, record)
     // Only a save that should have worked is worth a line; a read-only or blocked save was explained at the start.
-    const saveFailed = !done.saved && setup.loaded.canSave && done.loaded.progress !== setup.loaded.progress
+    const saveFailed = !done.saved && this.loaded.canSave && done.loaded.progress !== this.loaded.progress
+    this.loaded = done.loaded
     const parent = this.game.canvas.parentElement
     const nextOpen = levelOpen(done.loaded.progress, setup.level.number + 1, !done.loaded.canSave)
     if (parent) showResult(parent, setup.level, setup.difficulty, mission, TICK_RATE, resultView(record, done.stars, done.news, saveFailed), nextOpen)

@@ -4,3 +4,4 @@ Every file in `assets/` must be listed here, with its author, where it came from
 
 | File | Author | Source | License |
 | --- | --- | --- | --- |
+| `screenshot.png` | Realm RTS contributors | Screenshot of this game (level 1) | CC-BY-4.0 |

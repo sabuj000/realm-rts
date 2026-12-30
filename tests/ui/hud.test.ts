@@ -1,6 +1,8 @@
 // Tests for the HUD's pure text helpers.
 import { describe, it, expect } from 'vitest'
-import { ageMessages, ageText, hintState, raidText } from '../../src/ui/hud.ts'
+import { ageMessages, ageText, difficultyText, hintState, raidText } from '../../src/ui/hud.ts'
+import { createLevelWorld } from '../../src/sim/level.ts'
+import { levelByNumber } from '../../src/levels/index.ts'
 import { createWorld, type World } from '../../src/sim/world.ts'
 
 describe('hud', () => {
@@ -34,5 +36,10 @@ describe('hud', () => {
     expect(hintState('onRequest', false)).toEqual({ button: true, shown: false })
     expect(hintState('onRequest', true)).toEqual({ button: true, shown: true })
     expect(hintState('never', true)).toEqual({ button: false, shown: false })
+  })
+
+  it('the HUD names the difficulty on levels without a computer player', () => {
+    expect(difficultyText(createLevelWorld(levelByNumber(1)!, 'hard'))).toBe('Hard')
+    expect(difficultyText(createLevelWorld(levelByNumber(1)!, 'beginner'))).toBe('Beginner')
   })
 })
