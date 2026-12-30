@@ -8,6 +8,9 @@ import { formatTime } from '../game/objectives.ts'
 import type { Difficulty } from '../sim/difficulty.ts'
 import { LEVEL_COUNT, type Level } from '../sim/level.ts'
 import type { Mission } from '../sim/mission.ts'
+import type { Achievement } from '../game/achievements.ts'
+import { MEDALS, type GameRecord } from '../game/rewards.ts'
+import type { Unlock } from '../game/unlocks.ts'
 
 export { formatTime }
 
@@ -33,11 +36,26 @@ export function resultText(level: Level, mission: Mission, tickRate: number): { 
   }
 }
 
+/** What is new after a game: achievements earned and unlocks opened. */
+export type News = { readonly achievements: readonly Achievement[]; readonly unlocks: readonly Unlock[] }
+
+/** The result screen's rewards part: the stars to draw, and lines for the stats, stars, medal and anything new. */
+export function resultView(record: GameRecord, stars: 0 | 1 | 2 | 3, news: News): { stars: 0 | 1 | 2 | 3; lines: string[] } {
+  const lines = [`Units trained: ${record.unitsTrained.toLocaleString('en-US')}`, `Resources gathered: ${record.gathered.toLocaleString('en-US')}`]
+  if (record.won) {
+    const medal = MEDALS[record.difficulty]
+    lines.push(`${stars} of 3 stars`, `${medal[0]!.toUpperCase()}${medal.slice(1)} medal`)
+  }
+  for (const a of news.achievements) lines.push(`Achievement: ${a.name}`)
+  for (const u of news.unlocks) lines.push(`Unlocked: ${u.name}`)
+  return { stars, lines }
+}
+
 /**
  * Shows the result over `parent`. Enter follows the first link. Keys pressed
  * while it is open stop here, so the game behind it ignores them.
  */
-export function showResult(parent: HTMLElement, level: Level, difficulty: Difficulty, mission: Mission, tickRate: number): void {
+export function showResult(parent: HTMLElement, level: Level, difficulty: Difficulty, mission: Mission, tickRate: number, rewards: { stars: 0 | 1 | 2 | 3; lines: readonly string[] } | null = null): void {
   if (mission.outcome === 'playing') return
   const text = resultText(level, mission, tickRate)
   const links = resultLinks(level.number, difficulty, mission.outcome)
@@ -57,6 +75,21 @@ export function showResult(parent: HTMLElement, level: Level, difficulty: Diffic
   add('p', `Level ${level.number}: ${level.title}`, 'level-note')
   add('p', text.message)
   add('p', text.time, 'level-goal')
+  if (rewards && mission.outcome === 'won') {
+    // Each star animates in after the one before it (see levels.css); unearned ones stay dim.
+    const row = document.createElement('div')
+    row.className = 'result-stars'
+    row.setAttribute('aria-label', `${rewards.stars} of 3 stars`)
+    for (let i = 0; i < 3; i++) {
+      const star = document.createElement('span')
+      star.className = i < rewards.stars ? 'result-star earned' : 'result-star'
+      star.style.animationDelay = `${i * 250}ms`
+      star.textContent = '★'
+      row.append(star)
+    }
+    card.append(row)
+  }
+  for (const line of rewards?.lines ?? []) add('p', line, line.startsWith('Achievement') || line.startsWith('Unlocked') ? 'result-news' : 'result-line')
   const row = document.createElement('div')
   row.className = 'level-links'
   for (const link of links) {

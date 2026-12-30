@@ -1,14 +1,16 @@
 /**
  * Entry point: picks what to play, then starts the Phaser game inside the
  * #game element of index.html. With `?seed=` it is free play on a generated
- * map; otherwise a campaign level, chosen from the level menu (or `?level=`),
+ * map; otherwise a campaign level, chosen from the level menu (or `?level=`,
+ * if that level is open in the saved progress),
  * at a difficulty from the difficulty menu (or `?difficulty=`), after its
  * briefing.
  */
 import Phaser from 'phaser'
 import { levelByNumber } from './levels/index.ts'
 import { MapScene, type GameSetup } from './render/MapScene.ts'
-import { levelFromUrl, showBriefing, showLevelMenu } from './ui/levelMenu.ts'
+import { levelFromUrl, showBriefing, showLevelMenu, startLevel } from './ui/levelMenu.ts'
+import { loadProgress, type Store } from './save/progress.ts'
 import { difficultyFromUrl, showStartMenu } from './ui/startMenu.ts'
 
 /**
@@ -20,6 +22,15 @@ function seedFromUrl(): number | null {
   return value !== null && /^\d+$/.test(value) ? Number(value) : null
 }
 
+/** The browser's localStorage, or null where even reaching it throws (some privacy settings block it outright). */
+function safeLocalStorage(): Store | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
 const gameElement = document.getElementById('game')!
 const search = window.location.search
 const seed = seedFromUrl()
@@ -28,11 +39,13 @@ if (seed !== null) {
   // Free play on a generated map, as before the campaign existed.
   setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)) }
 } else {
-  const fromUrl = levelFromUrl(search)
-  const level = (fromUrl !== null ? levelByNumber(fromUrl) : undefined) ?? (await showLevelMenu(gameElement))
+  const store = safeLocalStorage()
+  const loaded = loadProgress(store)
+  const fromUrl = startLevel(loaded.progress, levelFromUrl(search))
+  const level = (fromUrl !== null ? levelByNumber(fromUrl) : undefined) ?? (await showLevelMenu(gameElement, loaded.progress))
   const difficulty = difficultyFromUrl(search) ?? (await showStartMenu(gameElement))
   await showBriefing(gameElement, level, difficulty)
-  setup = { kind: 'level', level, difficulty }
+  setup = { kind: 'level', level, difficulty, loaded, store }
 }
 
 new Phaser.Game({

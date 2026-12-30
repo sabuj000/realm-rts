@@ -98,3 +98,56 @@
 .level-start:focus-visible {
   background: #1d4ed8;
 }
+
+/* Rewards: stars and medals in the menu, and the stars on the victory screen. */
+.level-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.level-stars {
+  color: #facc15;
+  letter-spacing: 2px;
+}
+.level-locked {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.level-medal {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  text-transform: capitalize;
+  color: #111827;
+}
+.level-medal.bronze { background: #d6a06b; }
+.level-medal.silver { background: #d1d5db; }
+.level-medal.gold { background: #facc15; }
+.result-stars {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 8px;
+  font-size: 40px;
+  line-height: 1;
+}
+.result-star {
+  color: rgb(255 255 255 / 20%);
+}
+.result-star.earned {
+  color: #facc15;
+  animation: star-in 400ms ease-out both;
+}
+.result-news {
+  margin: 2px 0;
+  color: #fde68a;
+  font-weight: 600;
+}
+.result-line {
+  margin: 2px 0;
+}
+@keyframes star-in {
+  from { opacity: 0; transform: scale(0.3) rotate(-30deg); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result-star.earned { animation: none; }
+}

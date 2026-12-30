@@ -1,12 +1,16 @@
 /**
  * The campaign screens before a game: the level menu (pick one of ten, with a
  * click or keys 1–9 and 0), and the briefing (story, goal and, on Beginner,
- * a hint). `?level=` in the page address skips the menu.
+ * a hint). `?level=` in the page address skips the menu, if that level is
+ * open. Level 1 is always open; winning a level opens the next. The menu
+ * shows each level's best stars and medal from saved progress.
  */
 import { goalHeadline } from '../game/objectives.ts'
 import { LEVELS, levelByNumber } from '../levels/index.ts'
 import { settingsOf, type Difficulty } from '../sim/difficulty.ts'
 import { LEVEL_COUNT, type Level } from '../sim/level.ts'
+import type { Medal } from '../game/rewards.ts'
+import { bestMedal, starTotal, type Progress } from '../save/progress.ts'
 
 /** The level number in a page address's query string (`?level=3`): a whole number 1–10, else null. */
 export function levelFromUrl(search: string): number | null {
@@ -24,13 +28,43 @@ export function levelForKey(code: string): number | null {
   return digit === 0 ? LEVEL_COUNT : digit
 }
 
-/** One line in the level menu. */
-export type MenuEntry = { readonly number: number; readonly label: string; readonly goal: string }
+/** True if level `n` can be played: level 1 always, any other once the level before it is won on some difficulty. */
+export function levelOpen(progress: Progress, n: number): boolean {
+  return n === 1 || Object.keys(progress.levels[n - 1] ?? {}).length > 0
+}
+
+/** The level to start straight away from the page address, or null to show the menu (none given, or not open yet). */
+export function startLevel(progress: Progress, fromUrl: number | null): number | null {
+  return fromUrl !== null && levelOpen(progress, fromUrl) ? fromUrl : null
+}
+
+/** One line in the level menu: whether it can be picked, and its best stars (on any difficulty) and medal. */
+export type MenuEntry = {
+  readonly number: number
+  readonly label: string
+  readonly goal: string
+  readonly open: boolean
+  readonly stars: number
+  readonly medal: Medal | null
+}
 
 /** The menu's lines, level 1 first; the label starts with the key that picks it. */
-export function menuEntries(): MenuEntry[] {
-  return LEVELS.map((l) => ({ number: l.number, label: `${l.number % 10}. ${l.title}`, goal: goalHeadline(l.goal) }))
+export function menuEntries(progress: Progress): MenuEntry[] {
+  return LEVELS.map((l) => {
+    const best = progress.levels[l.number] ?? {}
+    return {
+      number: l.number,
+      label: `${l.number % 10}. ${l.title}`,
+      goal: goalHeadline(l.goal),
+      open: levelOpen(progress, l.number),
+      stars: Math.max(0, ...Object.values(best)),
+      medal: bestMedal(best),
+    }
+  })
 }
+
+/** Three stars as text, the earned ones filled: "★★☆". */
+export const starText = (stars: number) => '★'.repeat(stars) + '☆'.repeat(3 - stars)
 
 /** The briefing's text; `hint` is null unless the difficulty always shows hints. */
 export type Briefing = { heading: string; teaches: string; story: readonly string[]; goal: string; hint: string | null }
@@ -72,12 +106,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, classNa
   return node
 }
 
-/** Shows the level menu over `parent` and resolves with the level picked; the menu removes itself then. */
-export function showLevelMenu(parent: HTMLElement): Promise<Level> {
+/** Shows the level menu over `parent` and resolves with the level picked; the menu removes itself then. Locked levels can't be picked. */
+export function showLevelMenu(parent: HTMLElement, progress: Progress): Promise<Level> {
   return new Promise((resolve) => {
     const pick = (n: number): void => {
       const level = levelByNumber(n)
-      if (!level) return
+      if (!level || !levelOpen(progress, n)) return
       view.close()
       resolve(level)
     }
@@ -85,12 +119,16 @@ export function showLevelMenu(parent: HTMLElement): Promise<Level> {
       const n = levelForKey(e.code)
       if (n !== null) pick(n)
     })
-    view.card.append(el('h1', 'Campaign'), el('p', 'Pick a level (1–9, 0 for 10)', 'level-note'))
+    view.card.append(el('h1', 'Campaign'), el('p', `Pick a level (1–9, 0 for 10) · ${starTotal(progress)} of 30 stars`, 'level-note'))
     const list = el('div', '', 'level-list')
-    for (const entry of menuEntries()) {
+    for (const entry of menuEntries(progress)) {
       const button = el('button', '', 'level-choice')
       button.type = 'button'
-      button.append(el('b', entry.label), el('span', entry.goal))
+      button.disabled = !entry.open
+      const medal = entry.medal ? el('span', entry.medal, `level-medal ${entry.medal}`) : null
+      const status = entry.open ? el('span', starText(entry.stars), 'level-stars') : el('span', 'Locked', 'level-locked')
+      button.append(el('b', entry.label), el('span', entry.goal), status)
+      if (medal) button.append(medal)
       button.addEventListener('click', () => pick(entry.number))
       list.append(button)
     }

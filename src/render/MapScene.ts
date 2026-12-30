@@ -12,7 +12,10 @@ import { createSession, type Session } from '../game/session.ts'
 import type { Difficulty } from '../sim/difficulty.ts'
 import { createLevelWorld, type Level } from '../sim/level.ts'
 import { TICK_RATE } from '../sim/constants.ts'
-import { showResult } from '../ui/result.ts'
+import { resultView, showResult } from '../ui/result.ts'
+import { recordOf } from '../game/rewards.ts'
+import { finishGame } from '../save/finish.ts'
+import type { Loaded, Store } from '../save/progress.ts'
 import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
 import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford } from '../sim/economy.ts'
@@ -38,7 +41,8 @@ const HUMAN = 0
 /** What a game plays: free play on a generated map, or a campaign level; either at a difficulty. */
 export type GameSetup =
   | { readonly kind: 'free'; readonly seed: number; readonly difficulty: Difficulty }
-  | { readonly kind: 'level'; readonly level: Level; readonly difficulty: Difficulty }
+  /** `loaded` is the saved progress the result is recorded into, and `store` where it is saved (null when the browser has none). */
+  | { readonly kind: 'level'; readonly level: Level; readonly difficulty: Difficulty; readonly loaded: Loaded; readonly store: Store | null }
 const DRAG_BOX_COLOR = 0xffffff
 /** Placement ghost colours: allowed and not allowed. */
 const GHOST_OK = 0x22c55e
@@ -122,6 +126,8 @@ export class MapScene extends Phaser.Scene {
         if (this.selectedBuilding !== null) this.session.issue({ type: 'cancelTrain', player: HUMAN, buildingId: this.selectedBuilding, index })
       },
     }, setup.kind === 'level' ? { headline: goalHeadline(setup.level.goal), hint: setup.level.hint, hints: settingsOf(setup.difficulty).hints } : null)
+    // Why progress won't be saved (blocked storage, or a newer version's save), said once at the start.
+    if (setup.kind === 'level' && setup.loaded.note) this.hud.showMessage(setup.loaded.note)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.hud.destroy())
 
     const keyboard = this.input.keyboard
@@ -401,10 +407,15 @@ export class MapScene extends Phaser.Scene {
   /** Puts up the result screen the first time a level's mission is settled. */
   private showResultOnce(world: World): void {
     const mission = world.mission
-    if (this.resultShown || this.setup.kind !== 'level' || !mission || mission.outcome === 'playing') return
+    const setup = this.setup
+    if (this.resultShown || setup.kind !== 'level' || !mission || mission.outcome === 'playing') return
     this.resultShown = true
+    const record = recordOf(world, setup.level.number, setup.difficulty)
+    const done = finishGame(setup.loaded, setup.store, setup.level, record)
+    // Only a save that should have worked is worth a message; a read-only or blocked save was explained at the start.
+    if (!done.saved && setup.loaded.canSave && done.loaded.progress !== setup.loaded.progress) this.hud.showMessage('Progress could not be saved.')
     const parent = this.game.canvas.parentElement
-    if (parent) showResult(parent, this.setup.level, this.setup.difficulty, mission, TICK_RATE)
+    if (parent) showResult(parent, setup.level, setup.difficulty, mission, TICK_RATE, resultView(record, done.stars, done.news))
   }
 
   /** Centres the main view on the map point under a pointer on the minimap. */

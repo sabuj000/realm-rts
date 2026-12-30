@@ -1,7 +1,11 @@
 // Tests for the pure parts of the level menu and briefing.
 import { describe, it, expect } from 'vitest'
 import { levelByNumber } from '../../src/levels/index.ts'
-import { briefingText, levelForKey, levelFromUrl, menuEntries } from '../../src/ui/levelMenu.ts'
+import { briefingText, levelForKey, levelFromUrl, levelOpen, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
+import { emptyProgress, type Progress } from '../../src/save/progress.ts'
+
+/** Progress with levels won as given. */
+const won = (levels: Progress['levels']): Progress => ({ ...emptyProgress(), levels })
 
 describe('level menu', () => {
   it('levelFromUrl accepts 1–10 only', () => {
@@ -18,9 +22,9 @@ describe('level menu', () => {
   })
 
   it('the menu lists ten levels with their goals', () => {
-    const entries = menuEntries()
+    const entries = menuEntries(emptyProgress())
     expect(entries).toHaveLength(10)
-    expect(entries[0]).toEqual({ number: 1, label: '1. First Harvest', goal: 'Gather 200 of each resource' })
+    expect(entries[0]).toEqual({ number: 1, label: '1. First Harvest', goal: 'Gather 200 of each resource', open: true, stars: 0, medal: null })
     expect(entries[9]!.label).toBe('0. The Ashen Capital')
   })
 
@@ -34,5 +38,28 @@ describe('level menu', () => {
     expect(beginner.hint).toBe(`Hint: ${level.hint}`)
     expect(briefingText(level, 'medium').hint).toBeNull()
     expect(briefingText(level, 'hard').hint).toBeNull()
+  })
+
+  it('only level 1 is open on a new game', () => {
+    expect([1, 2, 10].map((n) => levelOpen(emptyProgress(), n))).toEqual([true, false, false])
+  })
+
+  it('winning a level opens the next; losing does not', () => {
+    const p = won({ 1: { beginner: 1 } })
+    expect([levelOpen(p, 2), levelOpen(p, 3)]).toEqual([true, false])
+  })
+
+  it('a locked level in the address opens the menu', () => {
+    const p = won({ 1: { hard: 2 } })
+    expect(startLevel(p, 7)).toBeNull()
+    expect(startLevel(p, 2)).toBe(2)
+    expect(startLevel(p, null)).toBeNull()
+  })
+
+  it('menu entries show best stars and medal', () => {
+    const entries = menuEntries(won({ 1: { beginner: 3, medium: 1 } }))
+    expect(entries[0]).toMatchObject({ open: true, stars: 3, medal: 'silver' })
+    expect(entries[1]).toMatchObject({ open: true, stars: 0, medal: null })
+    expect(entries[2]!.open).toBe(false)
   })
 })
