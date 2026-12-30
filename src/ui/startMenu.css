@@ -1,0 +1,52 @@
+/*
+ * The start menu: a card in the middle of the window, in the HUD's colours,
+ * with one button per difficulty.
+ */
+.start-menu {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #1b1b1b;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: #f3f4f6;
+}
+.start-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, 90vw);
+  padding: 24px;
+  background: rgb(17 24 39 / 88%);
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 8px;
+}
+.start-card h1 {
+  margin: 0;
+  font-size: 28px;
+}
+.start-note {
+  margin: 0 0 6px;
+  opacity: 0.7;
+}
+.start-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.start-choice:hover,
+.start-choice:focus-visible {
+  background: rgb(255 255 255 / 14%);
+}
+.start-choice span {
+  font-size: 12px;
+  opacity: 0.8;
+}

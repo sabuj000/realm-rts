@@ -33,6 +33,10 @@
   color: #fca5a5;
 }
 
+.hud-difficulty {
+  opacity: 0.8;
+}
+
 .hud-tick {
   font-size: 11px;
   opacity: 0.6;

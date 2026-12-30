@@ -13,6 +13,7 @@ import { TICK_RATE } from '../sim/constants.ts'
 import { nextRaidTick } from '../sim/raids.ts'
 import { statsOf, type UnitKind } from '../sim/units.ts'
 import type { World } from '../sim/world.ts'
+import { DIFFICULTY_TEXT } from './startMenu.ts'
 
 /** How long an error message stays on screen. */
 const MESSAGE_MS = 3000
@@ -90,10 +91,10 @@ export function costText(cost: Cost): string {
   return RESOURCE_KINDS.filter((k) => (cost[k] ?? 0) > 0).map((k) => `${cost[k]} ${k}`).join(', ')
 }
 
-/** The raid line for the HUD bar: time to the next raid as m:ss, or that the camp has fallen. */
-export function raidText(world: World): string {
+/** The raid line for the HUD bar: time to the next raid as m:ss, or null when no raider camp stands. */
+export function raidText(world: World): string | null {
   const next = nextRaidTick(world)
-  if (next === null) return 'Raider camp destroyed'
+  if (next === null) return null
   const seconds = Math.ceil((next - world.tick) / TICK_RATE)
   return `Next raid ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
@@ -115,6 +116,7 @@ export class Hud {
   private readonly pop: HTMLElement
   private readonly tick: HTMLElement
   private readonly raid: HTMLElement
+  private readonly difficulty: HTMLElement
   private readonly panel: HTMLDivElement
   private readonly message: HTMLDivElement
   private readonly actions: HudActions
@@ -144,8 +146,9 @@ export class Hud {
     this.pop = el('b', '')
     popItem.append(this.pop)
     this.raid = el('span', 'hud-raid')
+    this.difficulty = el('span', 'hud-difficulty')
     this.tick = el('span', 'hud-tick')
-    bar.append(popItem, this.raid, this.tick)
+    bar.append(popItem, this.raid, this.difficulty, this.tick)
 
     this.panel = el('div', 'hud-panel')
     this.message = el('div', 'hud-message')
@@ -160,7 +163,11 @@ export class Hud {
     const stock = world.players[player]?.stock
     for (const kind of RESOURCE_KINDS) setText(this.stock.get(kind)!, String(stock?.[kind] ?? 0))
     setText(this.pop, `${population(world, player)} / ${populationCap(world, player)}`)
-    setText(this.raid, raidText(world))
+    const raid = raidText(world)
+    this.raid.hidden = raid === null
+    setText(this.raid, raid ?? '')
+    const opponent = world.opponents[0]
+    setText(this.difficulty, opponent ? DIFFICULTY_TEXT[opponent.difficulty].name : '')
     setText(this.tick, `tick ${world.tick}`)
 
     const key = this.keyFor(view)

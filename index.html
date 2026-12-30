@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
   Realm RTS page shell: a full-window #game element that src/main.ts fills
-  with the Phaser canvas, and the stylesheet for the HUD laid over it.
+  with the start menu and then the Phaser canvas, and the stylesheets for the
+  menu and the HUD laid over the game.
 -->
 <html lang="en">
   <head>
@@ -9,6 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Realm RTS (prototype)</title>
     <link rel="stylesheet" href="/src/ui/hud.css" />
+    <link rel="stylesheet" href="/src/ui/startMenu.css" />
     <style>
       html, body { margin: 0; height: 100%; background: #1b1b1b; overflow: hidden; }
       /* Positioned so the HUD overlay can cover it exactly. */
