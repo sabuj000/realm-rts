@@ -1,7 +1,8 @@
 // Tests for the pure parts of the level menu and briefing.
 import { describe, it, expect } from 'vitest'
 import { levelByNumber } from '../../src/levels/index.ts'
-import { briefingText, levelForKey, levelFromUrl, levelOpen, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
+import { formatTime } from '../../src/game/objectives.ts'
+import { briefingText, levelForKey, levelFromUrl, levelOpen, menuAction, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
 import { emptyProgress, type Progress } from '../../src/save/progress.ts'
 
 /** Progress with levels won as given. */
@@ -36,6 +37,7 @@ describe('level menu', () => {
     expect(beginner.goal).toBe('Goal: Build a barracks and train 10 soldiers')
     expect(beginner.story).toEqual(level.story)
     expect(beginner.hint).toBe(`Hint: ${level.hint}`)
+    expect(beginner.stars).toBe(`Stars: win · win within ${formatTime(level.stars.underTicks, 20)} · ${level.stars.bonusText}`)
     expect(briefingText(level, 'medium').hint).toBeNull()
     expect(briefingText(level, 'hard').hint).toBeNull()
   })
@@ -61,5 +63,15 @@ describe('level menu', () => {
     expect(entries[0]).toMatchObject({ open: true, stars: 3, medal: 'silver' })
     expect(entries[1]).toMatchObject({ open: true, stars: 0, medal: null })
     expect(entries[2]!.open).toBe(false)
+  })
+
+  it('menu keys pick open levels, the rewards screen, and free play once unlocked', () => {
+    const p = won({ 1: { hard: 1 } })
+    expect(menuAction('Digit2', p)).toEqual({ kind: 'level', number: 2 })
+    expect(menuAction('Digit3', p)).toBeNull() // locked
+    expect(menuAction('KeyR', p)).toEqual({ kind: 'rewards' })
+    expect(menuAction('KeyF', p)).toBeNull()
+    expect(menuAction('KeyF', won({ 10: { beginner: 1 } }))).toEqual({ kind: 'freePlay' })
+    expect(menuAction('KeyQ', p)).toBeNull()
   })
 })

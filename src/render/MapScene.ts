@@ -15,6 +15,8 @@ import { TICK_RATE } from '../sim/constants.ts'
 import { resultView, showResult } from '../ui/result.ts'
 import { recordOf } from '../game/rewards.ts'
 import { finishGame } from '../save/finish.ts'
+import type { Look } from '../game/unlocks.ts'
+import { paletteFor } from './colors.ts'
 import type { Loaded, Store } from '../save/progress.ts'
 import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
 import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
@@ -40,9 +42,9 @@ const HUMAN = 0
 
 /** What a game plays: free play on a generated map, or a campaign level; either at a difficulty. */
 export type GameSetup =
-  | { readonly kind: 'free'; readonly seed: number; readonly difficulty: Difficulty }
+  | { readonly kind: 'free'; readonly seed: number; readonly difficulty: Difficulty; readonly look: Look }
   /** `loaded` is the saved progress the result is recorded into, and `store` where it is saved (null when the browser has none). */
-  | { readonly kind: 'level'; readonly level: Level; readonly difficulty: Difficulty; readonly loaded: Loaded; readonly store: Store | null }
+  | { readonly kind: 'level'; readonly level: Level; readonly difficulty: Difficulty; readonly loaded: Loaded; readonly store: Store | null; readonly look: Look }
 const DRAG_BOX_COLOR = 0xffffff
 /** Placement ghost colours: allowed and not allowed. */
 const GHOST_OK = 0x22c55e
@@ -98,9 +100,10 @@ export class MapScene extends Phaser.Scene {
       ? createLevelWorld(setup.level, setup.difficulty)
       : createWorld({ seed: setup.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: setup.difficulty }))
     const terrain = this.session.world().terrain
-    this.ground = new BuildingLayer(this) // seen by both the main camera and the minimap
-    this.missionMarks = new MissionLayer(this) // seen by both cameras, like the ground
-    this.units = new UnitLayer(this)
+    const palette = paletteFor(setup.look.banner)
+    this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle) // seen by both the main camera and the minimap
+    this.missionMarks = new MissionLayer(this, palette) // seen by both cameras, like the ground
+    this.units = new UnitLayer(this, palette)
     this.ghost = this.add.graphics().setDepth(4)
     this.dragBox = this.add.graphics().setScrollFactor(0).setDepth(5)
 

@@ -94,6 +94,12 @@ describe('progress', () => {
     expect(saveProgress(null, emptyProgress())).toBe(false)
   })
 
+  it('a store that reads but refuses writes keeps the save and shows the note', () => {
+    const text = JSON.stringify({ ...emptyProgress(), levels: { 1: { hard: 2 } } })
+    const readOnly: Store = { getItem: () => text, setItem: () => { throw new Error('QuotaExceededError') } }
+    expect(loadProgress(readOnly)).toEqual({ progress: { ...emptyProgress(), levels: { 1: { hard: 2 } } }, canSave: false, note: BLOCKED })
+  })
+
   it('export then import gives the same progress', () => {
     const p: Progress = { ...recordResult(emptyProgress(), win(3, 'hard'), 2), settings: { banner: 'green', buildingStyle: 'rounded' } }
     expect(importProgress(exportProgress(p))).toEqual(p)

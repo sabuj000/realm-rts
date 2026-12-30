@@ -151,3 +151,50 @@
 @media (prefers-reduced-motion: reduce) {
   .result-star.earned { animation: none; }
 }
+
+/* The rewards screen. */
+.rewards-card {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+.rewards-card h2 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+}
+.rewards-levels,
+.rewards-achievements {
+  display: grid;
+  gap: 4px;
+}
+.rewards-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.rewards-achievement {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  border-radius: 4px;
+  opacity: 0.5;
+}
+.rewards-achievement.earned {
+  background: rgb(250 204 21 / 12%);
+  opacity: 1;
+}
+.rewards-choice {
+  padding: 4px 10px;
+  font: inherit;
+  color: inherit;
+  background: rgb(255 255 255 / 8%);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.rewards-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.rewards-status {
+  color: #fde68a;
+}

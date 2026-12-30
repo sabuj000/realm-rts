@@ -5,12 +5,13 @@
  * open. Level 1 is always open; winning a level opens the next. The menu
  * shows each level's best stars and medal from saved progress.
  */
-import { goalHeadline } from '../game/objectives.ts'
+import { formatTime, goalHeadline } from '../game/objectives.ts'
 import { LEVELS, levelByNumber } from '../levels/index.ts'
 import { settingsOf, type Difficulty } from '../sim/difficulty.ts'
 import { LEVEL_COUNT, type Level } from '../sim/level.ts'
 import type { Medal } from '../game/rewards.ts'
 import { bestMedal, starTotal, type Progress } from '../save/progress.ts'
+import { unlocked } from '../game/unlocks.ts'
 
 /** The level number in a page address's query string (`?level=3`): a whole number 1–10, else null. */
 export function levelFromUrl(search: string): number | null {
@@ -63,11 +64,26 @@ export function menuEntries(progress: Progress): MenuEntry[] {
   })
 }
 
+/** What the level menu leads to: an open level, the rewards screen, or free play (once unlocked). */
+export type MenuChoice = { readonly kind: 'level'; readonly number: number } | { readonly kind: 'rewards' } | { readonly kind: 'freePlay' }
+
+/** True once the free-play map is unlocked. */
+const freePlayOpen = (progress: Progress) => unlocked(progress).some((u) => u.kind === 'freePlay')
+
+/** What a key does on the level menu, by `KeyboardEvent.code`: digits pick open levels, R the rewards, F free play; null for anything else. */
+export function menuAction(code: string, progress: Progress): MenuChoice | null {
+  const n = levelForKey(code)
+  if (n !== null) return levelOpen(progress, n) ? { kind: 'level', number: n } : null
+  if (code === 'KeyR') return { kind: 'rewards' }
+  if (code === 'KeyF' && freePlayOpen(progress)) return { kind: 'freePlay' }
+  return null
+}
+
 /** Three stars as text, the earned ones filled: "★★☆". */
 export const starText = (stars: number) => '★'.repeat(stars) + '☆'.repeat(3 - stars)
 
-/** The briefing's text; `hint` is null unless the difficulty always shows hints. */
-export type Briefing = { heading: string; teaches: string; story: readonly string[]; goal: string; hint: string | null }
+/** The briefing's text, with the three ways to earn a star; `hint` is null unless the difficulty always shows hints. */
+export type Briefing = { heading: string; teaches: string; story: readonly string[]; goal: string; stars: string; hint: string | null }
 
 /** What the briefing for `level` at `difficulty` says. */
 export function briefingText(level: Level, difficulty: Difficulty): Briefing {
@@ -76,6 +92,7 @@ export function briefingText(level: Level, difficulty: Difficulty): Briefing {
     teaches: `Teaches: ${level.teaches}`,
     story: level.story,
     goal: `Goal: ${goalHeadline(level.goal)}`,
+    stars: `Stars: win · win within ${formatTime(level.stars.underTicks)} · ${level.stars.bonusText}`,
     hint: settingsOf(difficulty).hints === 'always' ? `Hint: ${level.hint}` : null,
   }
 }
@@ -106,19 +123,27 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, classNa
   return node
 }
 
-/** Shows the level menu over `parent` and resolves with the level picked; the menu removes itself then. Locked levels can't be picked. */
-export function showLevelMenu(parent: HTMLElement, progress: Progress): Promise<Level> {
+/**
+ * Shows the level menu over `parent` and resolves with what the player
+ * picked: an open level, the rewards screen (R) or free play (F, once
+ * unlocked). The menu removes itself then.
+ */
+export function showLevelMenu(parent: HTMLElement, progress: Progress): Promise<{ kind: 'level'; level: Level } | { kind: 'rewards' } | { kind: 'freePlay' }> {
   return new Promise((resolve) => {
-    const pick = (n: number): void => {
-      const level = levelByNumber(n)
-      if (!level || !levelOpen(progress, n)) return
+    const choose = (choice: MenuChoice | null): void => {
+      if (!choice) return
+      if (choice.kind !== 'level') {
+        view.close()
+        resolve(choice)
+        return
+      }
+      const level = levelByNumber(choice.number)
+      if (!level || !levelOpen(progress, choice.number)) return
       view.close()
-      resolve(level)
+      resolve({ kind: 'level', level })
     }
-    const view = screen(parent, (e) => {
-      const n = levelForKey(e.code)
-      if (n !== null) pick(n)
-    })
+    const pick = (n: number) => choose({ kind: 'level', number: n })
+    const view = screen(parent, (e) => choose(menuAction(e.code, progress)))
     view.card.append(el('h1', 'Campaign'), el('p', `Pick a level (1–9, 0 for 10) · ${starTotal(progress)} of 30 stars`, 'level-note'))
     const list = el('div', '', 'level-list')
     for (const entry of menuEntries(progress)) {
@@ -132,7 +157,18 @@ export function showLevelMenu(parent: HTMLElement, progress: Progress): Promise<
       button.addEventListener('click', () => pick(entry.number))
       list.append(button)
     }
-    view.card.append(list)
+    const extras = el('div', '', 'level-links')
+    const rewards = el('button', 'Rewards (R)', 'level-start')
+    rewards.type = 'button'
+    rewards.addEventListener('click', () => choose({ kind: 'rewards' }))
+    extras.append(rewards)
+    if (freePlayOpen(progress)) {
+      const free = el('button', 'Free play (F)', 'level-start')
+      free.type = 'button'
+      free.addEventListener('click', () => choose({ kind: 'freePlay' }))
+      extras.append(free)
+    }
+    view.card.append(list, extras)
   })
 }
 
@@ -149,7 +185,7 @@ export function showBriefing(parent: HTMLElement, level: Level, difficulty: Diff
     const text = briefingText(level, difficulty)
     view.card.append(el('h1', text.heading), el('p', text.teaches, 'level-note'))
     for (const paragraph of text.story) view.card.append(el('p', paragraph))
-    view.card.append(el('p', text.goal, 'level-goal'))
+    view.card.append(el('p', text.goal, 'level-goal'), el('p', text.stars, 'level-note'))
     if (text.hint) view.card.append(el('p', text.hint, 'level-hint'))
     const button = el('button', 'Start (Enter)', 'level-start')
     button.type = 'button'

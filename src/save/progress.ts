@@ -16,6 +16,8 @@ import { LEVEL_COUNT } from '../sim/level.ts'
 
 /** Where progress is kept. */
 export const SAVE_KEY = 'realm-rts.progress'
+/** Written once at load to learn whether the browser accepts writes; its value means nothing. */
+export const PROBE_KEY = 'realm-rts.probe'
 /** Where an unreadable save is copied before it is replaced. */
 export const BACKUP_KEY = 'realm-rts.progress.backup'
 /** The save format this code reads and writes; raise it when the format changes. */
@@ -102,8 +104,10 @@ export function parseProgress(text: string): Progress | { error: string } {
 
 /**
  * Loads progress from `store` (null when the browser has none). Unreadable
- * text is copied to `BACKUP_KEY` and empty progress is used; a newer save,
- * or a store that can't be read, gives empty progress that is never saved.
+ * text is copied to `BACKUP_KEY` and empty progress is used. A newer
+ * version's save gives empty progress that is never saved. Storage that
+ * can't be read, or can be read but refuses a write (blocked, or full),
+ * keeps what was read but marks it unsaveable, with a note for the player.
  */
 export function loadProgress(store: Store | null): Loaded {
   let text: string | null
@@ -113,16 +117,17 @@ export function loadProgress(store: Store | null): Loaded {
   } catch {
     return { progress: emptyProgress(), canSave: false, note: BLOCKED_NOTE }
   }
-  if (text === null) return { progress: emptyProgress(), canSave: true, note: null }
-  const parsed = parseProgress(text)
-  if (!('error' in parsed)) return { progress: parsed, canSave: true, note: null }
-  if (parsed.error === NEWER_FILE) return { progress: emptyProgress(), canSave: false, note: NEWER_NOTE }
+  const parsed = text === null ? emptyProgress() : parseProgress(text)
+  if ('error' in parsed && parsed.error === NEWER_FILE) return { progress: emptyProgress(), canSave: false, note: NEWER_NOTE }
+  const progress = 'error' in parsed ? emptyProgress() : parsed
   try {
-    store!.setItem(BACKUP_KEY, text)
+    // An unreadable save is kept aside; otherwise a tiny test write finds out now, not after a win, whether saving works.
+    if ('error' in parsed) store.setItem(BACKUP_KEY, text!)
+    else store.setItem(PROBE_KEY, '1')
   } catch {
-    // Storage that can be read but not written: the game still plays, and the next save reports the failure.
+    return { progress, canSave: false, note: BLOCKED_NOTE }
   }
-  return { progress: emptyProgress(), canSave: true, note: null }
+  return { progress, canSave: true, note: null }
 }
 
 /** Writes `progress` to `store`; false when there is no store or the write fails (blocked, or full). */

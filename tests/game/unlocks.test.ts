@@ -1,6 +1,6 @@
 // Tests for unlocks: what star totals and wins open.
 import { describe, it, expect } from 'vitest'
-import { UNLOCKS, newUnlocks, unlocked } from '../../src/game/unlocks.ts'
+import { UNLOCKS, lookOf, newUnlocks, unlocked } from '../../src/game/unlocks.ts'
 import { emptyProgress, parseProgress, type Progress } from '../../src/save/progress.ts'
 
 /** Progress with `stars` stars, 3 per level from level 1, plus a 1-star remainder. */
@@ -40,5 +40,10 @@ describe('unlocks', () => {
   it('a save naming an unknown banner or style loads with the default', () => {
     const p = parseProgress('{"version":1,"levels":{},"achievements":[],"settings":{"banner":"pink","buildingStyle":"rounded"}}')
     expect(p).toEqual({ ...emptyProgress(), settings: { banner: 'blue', buildingStyle: 'rounded' } })
+  })
+
+  it('lookOf turns settings into colours and a style', () => {
+    expect(lookOf({ banner: 'purple', buildingStyle: 'timber' })).toEqual({ banner: 0xa855f7, buildingStyle: 'timber' })
+    expect(lookOf(emptyProgress().settings)).toEqual({ banner: 0x3b82f6, buildingStyle: 'plain' })
   })
 })

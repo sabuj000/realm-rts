@@ -4,13 +4,16 @@
  * map; otherwise a campaign level, chosen from the level menu (or `?level=`,
  * if that level is open in the saved progress),
  * at a difficulty from the difficulty menu (or `?difficulty=`), after its
- * briefing.
+ * briefing. The menu also leads to the rewards screen and, once unlocked,
+ * free play on a new random map.
  */
 import Phaser from 'phaser'
 import { levelByNumber } from './levels/index.ts'
 import { MapScene, type GameSetup } from './render/MapScene.ts'
 import { levelFromUrl, showBriefing, showLevelMenu, startLevel } from './ui/levelMenu.ts'
 import { loadProgress, type Store } from './save/progress.ts'
+import { lookOf } from './game/unlocks.ts'
+import { showRewards } from './ui/rewards.ts'
 import { difficultyFromUrl, showStartMenu } from './ui/startMenu.ts'
 
 /**
@@ -34,18 +37,25 @@ function safeLocalStorage(): Store | null {
 const gameElement = document.getElementById('game')!
 const search = window.location.search
 const seed = seedFromUrl()
+const store = safeLocalStorage()
+let loaded = loadProgress(store)
 let setup: GameSetup
 if (seed !== null) {
-  // Free play on a generated map, as before the campaign existed.
-  setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)) }
+  // Free play on a generated map, as before the campaign existed, in the player's chosen look.
+  setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)), look: lookOf(loaded.progress.settings) }
 } else {
-  const store = safeLocalStorage()
-  const loaded = loadProgress(store)
-  const fromUrl = startLevel(loaded.progress, levelFromUrl(search))
-  const level = (fromUrl !== null ? levelByNumber(fromUrl) : undefined) ?? (await showLevelMenu(gameElement, loaded.progress))
+  let level = levelByNumber(startLevel(loaded.progress, levelFromUrl(search)) ?? 0)
+  while (!level) {
+    const choice = await showLevelMenu(gameElement, loaded.progress)
+    if (choice.kind === 'rewards') loaded = await showRewards(gameElement, loaded, store)
+    // A new random map each time; the seed in the address lets the player share or replay it.
+    else if (choice.kind === 'freePlay') window.location.search = `?seed=${1 + Math.floor(Math.random() * 999_999)}`
+    else level = choice.level
+    if (choice.kind === 'freePlay') await new Promise(() => {}) // the page is reloading
+  }
   const difficulty = difficultyFromUrl(search) ?? (await showStartMenu(gameElement))
   await showBriefing(gameElement, level, difficulty)
-  setup = { kind: 'level', level, difficulty, loaded, store }
+  setup = { kind: 'level', level, difficulty, loaded, store, look: lookOf(loaded.progress.settings) }
 }
 
 new Phaser.Game({

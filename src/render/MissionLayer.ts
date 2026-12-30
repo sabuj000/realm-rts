@@ -7,7 +7,7 @@
 import Phaser from 'phaser'
 import { flagHolder, type Goal } from '../sim/mission.ts'
 import type { World } from '../sim/world.ts'
-import { colorOf } from './colors.ts'
+import { colorOf, PLAYER_COLORS } from './colors.ts'
 import { TILE_PX } from './coords.ts'
 
 const NEUTRAL_COLOR = 0x9ca3af
@@ -22,7 +22,11 @@ export class MissionLayer {
   /** What was last drawn: the flags' holders, so an unchanged map isn't redrawn. */
   private drawnKey: string | null = null
 
-  constructor(scene: Phaser.Scene) {
+  private readonly palette: readonly number[]
+
+  /** Adds the layer's graphics to `scene`; `palette` colours a held flag by its holder. */
+  constructor(scene: Phaser.Scene, palette: readonly number[] = PLAYER_COLORS) {
+    this.palette = palette
     // Over the ground and buildings, under the units.
     this.graphics = scene.add.graphics().setDepth(2.5)
   }
@@ -37,7 +41,7 @@ export class MissionLayer {
     this.drawnKey = key
     const g = this.graphics.clear()
     if (goal.type === 'escort') drawTarget(g, goal.to)
-    else drawFlags(g, goal, holders)
+    else drawFlags(g, goal, holders, this.palette)
   }
 }
 
@@ -64,10 +68,10 @@ function drawTarget(g: Phaser.GameObjects.Graphics, [x, y, w, h]: readonly [numb
 }
 
 /** Each flag: its ring, a pole and a pennant in its holder's colour. */
-function drawFlags(g: Phaser.GameObjects.Graphics, goal: Extract<Goal, { type: 'hold' }>, holders: readonly (number | null)[]): void {
+function drawFlags(g: Phaser.GameObjects.Graphics, goal: Extract<Goal, { type: 'hold' }>, holders: readonly (number | null)[], palette: readonly number[]): void {
   goal.flags.forEach(([fx, fy], i) => {
     const holder = holders[i] ?? null
-    const color = holder === null ? NEUTRAL_COLOR : colorOf(holder)
+    const color = holder === null ? NEUTRAL_COLOR : colorOf(holder, palette)
     const cx = (fx + 0.5) * TILE_PX
     const cy = (fy + 0.5) * TILE_PX
     g.lineStyle(2, color, 0.5).strokeCircle(cx, cy, goal.radius * TILE_PX)
