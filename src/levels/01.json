@@ -3,11 +3,11 @@
   "title": "First Harvest",
   "teaches": "Economy basics",
   "story": [
-    "Spring has come to Larkvale. Five settlers have raised a town center beside the river, and the stores are nearly empty.",
+    "Spring has come to Larkvale. Five homesteaders have raised a town center beside the river, and the stores are nearly empty.",
     "Send your workers to the berry bushes, the forest, the stone and the gold. Each load they carry home fills the stores a little more."
   ],
   "hint": "Select a worker and right-click a tree, bush or rock. Press H, L or M with a worker selected to build a house, lumber camp or mine closer to the work.",
-  "victory": "The stores of Larkvale are full. The settlers will not go hungry this year.",
+  "victory": "The stores of Larkvale are full. The homesteaders will not go hungry this year.",
   "defeat": "Larkvale has fallen silent.",
   "seed": 101,
   "size": [
