@@ -1,0 +1,162 @@
+/**
+ * Saved progress: the stars won per level and difficulty, earned
+ * achievements and chosen settings, kept in the browser's `localStorage`.
+ *
+ * Every read is checked, so a damaged or hand-edited save never crashes the
+ * game: it loads as empty progress, and its text is copied aside first. A
+ * save written by a newer version of the game is left untouched. When
+ * storage is blocked, the game plays on and keeps progress for the session.
+ * The store is passed in (`Store`), so tests use a plain map.
+ */
+import { MEDALS, type GameRecord, type Medal } from '../game/rewards.ts'
+import { DIFFICULTIES, isDifficulty, type Difficulty } from '../sim/difficulty.ts'
+import { LEVEL_COUNT } from '../sim/level.ts'
+
+/** Where progress is kept. */
+export const SAVE_KEY = 'realm-rts.progress'
+/** Where an unreadable save is copied before it is replaced. */
+export const BACKUP_KEY = 'realm-rts.progress.backup'
+/** The save format this code reads and writes; raise it when the format changes. */
+export const SAVE_VERSION = 1
+
+/** Best stars per difficulty won, for one level. */
+export type LevelBest = Readonly<Partial<Record<Difficulty, 1 | 2 | 3>>>
+
+/** Choices the player makes on the rewards screen. */
+export type Settings = { readonly banner: string; readonly buildingStyle: string }
+
+/** Everything saved between visits. */
+export type Progress = {
+  readonly version: 1
+  /** Keyed by level number, 1–10. */
+  readonly levels: Readonly<Record<number, LevelBest>>
+  /** Ids of earned achievements, in the order they were earned. */
+  readonly achievements: readonly string[]
+  readonly settings: Settings
+}
+
+/** Just the two methods of `localStorage` this module uses, so tests can pass a fake. */
+export type Store = { getItem(key: string): string | null; setItem(key: string, value: string): void }
+
+/** Progress as loaded, and whether it may be written back. `note` is shown once to the player. */
+export type Loaded = { readonly progress: Progress; readonly canSave: boolean; readonly note: string | null }
+
+const DEFAULT_SETTINGS: Settings = { banner: 'blue', buildingStyle: 'plain' }
+const NEWER_NOTE = 'This progress was saved by a newer version of the game, so it won\'t be changed.'
+const BLOCKED_NOTE = 'Progress can\'t be saved in this browser, so it lasts until you close the page.'
+const NEWER_FILE = 'This file comes from a newer version of the game.'
+
+/** Progress for a player who has done nothing yet. */
+export function emptyProgress(): Progress {
+  return { version: 1, levels: {}, achievements: [], settings: DEFAULT_SETTINGS }
+}
+
+/** A plain object (not an array or null). */
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/**
+ * Reads saved progress from `text`, or says what is wrong with it. Only the
+ * shape this version writes is accepted; settings that aren't strings fall
+ * back to the defaults.
+ */
+export function parseProgress(text: string): Progress | { error: string } {
+  let data: unknown
+  try {
+    data = JSON.parse(text)
+  } catch {
+    return { error: 'This is not a progress file.' }
+  }
+  if (!isRecord(data) || typeof data.version !== 'number') return { error: 'This is not a progress file.' }
+  if (data.version > SAVE_VERSION) return { error: NEWER_FILE }
+  if (data.version !== SAVE_VERSION || !isRecord(data.levels) || !Array.isArray(data.achievements)) return { error: 'This progress file is damaged.' }
+
+  const levels: Record<number, LevelBest> = {}
+  for (const [key, best] of Object.entries(data.levels)) {
+    const n = Number(key)
+    if (!Number.isInteger(n) || n < 1 || n > LEVEL_COUNT || String(n) !== key || !isRecord(best)) return { error: 'This progress file is damaged.' }
+    const kept: Partial<Record<Difficulty, 1 | 2 | 3>> = {}
+    for (const [d, stars] of Object.entries(best)) {
+      if (!isDifficulty(d) || (stars !== 1 && stars !== 2 && stars !== 3)) return { error: 'This progress file is damaged.' }
+      kept[d] = stars
+    }
+    levels[n] = kept
+  }
+  if (!data.achievements.every((id) => typeof id === 'string')) return { error: 'This progress file is damaged.' }
+  const settings = isRecord(data.settings) ? data.settings : {}
+  return {
+    version: 1,
+    levels,
+    achievements: [...new Set(data.achievements as string[])],
+    settings: {
+      banner: typeof settings.banner === 'string' ? settings.banner : DEFAULT_SETTINGS.banner,
+      buildingStyle: typeof settings.buildingStyle === 'string' ? settings.buildingStyle : DEFAULT_SETTINGS.buildingStyle,
+    },
+  }
+}
+
+/**
+ * Loads progress from `store` (null when the browser has none). Unreadable
+ * text is copied to `BACKUP_KEY` and empty progress is used; a newer save,
+ * or a store that can't be read, gives empty progress that is never saved.
+ */
+export function loadProgress(store: Store | null): Loaded {
+  let text: string | null
+  try {
+    if (!store) throw new Error('no storage')
+    text = store.getItem(SAVE_KEY)
+  } catch {
+    return { progress: emptyProgress(), canSave: false, note: BLOCKED_NOTE }
+  }
+  if (text === null) return { progress: emptyProgress(), canSave: true, note: null }
+  const parsed = parseProgress(text)
+  if (!('error' in parsed)) return { progress: parsed, canSave: true, note: null }
+  if (parsed.error === NEWER_FILE) return { progress: emptyProgress(), canSave: false, note: NEWER_NOTE }
+  try {
+    store!.setItem(BACKUP_KEY, text)
+  } catch {
+    // Storage that can be read but not written: the game still plays, and the next save reports the failure.
+  }
+  return { progress: emptyProgress(), canSave: true, note: null }
+}
+
+/** Writes `progress` to `store`; false when there is no store or the write fails (blocked, or full). */
+export function saveProgress(store: Store | null, progress: Progress): boolean {
+  if (!store) return false
+  try {
+    store.setItem(SAVE_KEY, JSON.stringify(progress))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** `progress` with a finished game added; a best is never lowered, and a loss (0 stars) changes nothing. */
+export function recordResult(progress: Progress, record: GameRecord, stars: 0 | 1 | 2 | 3): Progress {
+  if (stars === 0) return progress
+  const best = progress.levels[record.level] ?? {}
+  if ((best[record.difficulty] ?? 0) >= stars) return progress
+  return { ...progress, levels: { ...progress.levels, [record.level]: { ...best, [record.difficulty]: stars } } }
+}
+
+/** All stars earned: for each level, the best on any difficulty. At most 30. */
+export function starTotal(progress: Progress): number {
+  let total = 0
+  for (const best of Object.values(progress.levels)) total += Math.max(0, ...Object.values(best))
+  return total
+}
+
+/** The medal for the hardest difficulty a level was won on, or null if it wasn't won. */
+export function bestMedal(best: LevelBest): Medal | null {
+  for (let i = DIFFICULTIES.length - 1; i >= 0; i--) if (best[DIFFICULTIES[i]!] !== undefined) return MEDALS[DIFFICULTIES[i]!]
+  return null
+}
+
+/** Progress as the text of a file the player can keep. */
+export function exportProgress(progress: Progress): string {
+  return JSON.stringify(progress, null, 2)
+}
+
+/** Progress from a file the player chose, or why it can't be used. */
+export function importProgress(text: string): Progress | { error: string } {
+  return parseProgress(text)
+}
