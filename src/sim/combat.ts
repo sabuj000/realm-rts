@@ -11,7 +11,8 @@ import { buildingStats, distanceSqToRect, footprint, isComplete, type Building }
 import type { AttackCommand } from './commands.ts'
 import { findPath, findPathToRect, reachableFrom, type TileRect } from './pathfinding.ts'
 import { Tile, type Terrain, type TilePoint } from './terrain.ts'
-import { statsOf, tileOf, type AttackTask, type Unit, type UnitClass, type UnitKind } from './units.ts'
+import { applyMove, statsOf, tileOf, type AttackTask, type Unit, type UnitClass, type UnitKind } from './units.ts'
+import { towerStatsFor, unitStatsFor } from './upgrades.ts'
 import type { World } from './world.ts'
 
 /** What an attack is aimed at. */
@@ -30,11 +31,12 @@ const MELEE_REACH = 2
 /** What a strike needs to know about its victim. */
 type Defence = { readonly class: UnitClass | 'building'; readonly armor: number }
 
+/** What a strike needs to know about its attacker: its attack, upgrades included, and its bonuses by victim class. */
+export type Attacker = { readonly attack: number; readonly bonus: Readonly<Partial<Record<string, number>>> }
+
 /** Damage one strike by `attacker` does to `target`: attack plus any bonus against its class, minus its armor, at least 1. */
-export function damage(attacker: UnitKind | 'tower', target: Defence): number {
-  if (attacker === 'tower') return Math.max(1, (buildingStats('tower').attack ?? 0) - target.armor)
-  const stats = statsOf(attacker)
-  return Math.max(1, stats.attack + (stats.bonus[target.class] ?? 0) - target.armor)
+export function damage(attacker: Attacker, target: Defence): number {
+  return Math.max(1, attacker.attack + (attacker.bonus[target.class] ?? 0) - target.armor)
 }
 
 /** A target as seen this tick: whose it is, how it defends, and where it is. */
@@ -49,14 +51,15 @@ type Resolved = {
 }
 
 /** Lookup tables for one tick. */
-type Index = { readonly units: ReadonlyMap<number, Unit>; readonly buildings: ReadonlyMap<number, Building> }
+type Index = { readonly units: ReadonlyMap<number, Unit>; readonly buildings: ReadonlyMap<number, Building>; readonly players: World['players'] }
 
 /** The target as it stands now, or null if it is gone. */
 function resolve(index: Index, target: Target): Resolved | null {
   if (target.kind === 'unit') {
     const u = index.units.get(target.id)
     if (!u) return null
-    return { owner: u.owner, defence: { class: statsOf(u.kind).class, armor: statsOf(u.kind).armor }, x: u.x, y: u.y, rect: null }
+    const stats = unitStatsFor(index.players[u.owner], u.kind)
+    return { owner: u.owner, defence: { class: stats.class, armor: stats.armor }, x: u.x, y: u.y, rect: null }
   }
   const b = index.buildings.get(target.id)
   if (!b) return null
@@ -69,12 +72,20 @@ function distanceSqTo(t: Resolved, x: number, y: number): number {
   return t.rect ? distanceSqToRect(t.rect, x, y) : (t.x - x) ** 2 + (t.y - y) ** 2
 }
 
+/** True if a `attacker` unit can attack a target of this kind: healers attack nothing and siege rams only buildings. */
+export function canAttack(attacker: UnitKind, target: 'unit' | 'building'): boolean {
+  const stats = statsOf(attacker)
+  if (stats.class === 'healer') return false
+  return target === 'building' || stats.attacksUnits !== false
+}
+
 /**
  * The enemy nearest (x, y) within `sight`: a unit if any is in sight, else a
- * building. Ties go to the lower id. Null when there is none.
+ * building. Ties go to the lower id. Null when there is none. With `units`
+ * false, enemy units are passed over.
  */
-export function nearestEnemy(world: World, owner: number, x: number, y: number, sight: number): Target | null {
-  const unit = nearestEnemyUnit(world.units, owner, x, y, sight)
+export function nearestEnemy(world: World, owner: number, x: number, y: number, sight: number, units = true): Target | null {
+  const unit = units ? nearestEnemyUnit(world.units, owner, x, y, sight) : null
   if (unit) return { kind: 'unit', id: unit.id }
   let best: Target | null = null
   let bestD = sight * sight
@@ -137,6 +148,31 @@ function pathToFiringSpot(terrain: Terrain, from: TilePoint, target: Resolved, r
   return best ? findPath(terrain, from, best) : null
 }
 
+/**
+ * For a healer on attack-move: walk to within healing range of the nearest
+ * friend in sight who is hurt or fighting, and wait there; with none, go on
+ * to the goal. It keeps its attack-move task, so the group order still holds.
+ */
+function escort(world: World, u: Unit, goal: TilePoint, range: number, sight: number): Unit {
+  let friend: Unit | null = null
+  let bestD = sight * sight
+  for (const v of world.units) {
+    if (v.owner !== u.owner || v.id === u.id || statsOf(v.kind).class === 'healer') continue
+    if (v.task.type !== 'attack' && v.hp >= statsOf(v.kind).hp) continue
+    const d = (v.x - u.x) ** 2 + (v.y - u.y) ** 2
+    if (d < bestD) {
+      friend = v
+      bestD = d
+    }
+  }
+  // Within range less a tile, so a friend who steps back a little stays in reach.
+  const near = Math.max(1, range - 1)
+  if (friend) return bestD <= near * near ? { ...u, path: [] } : { ...u, path: findPath(world.terrain, tileOf(u), tileOf(friend)) ?? [] }
+  const at = tileOf(u)
+  if (u.path.length > 0 || (at.x === goal.x && at.y === goal.y)) return u
+  return { ...u, path: findPath(world.terrain, at, goal) ?? [] }
+}
+
 /** What `u` does when its attack ends: walk on to an attack-move's goal, or else stand idle. */
 function afterAttack(world: World, u: Unit, task: AttackTask): Unit {
   if (!task.goal) return { ...u, path: [], task: { type: 'idle' } }
@@ -149,18 +185,29 @@ export function applyAttack(world: World, command: AttackCommand): World {
   const target = resolve(index, command.target)
   if (!target || target.owner === command.player) return world
   const ids = new Set(command.unitIds)
+  const walkers: number[] = []
   let changed = false
   const units = world.units.map((u) => {
     if (!ids.has(u.id) || u.owner !== command.player) return u
+    // A unit that can't hit this target walks to it instead, so the order still does something visible.
+    if (!canAttack(u.kind, command.target.kind)) {
+      walkers.push(u.id)
+      return u
+    }
     changed = true
     return { ...u, path: [], task: attackTask(command.target) }
   })
-  return changed ? { ...world, units } : world
+  const attacked = changed ? { ...world, units } : world
+  if (walkers.length === 0) return attacked
+  return {
+    ...attacked,
+    units: applyMove(attacked.units, attacked.terrain, { type: 'move', player: command.player, unitIds: walkers, target: { x: target.x, y: target.y } }),
+  }
 }
 
 /** Lookup tables for `world`. */
 function indexOf(world: World): Index {
-  return { units: new Map(world.units.map((u) => [u.id, u])), buildings: new Map(world.buildings.map((b) => [b.id, b])) }
+  return { units: new Map(world.units.map((u) => [u.id, u])), buildings: new Map(world.buildings.map((b) => [b.id, b])), players: world.players }
 }
 
 /** Damage queued this tick, landing all at once at the end of it. */
@@ -177,15 +224,18 @@ function fight(world: World, index: Index, unit: Unit, hits: Hits): Unit {
   let u = ready ? unit : { ...unit, cooldown: unit.cooldown! - 1 }
   let task = u.task
   if (task.type === 'attack' && !resolve(index, task.target)) return afterAttack(world, u, task)
-  const stats = statsOf(u.kind)
+  const stats = unitStatsFor(world.players[u.owner], u.kind)
+  const hitsUnits = stats.attacksUnits !== false
   const now = (world.tick + u.id) % SCAN_EVERY === 0
+  // Healers count their cooldown down in `advanceHealing`.
+  if (stats.class === 'healer') return task.type === 'attackMove' && now ? escort(world, unit, task.goal, stats.range, stats.sight) : unit
   if (task.type === 'attackMove' || (task.type === 'idle' && u.kind !== 'worker' && now)) {
-    const found = nearestEnemy(world, u.owner, u.x, u.y, stats.sight)
+    const found = nearestEnemy(world, u.owner, u.x, u.y, stats.sight, hitsUnits)
     if (found) {
       task = attackTask(found, task.type === 'attackMove' ? task.goal : undefined, true)
       u = { ...u, path: [] } // drop an attack-move's path so the chase plans one to the target
     }
-  } else if (task.type === 'attack' && task.auto && task.target.kind === 'building' && now) {
+  } else if (task.type === 'attack' && task.auto && task.target.kind === 'building' && now && hitsUnits) {
     // A building can wait; enemy units nearby can't. A target the player chose is kept.
     const foe = nearestEnemyUnit(world.units, u.owner, u.x, u.y, stats.sight)
     if (foe) {
@@ -199,7 +249,7 @@ function fight(world: World, index: Index, unit: Unit, hits: Hits): Unit {
   if (distanceSqTo(target, u.x, u.y) <= stats.range * stats.range) {
     if (!ready) return { ...u, path: [], task }
     const pool = task.target.kind === 'unit' ? hits.units : hits.buildings
-    pool.set(task.target.id, (pool.get(task.target.id) ?? 0) + damage(u.kind, target.defence))
+    pool.set(task.target.id, (pool.get(task.target.id) ?? 0) + damage(stats, target.defence))
     if (stats.range > MELEE_REACH) hits.shots.push({ from: { x: u.x, y: u.y }, to: { x: target.x, y: target.y } })
     return { ...u, path: [], task, cooldown: stats.attackTicks - 1 }
   }
@@ -224,7 +274,7 @@ function shoots(b: Building): boolean {
 
 /** One tick for a finished tower: strike the nearest enemy unit in range when ready. Towers never aim at buildings. */
 function guard(world: World, b: Building, hits: Hits): Building {
-  const stats = buildingStats(b.kind)
+  const stats = towerStatsFor(world.players[b.owner])
   const cooldown = b.cooldown ?? 0
   if (cooldown > 0) return { ...b, cooldown: cooldown - 1 }
   const rect = footprint(b)
@@ -232,7 +282,8 @@ function guard(world: World, b: Building, hits: Hits): Building {
   const y = rect.y + rect.h / 2
   const victim = nearestEnemyUnit(world.units, b.owner, x, y, stats.range ?? 0)
   if (!victim) return b
-  const hit = damage('tower', { class: statsOf(victim.kind).class, armor: statsOf(victim.kind).armor })
+  const victimStats = unitStatsFor(world.players[victim.owner], victim.kind)
+  const hit = damage({ attack: stats.attack ?? 0, bonus: {} }, { class: victimStats.class, armor: victimStats.armor })
   hits.units.set(victim.id, (hits.units.get(victim.id) ?? 0) + hit)
   hits.shots.push({ from: { x, y }, to: { x: victim.x, y: victim.y } })
   return { ...b, cooldown: (stats.attackTicks ?? 1) - 1 }

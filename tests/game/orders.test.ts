@@ -1,6 +1,6 @@
 // Tests for what a right-click orders, given what is selected and what is under the pointer.
 import { describe, it, expect } from 'vitest'
-import { placementOrigin, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../../src/game/orders.ts'
+import { ageProblemText, placementOrigin, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../../src/game/orders.ts'
 import { buildingStats } from '../../src/sim/buildings.ts'
 import { Tile, type TilePoint } from '../../src/sim/terrain.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
@@ -77,6 +77,7 @@ describe('rightClickOrder', () => {
 
   it('has a message for every placement problem', () => {
     expect(PROBLEM_TEXT).toEqual({
+      age: 'Needs a later age',
       cost: 'Not enough resources',
       blocked: "Can't build there",
       unit: 'Units are in the way',
@@ -88,7 +89,7 @@ describe('rightClickOrder', () => {
     const w = newWorld()
     expect(trainProblem(w, 0, 6, 'worker')).toBeNull()
     expect(trainProblem(w, 1, 6, 'worker')).toBe("Can't train here")
-    expect(trainProblem({ ...w, players: [{ gatherPercent: 100, stock: { ...w.players[0]!.stock, food: 0 } }] }, 0, 6, 'worker')).toBe('Not enough resources')
+    expect(trainProblem({ ...w, players: [{ gatherPercent: 100, age: 0, researched: [], stock: { ...w.players[0]!.stock, food: 0 } }] }, 0, 6, 'worker')).toBe('Not enough resources')
     const full: World = { ...w, buildings: w.buildings.map((b) => ({ ...b, queue: Array.from({ length: 5 }, () => ({ kind: 'worker' as const, ticksLeft: 240 })) })) }
     expect(trainProblem(full, 0, 6, 'worker')).toBe('The queue is full')
   })
@@ -97,13 +98,20 @@ describe('rightClickOrder', () => {
     const w = newWorld()
     expect(trainProblem(w, 0, 6, 'spearman')).toBe("Can't train here")
     const barracks = { id: 90, owner: 0, kind: 'barracks' as const, x: 20, y: 20, progress: buildingStats('barracks').buildTicks, queue: [], hp: 1100 }
-    const rich: World = { ...w, buildings: [...w.buildings, barracks], players: [{ gatherPercent: 100, stock: { food: 500, wood: 500, gold: 500, stone: 0 } }, w.players[1]!] }
+    const rich: World = { ...w, buildings: [...w.buildings, barracks], players: [{ gatherPercent: 100, age: 0, researched: [], stock: { food: 500, wood: 500, gold: 500, stone: 0 } }, w.players[1]!] }
     expect(trainProblem(rich, 0, 90, 'spearman')).toBeNull()
-    expect(trainProblem(rich, 0, 90, 'swordsman')).toBeNull()
+    expect(trainProblem(rich, 0, 90, 'swordsman')).toBe('Needs Kingdom age')
+    const kingdom: World = { ...rich, players: rich.players.map((p, i) => (i === 0 ? { ...p, age: 1 } : p)) }
+    expect(trainProblem(kingdom, 0, 90, 'swordsman')).toBeNull()
     expect(trainProblem(rich, 0, 90, 'worker')).toBe("Can't train here")
     expect(trainProblem(rich, 0, 90, 'archer')).toBe("Can't train here")
-    const poor: World = { ...rich, players: [{ gatherPercent: 100, stock: { food: 500, wood: 500, gold: 0, stone: 0 } }, w.players[1]!] }
+    const poor: World = { ...rich, players: [{ gatherPercent: 100, age: 1, researched: [], stock: { food: 500, wood: 500, gold: 0, stone: 0 } }, w.players[1]!] }
     expect(trainProblem(poor, 0, 90, 'swordsman')).toBe('Not enough resources')
+  })
+
+  it('ageProblemText names the age', () => {
+    expect(ageProblemText(1)).toBe('Needs Kingdom age')
+    expect(ageProblemText(2)).toBe('Needs Empire age')
   })
 
   it('placementOrigin keeps the pointer inside the ghost, near its middle', () => {

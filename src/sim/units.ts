@@ -9,6 +9,7 @@ import unitStats from '../data/units.json' with { type: 'json' }
 import type { AttackMoveCommand, MoveCommand } from './commands.ts'
 import type { Target } from './combat.ts'
 import type { Cost, ResourceKind } from './economy.ts'
+import type { Age } from './research.ts'
 import { findPath, nearestWalkable } from './pathfinding.ts'
 import { canStep, isWalkable, NEIGHBOURS, PLAYER_START, type Terrain, type TilePoint } from './terrain.ts'
 
@@ -16,11 +17,13 @@ import { canStep, isWalkable, NEIGHBOURS, PLAYER_START, type Terrain, type TileP
 export type UnitKind = keyof typeof unitStats
 
 /** What a unit counts as when damage bonuses are worked out; every building counts as `building`. */
-export type UnitClass = 'worker' | 'infantry' | 'archer' | 'cavalry'
+export type UnitClass = 'worker' | 'infantry' | 'archer' | 'cavalry' | 'healer' | 'siege'
 
 /** Stats for a unit type, from `src/data/units.json`. Distances are in tiles, times in ticks. */
 export type UnitStats = {
   readonly class: UnitClass
+  /** The age a player must have reached to train it. */
+  readonly age: Age
   readonly cost: Cost
   readonly trainTicks: number
   readonly hp: number
@@ -42,6 +45,10 @@ export type UnitStats = {
   /** Workers only: how much one load holds, and ticks per unit gathered. */
   readonly carry?: number
   readonly gatherTicks?: number
+  /** Healers only: hit points restored per heal, once every `attackTicks`. */
+  readonly heal?: number
+  /** False for units that may only attack buildings (siege rams); absent means true. */
+  readonly attacksUnits?: boolean
 }
 
 /**
@@ -56,7 +63,7 @@ export type GatherTask = {
   /** The resource tile, or a tile of the farm. */
   readonly target: TilePoint
   readonly phase: 'toResource' | 'working' | 'toDropOff'
-  /** Ticks spent working toward the next unit of resource. */
+  /** Hundredths of a tick of work done toward the next unit of resource (upgrades add more per tick). */
   readonly timer: number
 }
 

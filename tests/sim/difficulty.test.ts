@@ -10,13 +10,13 @@ describe('difficulty', () => {
   it('settingsOf matches the difficulty table', () => {
     expect(DIFFICULTIES).toEqual(['beginner', 'medium', 'hard'])
     expect(settingsOf('beginner')).toEqual({
-      startStockPercent: 70, gatherPercent: 80, firstAttackTick: 9600, counterPercent: 0, retreatPercent: null, hints: 'always', waveSize: [3, 1], waveInterval: 3600,
+      maxAge: 1, startStockPercent: 70, gatherPercent: 80, firstAttackTick: 9600, counterPercent: 0, retreatPercent: null, hints: 'always', waveSize: [3, 1], waveInterval: 3600,
     })
     expect(settingsOf('medium')).toEqual({
-      startStockPercent: 100, gatherPercent: 100, firstAttackTick: 6000, counterPercent: 50, retreatPercent: null, hints: 'onRequest', waveSize: [5, 2], waveInterval: 3000,
+      maxAge: 2, startStockPercent: 100, gatherPercent: 100, firstAttackTick: 6000, counterPercent: 50, retreatPercent: null, hints: 'onRequest', waveSize: [5, 2], waveInterval: 3000,
     })
     expect(settingsOf('hard')).toEqual({
-      startStockPercent: 130, gatherPercent: 120, firstAttackTick: 3600, counterPercent: 100, retreatPercent: 30, hints: 'never', waveSize: [6, 3], waveInterval: 2400,
+      maxAge: 2, startStockPercent: 130, gatherPercent: 120, firstAttackTick: 3600, counterPercent: 100, retreatPercent: 30, hints: 'never', waveSize: [6, 3], waveInterval: 2400,
     })
   })
 

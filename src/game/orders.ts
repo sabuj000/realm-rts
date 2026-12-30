@@ -4,10 +4,11 @@
  *
  * Pure functions of the world, so they are tested without a browser.
  */
-import { buildingStats, footprint, isComplete, QUEUE_LIMIT, type Building, type BuildingKind, type PlacementProblem } from '../sim/buildings.ts'
+import { buildingStats, footprint, isComplete, placementProblem, QUEUE_LIMIT, type Building, type BuildingKind, type PlacementProblem } from '../sim/buildings.ts'
 import type { Command } from '../sim/commands.ts'
 import { canAfford, resourceOfTile } from '../sim/economy.ts'
 import type { Target } from '../sim/combat.ts'
+import { AGE_NAMES, researchProblem, researchStats, type Age, type ResearchId, type ResearchProblem } from '../sim/research.ts'
 import { statsOf, type UnitKind } from '../sim/units.ts'
 import { unitAt } from './selection.ts'
 import type { TilePoint } from '../sim/terrain.ts'
@@ -15,10 +16,42 @@ import type { World } from '../sim/world.ts'
 
 /** The message shown for each reason a building can't be placed. */
 export const PROBLEM_TEXT: Readonly<Record<PlacementProblem, string>> = {
+  age: 'Needs a later age',
   cost: 'Not enough resources',
   blocked: "Can't build there",
   unit: 'Units are in the way',
   outside: 'Outside the map',
+}
+
+/** The message for something locked until `age`, e.g. "Needs Kingdom age". */
+export function ageProblemText(age: Age): string {
+  return `Needs ${AGE_NAMES[age]} age`
+}
+
+/** The message shown for each reason a research can't start, apart from its age (see `ageProblemText`). */
+const RESEARCH_PROBLEM_TEXT: Readonly<Record<Exclude<ResearchProblem, 'age'>, string>> = {
+  building: "Can't research here",
+  done: 'Already researched',
+  queued: 'Already in progress',
+  full: 'The queue is full',
+  cost: PROBLEM_TEXT.cost,
+}
+
+/** Why `player` can't start research `id` at building `buildingId`, as a message, or null if it can. */
+export function researchProblemText(world: World, player: number, buildingId: number, id: ResearchId): string | null {
+  const problem = researchProblem(world, player, buildingId, id)
+  if (problem === null) return null
+  if (problem !== 'age') return RESEARCH_PROBLEM_TEXT[problem]
+  // An age advance the player is already past is reported as an age problem; to the player it is done.
+  const needs = researchStats(id).age
+  return (world.players[player]?.age ?? 0) >= needs ? RESEARCH_PROBLEM_TEXT.done : ageProblemText(needs)
+}
+
+/** Why `player` can't place a `kind` building at (x, y), as a message, or null if it can. A locked building names the age it needs. */
+export function placementProblemText(world: World, player: number, kind: BuildingKind, x: number, y: number): string | null {
+  const problem = placementProblem(world, player, kind, x, y)
+  if (problem === null) return null
+  return problem === 'age' ? ageProblemText(buildingStats(kind).age) : PROBLEM_TEXT[problem]
 }
 
 /** The building covering the tile under `point`, whoever owns it. */
@@ -85,6 +118,8 @@ function workerOrderAt(world: World, player: number, workers: World['units'], ti
 export function trainProblem(world: World, player: number, buildingId: number, kind: UnitKind): string | null {
   const b = world.buildings.find((x) => x.id === buildingId)
   if (!b || b.owner !== player || !isComplete(b) || !buildingStats(b.kind).trains.includes(kind)) return "Can't train here"
+  const needs = statsOf(kind).age
+  if ((world.players[player]?.age ?? 0) < needs) return ageProblemText(needs)
   if (b.queue.length >= QUEUE_LIMIT) return 'The queue is full'
   const stock = world.players[player]?.stock
   return stock && canAfford(stock, statsOf(kind).cost) ? null : PROBLEM_TEXT.cost

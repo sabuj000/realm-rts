@@ -29,7 +29,7 @@ const SELECTED_COLOR = 0xffffff
 const PROGRESS_COLOR = 0x22c55e
 /** The letter drawn on each kind of building. */
 const LETTERS: Readonly<Record<BuildingKind, string>> = {
-  townCenter: 'T', house: 'H', farm: 'F', lumberCamp: 'L', mine: 'M', barracks: 'B', archeryRange: 'A', stable: 'S', tower: 'W', raiderCamp: 'C',
+  townCenter: 'T', house: 'H', farm: 'F', lumberCamp: 'L', mine: 'M', barracks: 'B', archeryRange: 'A', stable: 'S', tower: 'W', workshop: 'K', raiderCamp: 'C',
 }
 /** Where berry dots sit inside a tile, as fractions of the tile. */
 const BERRY_DOTS = [[0.3, 0.3], [0.7, 0.35], [0.45, 0.7]] as const

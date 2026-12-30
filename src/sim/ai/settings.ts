@@ -7,6 +7,7 @@
 import data from '../../data/ai.json' with { type: 'json' }
 import type { BuildingKind } from '../buildings.ts'
 import type { ResourceKind } from '../economy.ts'
+import type { ResearchId } from '../research.ts'
 import type { UnitKind } from '../units.ts'
 
 /** The opponent's plan. */
@@ -15,8 +16,8 @@ export type AiSettings = {
   readonly workerTarget: number
   /** Percentage of its workers it wants on each resource; in this order ties are broken. */
   readonly gatherShares: Readonly<Record<ResourceKind, number>>
-  /** Buildings in the order it builds them; a kind listed twice means two of them. */
-  readonly buildOrder: readonly BuildingKind[]
+  /** Buildings and research in the order it takes them on; a building kind listed twice means two of them. */
+  readonly buildOrder: readonly (BuildingKind | ResearchId)[]
   /** Soldier kinds it trains in turn when it isn't countering. */
   readonly army: readonly UnitKind[]
   /** It makes its decisions once every this many ticks. */

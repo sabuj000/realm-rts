@@ -1,6 +1,6 @@
 // Tests for the HUD's pure text helpers.
 import { describe, it, expect } from 'vitest'
-import { raidText } from '../../src/ui/hud.ts'
+import { ageMessages, ageText, raidText } from '../../src/ui/hud.ts'
 import { createWorld, type World } from '../../src/sim/world.ts'
 
 describe('hud', () => {
@@ -12,5 +12,20 @@ describe('hud', () => {
     const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
     const camp: World = { ...w, buildings: w.buildings.map((b) => (b.id === 7 ? { ...b, kind: 'raiderCamp' as const } : b)) }
     expect(raidText(camp)).toBe('Next raid 5:00')
+  })
+
+  const withAge = (w: World, player: number, age: 0 | 1 | 2): World => ({ ...w, players: w.players.map((p, i) => (i === player ? { ...p, age } : p)) })
+
+  it("ageText shows the player's age", () => {
+    const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+    expect(ageText(w, 0)).toBe('Settlement age')
+    expect(ageText(withAge(w, 0, 1), 0)).toBe('Kingdom age')
+  })
+
+  it("ageMessages reports both sides' advances", () => {
+    const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+    expect(ageMessages(w, withAge(w, 0, 1))).toEqual(['You reached the Kingdom age'])
+    expect(ageMessages(w, withAge(w, 1, 1))).toEqual(['Your rival reached the Kingdom age'])
+    expect(ageMessages(w, w)).toEqual([])
   })
 })

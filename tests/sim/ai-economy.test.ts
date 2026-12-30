@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { economyCommands, findSite } from '../../src/sim/ai/economy.ts'
 import { buildingStats, footprint, isComplete, population, populationCap, withBuildingTiles } from '../../src/sim/buildings.ts'
 import { Tile } from '../../src/sim/terrain.ts'
+import { researchStats } from '../../src/sim/research.ts'
 import { statsOf } from '../../src/sim/units.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
@@ -31,7 +32,7 @@ describe('AI economy', () => {
     for (const b of w.buildings) {
       if (b.owner !== 1) continue
       if (!startIds.has(b.id)) worth += total(buildingStats(b.kind).cost)
-      for (const q of b.queue) worth += total(statsOf(q.kind).cost)
+      for (const q of b.queue) worth += total('research' in q ? researchStats(q.research).cost : statsOf(q.kind).cost)
     }
     for (const u of w.units) if (u.owner === 1 && !startIds.has(u.id)) worth += total(statsOf(u.kind).cost)
     expect(worth - total(w0.players[1]!.stock)).toBeGreaterThanOrEqual(500)

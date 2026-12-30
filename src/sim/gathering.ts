@@ -13,7 +13,8 @@ import type { ConstructCommand, GatherCommand } from './commands.ts'
 import { add, fullAmount, resourceOfTile, type ResourceKind, type Stock } from './economy.ts'
 import { findPathToRect, reachableFrom, type TileRect } from './pathfinding.ts'
 import { isWalkable, Tile, type Terrain, type TilePoint } from './terrain.ts'
-import { statsOf, tileOf, type GatherTask, type Unit } from './units.ts'
+import { tileOf, type GatherTask, type Unit } from './units.ts'
+import { gatherPercentBonus, unitStatsFor } from './upgrades.ts'
 import type { World } from './world.ts'
 
 /** How far, in tiles, a worker looks for more of a resource when its target runs out. */
@@ -33,6 +34,8 @@ type Work = {
   stocks: Stock[]
   /** Each player's delivery value in percent, from `PlayerState.gatherPercent`. */
   gatherPercents: number[]
+  /** The players, for their upgrades. */
+  players: World['players']
 }
 
 /** True if `b` is a finished farm of `owner` with food left. */
@@ -210,13 +213,17 @@ function gatherTick(work: Work, u: Unit, task: GatherTask): Unit {
   const rect = sourceRect(work.terrain, work.buildings, u.owner, task)
   if (!rect || !isBeside(rect, tileOf(u))) return headToResource(work, u, task)
   // Only workers get gather tasks, and every worker has these stats.
-  const gatherTicks = statsOf(u.kind).gatherTicks!
-  const carry = statsOf(u.kind).carry!
-  if (task.timer + 1 < gatherTicks) return { ...u, task: { ...task, timer: task.timer + 1 } }
+  const owner = work.players[u.owner]
+  const stats = unitStatsFor(owner, u.kind)
+  const carry = stats.carry!
+  // Counted in hundredths of a tick, keeping the remainder, so a 25% faster gatherer is exactly 25% faster.
+  const need = stats.gatherTicks! * 100
+  const progress = task.timer + 100 + gatherPercentBonus(owner, task.kind)
+  if (progress < need) return { ...u, task: { ...task, timer: progress } }
   takeOne(work, u.owner, task)
   // A load of a different resource is dropped, so a worker only ever carries one kind.
   const amount = (u.carrying?.kind === task.kind ? u.carrying.amount : 0) + 1
-  const loaded: Unit = { ...u, carrying: { kind: task.kind, amount }, task: { ...task, timer: 0 } }
+  const loaded: Unit = { ...u, carrying: { kind: task.kind, amount }, task: { ...task, timer: progress - need } }
   return amount >= carry ? headToDropOff(work, loaded, task) : loaded
 }
 
@@ -242,6 +249,7 @@ export function advanceGathering(world: World): World {
     buildings: world.buildings.slice(),
     stocks: world.players.map((p) => p.stock),
     gatherPercents: world.players.map((p) => p.gatherPercent),
+    players: world.players,
   }
   const units = world.units.map((u) => {
     // Walking to deliver at a building that is gone: stop now, keeping the load.

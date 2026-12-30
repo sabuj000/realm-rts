@@ -7,14 +7,16 @@
  * to the session.
  */
 import Phaser from 'phaser'
-import { placementOrigin, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../game/orders.ts'
+import { ageProblemText, placementOrigin, placementProblemText, PROBLEM_TEXT, researchProblemText, rightClickOrder, trainProblem } from '../game/orders.ts'
 import { createSession, type Session } from '../game/session.ts'
 import type { Difficulty } from '../sim/difficulty.ts'
 import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
 import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford } from '../sim/economy.ts'
+import type { ResearchId } from '../sim/research.ts'
 import type { UnitKind } from '../sim/units.ts'
-import { BUILD_KEYS, Hud, TRAIN_KEYS } from '../ui/hud.ts'
+import type { World } from '../sim/world.ts'
+import { ageMessages, BUILD_KEYS, Hud, RESEARCH_KEYS, researchOffered, TRAIN_KEYS } from '../ui/hud.ts'
 import { BuildingLayer } from './BuildingLayer.ts'
 import { minimapToWorldPx, TILE_PX, worldPxToTile } from './coords.ts'
 import { Minimap } from './Minimap.ts'
@@ -55,6 +57,8 @@ export class MapScene extends Phaser.Scene {
   private selectedBuilding: number | null = null
   /** The building being placed, while placement mode is on. */
   private placing: BuildingKind | null = null
+  /** The world as of the last frame, to notice ages reached in between. */
+  private lastWorld: World | null = null
   /** True while attack-move mode waits for a left-click on the map. */
   private attackMoving = false
   private groups: ControlGroups = new Map()
@@ -93,6 +97,7 @@ export class MapScene extends Phaser.Scene {
     this.hud = new Hud(parent, {
       build: (kind) => this.startPlacing(kind),
       train: (kind) => this.train(kind),
+      research: (id) => this.research(id),
       cancelTrain: (index) => {
         if (this.selectedBuilding !== null) this.session.issue({ type: 'cancelTrain', player: HUMAN, buildingId: this.selectedBuilding, index })
       },
@@ -125,6 +130,8 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.scrollY += dy * distance
 
     const world = this.session.world()
+    if (this.lastWorld) for (const text of ageMessages(this.lastWorld, world)) this.hud.showMessage(text)
+    this.lastWorld = world
     // Units and buildings can disappear (a farm runs out); keep only what still exists.
     if (this.selectedBuilding !== null && !world.buildings.some((b) => b.id === this.selectedBuilding)) this.selectedBuilding = null
     if ([...this.selected].some((id) => !world.units.some((u) => u.id === id))) {
@@ -151,8 +158,13 @@ export class MapScene extends Phaser.Scene {
   /** Turns on placement mode for `kind`, if workers are selected and the player can pay. */
   private startPlacing(kind: BuildingKind): void {
     if (this.selectedWorkers().length === 0) return
-    const stock = this.session.world().players[HUMAN]?.stock
-    if (!stock || !canAfford(stock, buildingStats(kind).cost)) {
+    const player = this.session.world().players[HUMAN]
+    const needs = buildingStats(kind).age
+    if (player && player.age < needs) {
+      this.hud.showMessage(ageProblemText(needs))
+      return
+    }
+    if (!player || !canAfford(player.stock, buildingStats(kind).cost)) {
       this.hud.showMessage(PROBLEM_TEXT.cost)
       return
     }
@@ -176,9 +188,9 @@ export class MapScene extends Phaser.Scene {
   private place(p: Phaser.Input.Pointer): void {
     const kind = this.placing!
     const at = placementOrigin(kind, this.tileAt(p.x, p.y))
-    const problem = placementProblem(this.session.world(), HUMAN, kind, at.x, at.y)
+    const problem = placementProblemText(this.session.world(), HUMAN, kind, at.x, at.y)
     if (problem) {
-      this.hud.showMessage(PROBLEM_TEXT[problem])
+      this.hud.showMessage(problem)
       return
     }
     this.session.issue({ type: 'build', player: HUMAN, kind, x: at.x, y: at.y, workerIds: this.selectedWorkers() })
@@ -192,6 +204,14 @@ export class MapScene extends Phaser.Scene {
     const problem = trainProblem(this.session.world(), HUMAN, this.selectedBuilding, kind)
     if (problem) this.hud.showMessage(problem)
     else this.session.issue({ type: 'train', player: HUMAN, buildingId: this.selectedBuilding, kind })
+  }
+
+  /** Queues research `id` at the selected building, or shows why it can't. */
+  private research(id: ResearchId): void {
+    if (this.selectedBuilding === null) return
+    const problem = researchProblemText(this.session.world(), HUMAN, this.selectedBuilding, id)
+    if (problem) this.hud.showMessage(problem)
+    else this.session.issue({ type: 'research', player: HUMAN, buildingId: this.selectedBuilding, research: id })
   }
 
   /** Turns attack-move mode on or off, with a crosshair cursor while it is on. */
@@ -293,8 +313,9 @@ export class MapScene extends Phaser.Scene {
 
   /**
    * Keyboard commands:
-   * - With workers selected, H, F, L, M, B, R, G and T start placing a building.
-   * - With a building selected, Q, E and R train its first, second and third unit kind.
+   * - With workers selected, H, F, L, M, B, R, G, T and K start placing a building.
+   * - With a building selected, Q, E and R train its first, second and third unit kind,
+   *   and Z, X and C start the research its panel lists first, second and third.
    * - With units selected, A starts attack-move: the next left-click on the map gives it.
    * - Ctrl+1–9 or Alt+1–9 saves the selection as a group, and 1–9 selects a
    *   group. Alt is offered because some browsers on Windows keep Ctrl+number
@@ -318,6 +339,12 @@ export class MapScene extends Phaser.Scene {
       const kind = b ? buildingStats(b.kind).trains[i] : undefined
       if (i >= 0 && kind) {
         this.train(kind)
+        return
+      }
+      const r = RESEARCH_KEYS.findIndex((k) => k.code === event.code)
+      const id = b && r >= 0 ? researchOffered(this.session.world(), HUMAN, b.kind)[r] : undefined
+      if (id) {
+        this.research(id)
         return
       }
     }
