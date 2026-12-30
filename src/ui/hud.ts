@@ -6,9 +6,9 @@
  * text rendering from the browser. It only reads the world and reports button
  * presses; the scene turns those into commands.
  */
-import { trainProblem, PROBLEM_TEXT } from '../game/orders.ts'
+import { ageProblemText, researchProblemText, trainProblem, PROBLEM_TEXT } from '../game/orders.ts'
 import { buildingStats, isComplete, population, populationCap, type BuildingKind, type QueueItem } from '../sim/buildings.ts'
-import { researchStats } from '../sim/research.ts'
+import { AGE_NAMES, RESEARCH_IDS, researchStats, type ResearchId } from '../sim/research.ts'
 import { canAfford, RESOURCE_KINDS, type Cost } from '../sim/economy.ts'
 import { TICK_RATE } from '../sim/constants.ts'
 import { nextRaidTick } from '../sim/raids.ts'
@@ -44,7 +44,36 @@ export const BUILD_KEYS: readonly { kind: BuildingKind; key: string; code: strin
   { kind: 'archeryRange', key: 'R', code: 'KeyR' },
   { kind: 'stable', key: 'G', code: 'KeyG' },
   { kind: 'tower', key: 'T', code: 'KeyT' },
+  { kind: 'workshop', key: 'K', code: 'KeyK' },
 ]
+
+/** Hotkeys for a selected building's research buttons, in the order `researchOffered` gives. */
+export const RESEARCH_KEYS: readonly { key: string; code: string }[] = [
+  { key: 'Z', code: 'KeyZ' },
+  { key: 'X', code: 'KeyX' },
+  { key: 'C', code: 'KeyC' },
+]
+
+/** The research a `kind` building offers `player` now: those done there that the player hasn't finished, in data order. */
+export function researchOffered(world: World, player: number, kind: BuildingKind): ResearchId[] {
+  const done = world.players[player]?.researched ?? []
+  return RESEARCH_IDS.filter((id) => researchStats(id).at === kind && !done.includes(id))
+}
+
+/** The player's age for the HUD bar, e.g. "Settlement age". */
+export function ageText(world: World, player: number): string {
+  return `${AGE_NAMES[world.players[player]?.age ?? 0]} age`
+}
+
+/** Messages for every player whose age rose between `before` and `after`: player 0 is "you", the others "your rival". */
+export function ageMessages(before: World, after: World): string[] {
+  const out: string[] = []
+  after.players.forEach((p, i) => {
+    const was = before.players[i]?.age ?? 0
+    if (p.age > was) out.push(`${i === 0 ? 'You' : 'Your rival'} reached the ${AGE_NAMES[p.age]} age`)
+  })
+  return out
+}
 
 /** Hotkeys for a selected building's train buttons, in the order of its `trains` list. */
 export const TRAIN_KEYS: readonly { key: string; code: string }[] = [
@@ -89,6 +118,7 @@ export type HudView = {
 export type HudActions = {
   build(kind: BuildingKind): void
   train(kind: UnitKind): void
+  research(id: ResearchId): void
   cancelTrain(index: number): void
 }
 
@@ -133,6 +163,7 @@ export class Hud {
   private readonly tick: HTMLElement
   private readonly raid: HTMLElement
   private readonly difficulty: HTMLElement
+  private readonly age: HTMLElement
   private readonly panel: HTMLDivElement
   private readonly message: HTMLDivElement
   private readonly actions: HudActions
@@ -163,8 +194,9 @@ export class Hud {
     popItem.append(this.pop)
     this.raid = el('span', 'hud-raid')
     this.difficulty = el('span', 'hud-difficulty')
+    this.age = el('span', 'hud-age')
     this.tick = el('span', 'hud-tick')
-    bar.append(popItem, this.raid, this.difficulty, this.tick)
+    bar.append(popItem, this.raid, this.difficulty, this.age, this.tick)
 
     this.panel = el('div', 'hud-panel')
     this.message = el('div', 'hud-message')
@@ -184,6 +216,7 @@ export class Hud {
     setText(this.raid, raid ?? '')
     const opponent = world.opponents[0]
     setText(this.difficulty, opponent ? DIFFICULTY_TEXT[opponent.difficulty].name : '')
+    setText(this.age, ageText(world, player))
     setText(this.tick, `tick ${world.tick}`)
 
     const key = this.keyFor(view)
@@ -211,7 +244,8 @@ export class Hud {
   /** A short description of what the panel must show, so it is rebuilt only when that changes. */
   private keyFor(view: HudView): string {
     const b = view.world.buildings.find((x) => x.id === view.selectedBuilding)
-    if (b) return `building ${b.id} ${isComplete(b)} ${b.queue.length}`
+    // The research count is in the key so a finished research drops its button.
+    if (b) return `building ${b.id} ${isComplete(b)} ${b.queue.length} ${view.world.players[view.player]?.researched.length ?? 0}`
     const mine = view.world.units.filter((u) => view.selectedUnits.has(u.id) && u.owner === view.player)
     if (mine.some((u) => u.kind === 'worker')) return 'workers'
     return mine.length > 0 ? 'soldiers' : ''
@@ -258,10 +292,12 @@ export class Hud {
     this.panel.append(el('p', 'hud-title', 'Build'), buttons)
     return (view) => {
       const stock = view.world.players[view.player]?.stock
+      const age = view.world.players[view.player]?.age ?? 0
       for (const { kind, cost, button } of items) {
-        const affordable = stock !== undefined && canAfford(stock, cost)
-        setUnavailable(button, !affordable)
-        button.title = affordable ? `Place a ${BUILDING_NAMES[kind].toLowerCase()}` : PROBLEM_TEXT.cost
+        const needs = buildingStats(kind).age
+        const problem = age < needs ? ageProblemText(needs) : stock !== undefined && canAfford(stock, cost) ? null : PROBLEM_TEXT.cost
+        setUnavailable(button, problem !== null)
+        button.title = problem ?? `Place a ${BUILDING_NAMES[kind].toLowerCase()}`
         button.classList.toggle('active', view.placing === kind)
       }
     }
@@ -280,7 +316,8 @@ export class Hud {
         if (now) setText(line, `Under construction: ${Math.floor((100 * now.progress) / stats.buildTicks)}%`)
       }
     }
-    if (stats.trains.length === 0) return () => {}
+    const offered = researchOffered(view.world, view.player, b.kind).slice(0, RESEARCH_KEYS.length)
+    if (stats.trains.length === 0 && offered.length === 0) return () => {}
 
     const buttons = el('div', 'hud-buttons')
     const trainButtons = stats.trains.slice(0, TRAIN_KEYS.length).map((kind, i) => {
@@ -290,6 +327,15 @@ export class Hud {
       button.addEventListener('click', () => this.actions.train(kind))
       buttons.append(button)
       return { kind, button }
+    })
+    const researchButtons = offered.map((id, i) => {
+      const r = researchStats(id)
+      const button = el('button', '', `${r.name} (${RESEARCH_KEYS[i]!.key})`)
+      button.type = 'button'
+      button.append(el('span', 'hud-cost', costText(r.cost)))
+      button.addEventListener('click', () => this.actions.research(id))
+      buttons.append(button)
+      return { id, button }
     })
     const queue = el('div', 'hud-queue')
     const bars = b.queue.map((item, i) => {
@@ -315,6 +361,11 @@ export class Hud {
         const problem = trainProblem(v.world, v.player, now.id, kind)
         setUnavailable(button, problem !== null)
         button.title = problem ?? `Train a ${UNIT_NAMES[kind].toLowerCase()}`
+      }
+      for (const { id, button } of researchButtons) {
+        const problem = researchProblemText(v.world, v.player, now.id, id)
+        setUnavailable(button, problem !== null)
+        button.title = problem ?? researchStats(id).name
       }
       now.queue.forEach((item, i) => {
         const fill = bars[i]

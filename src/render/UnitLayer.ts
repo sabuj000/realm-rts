@@ -87,7 +87,8 @@ export class UnitLayer {
 /**
  * Draws one unit's shape, filled in its owner's colour and outlined: a circle
  * for a worker, a triangle for a spearman, a square for a swordsman, a diamond
- * for an archer, and a circle with an inner ring for cavalry.
+ * for an archer, a circle with an inner ring for cavalry, a plus sign for a
+ * healer, and a wide rounded rectangle for a siege ram.
  */
 function drawShape(g: Phaser.GameObjects.Graphics, kind: UnitKind, x: number, y: number, r: number, color: number): void {
   g.fillStyle(color).lineStyle(2, OUTLINE_COLOR)
@@ -110,6 +111,22 @@ function drawShape(g: Phaser.GameObjects.Graphics, kind: UnitKind, x: number, y:
     case 'cavalry':
       g.fillCircle(x, y, r).strokeCircle(x, y, r).strokeCircle(x, y, r * 0.55)
       return
+    case 'healer': {
+      // A plus sign: two bars a third of the width thick.
+      const t = r * 0.7
+      const points = [
+        [-t / 2, -r], [t / 2, -r], [t / 2, -t / 2], [r, -t / 2], [r, t / 2], [t / 2, t / 2],
+        [t / 2, r], [-t / 2, r], [-t / 2, t / 2], [-r, t / 2], [-r, -t / 2], [-t / 2, -t / 2],
+      ].map(([px, py]) => new Phaser.Math.Vector2(x + px!, y + py!))
+      g.fillPoints(points, true).strokePoints(points, true)
+      return
+    }
+    case 'siegeRam': {
+      const w = r * 2.4
+      const h = r * 1.3
+      g.fillRoundedRect(x - w / 2, y - h / 2, w, h, h / 3).strokeRoundedRect(x - w / 2, y - h / 2, w, h, h / 3)
+      return
+    }
     default:
       g.fillCircle(x, y, r).strokeCircle(x, y, r)
   }
