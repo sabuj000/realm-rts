@@ -95,7 +95,7 @@ function trainCommands(world: World, opponent: Opponent, own: readonly Building[
   const commands: Command[] = []
   let budget: Stock = world.players[player]!.stock
   let room = populationCap(world, player) - population(world, player)
-  let cycle = soldiers.length + own.reduce((n, b) => n + b.queue.filter((q) => statsOf(q.kind).class !== 'worker').length, 0)
+  let cycle = soldiers.length + own.reduce((n, b) => n + b.queue.filter((q) => !('research' in q) && statsOf(q.kind).class !== 'worker').length, 0)
   const { counterPercent } = settingsOf(opponent.difficulty)
   for (const b of own) {
     const trains = buildingStats(b.kind).trains.filter((k) => statsOf(k).class !== 'worker')

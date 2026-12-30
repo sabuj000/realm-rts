@@ -8,6 +8,7 @@
 import type { BuildingKind } from './buildings.ts'
 import type { Target } from './combat.ts'
 import type { UnitKind } from './units.ts'
+import type { ResearchId } from './research.ts'
 
 /** Order some of a player's units to walk to a point. */
 export type MoveCommand = {
@@ -90,4 +91,21 @@ export type AttackCommand = {
 }
 
 /** Any player order. */
-export type Command = MoveCommand | AttackMoveCommand | BuildCommand | ConstructCommand | GatherCommand | TrainCommand | CancelTrainCommand | AttackCommand
+/** Starts a research (an upgrade or an age advance) at one of the player's buildings. */
+export type ResearchCommand = {
+  readonly type: 'research'
+  readonly player: number
+  readonly buildingId: number
+  readonly research: ResearchId
+}
+
+export type Command =
+  | MoveCommand
+  | AttackMoveCommand
+  | BuildCommand
+  | ConstructCommand
+  | GatherCommand
+  | TrainCommand
+  | CancelTrainCommand
+  | AttackCommand
+  | ResearchCommand

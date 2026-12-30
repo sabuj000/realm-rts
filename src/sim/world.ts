@@ -17,6 +17,7 @@ import type { Command } from './commands.ts'
 import { advanceGathering, applyDeliver, applyGather } from './gathering.ts'
 import { ENEMY_START, generateTerrain, PLAYER_START, type Terrain } from './terrain.ts'
 import { opponentCommands } from './ai/opponent.ts'
+import { applyResearch, type Age, type ResearchId } from './research.ts'
 import { advanceRaids } from './raids.ts'
 import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
 
@@ -69,6 +70,10 @@ export type PlayerState = {
   readonly stock: Stock
   /** What this player's deliveries are worth, as a percentage of the load; 100 for the human. */
   readonly gatherPercent: number
+  /** The age this player has reached. */
+  readonly age: Age
+  /** Research this player has finished, in the order it finished. */
+  readonly researched: readonly ResearchId[]
 }
 
 /** Settings for a new game. */
@@ -112,7 +117,10 @@ export function createWorld(config: WorldConfig): World {
     terrain,
     units,
     buildings,
-    players: [{ stock: STARTING_STOCK, gatherPercent: 100 }, { stock: enemyStock, gatherPercent: settings.gatherPercent }],
+    players: [
+      { stock: STARTING_STOCK, gatherPercent: 100, age: 0, researched: [] },
+      { stock: enemyStock, gatherPercent: settings.gatherPercent, age: 0, researched: [] },
+    ],
     nextId: Math.max(...units.map((u) => u.id), ...buildings.map((b) => b.id)) + 1,
     taken: new Map(),
     shots: [],
@@ -140,6 +148,8 @@ function applyCommand(world: World, command: Command): World {
       return applyCancelTrain(world, command)
     case 'attack':
       return applyAttack(world, command)
+    case 'research':
+      return applyResearch(world, command)
     default:
       return world // an unknown order, e.g. from an old replay, changes nothing
   }

@@ -1,0 +1,15 @@
+{
+  "ages": ["Settlement", "Kingdom", "Empire"],
+  "research": {
+    "kingdomAge": { "name": "Advance to the Kingdom age", "at": "townCenter", "age": 0, "cost": { "food": 500, "gold": 200 }, "researchTicks": 1800, "advancesTo": 1, "effects": [] },
+    "empireAge": { "name": "Advance to the Empire age", "at": "townCenter", "age": 1, "cost": { "food": 800, "gold": 600, "stone": 200 }, "researchTicks": 2400, "advancesTo": 2, "effects": [] },
+    "carryingFrames": { "name": "Carrying Frames", "at": "townCenter", "age": 0, "cost": { "food": 100, "wood": 75 }, "researchTicks": 400, "effects": [{ "stat": "carry", "add": 5, "kind": "worker" }] },
+    "keenAxes": { "name": "Keen Axes", "at": "lumberCamp", "age": 0, "cost": { "food": 100, "wood": 50 }, "researchTicks": 500, "effects": [{ "stat": "gatherPercent", "add": 25, "resource": "wood" }] },
+    "sievePans": { "name": "Sieve Pans", "at": "mine", "age": 1, "cost": { "food": 150, "wood": 100 }, "researchTicks": 600, "effects": [{ "stat": "gatherPercent", "add": 25, "resource": "gold" }, { "stat": "gatherPercent", "add": 25, "resource": "stone" }] },
+    "temperedBlades": { "name": "Tempered Blades", "at": "barracks", "age": 1, "cost": { "food": 150, "gold": 100 }, "researchTicks": 700, "effects": [{ "stat": "attack", "add": 2, "class": "infantry" }] },
+    "seasonedBowstaves": { "name": "Seasoned Bowstaves", "at": "archeryRange", "age": 1, "cost": { "wood": 150, "gold": 100 }, "researchTicks": 700, "effects": [{ "stat": "attack", "add": 1, "class": "archer" }, { "stat": "range", "add": 1, "class": "archer" }] },
+    "ridingDrills": { "name": "Riding Drills", "at": "stable", "age": 1, "cost": { "food": 200, "gold": 120 }, "researchTicks": 700, "effects": [{ "stat": "attack", "add": 1, "class": "cavalry" }, { "stat": "armor", "add": 1, "class": "cavalry" }] },
+    "plateShields": { "name": "Plate Shields", "at": "barracks", "age": 2, "cost": { "food": 250, "gold": 200 }, "researchTicks": 900, "effects": [{ "stat": "armor", "add": 2, "class": "infantry" }] },
+    "watchFires": { "name": "Watch Fires", "at": "tower", "age": 2, "cost": { "wood": 150, "stone": 150 }, "researchTicks": 900, "effects": [{ "stat": "attack", "add": 3, "building": "tower" }, { "stat": "range", "add": 1, "building": "tower" }] }
+  }
+}

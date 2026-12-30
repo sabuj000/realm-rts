@@ -15,6 +15,7 @@ import type { World } from '../sim/world.ts'
 
 /** The message shown for each reason a building can't be placed. */
 export const PROBLEM_TEXT: Readonly<Record<PlacementProblem, string>> = {
+  age: 'Needs a later age',
   cost: 'Not enough resources',
   blocked: "Can't build there",
   unit: 'Units are in the way',

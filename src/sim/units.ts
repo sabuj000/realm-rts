@@ -9,6 +9,7 @@ import unitStats from '../data/units.json' with { type: 'json' }
 import type { AttackMoveCommand, MoveCommand } from './commands.ts'
 import type { Target } from './combat.ts'
 import type { Cost, ResourceKind } from './economy.ts'
+import type { Age } from './research.ts'
 import { findPath, nearestWalkable } from './pathfinding.ts'
 import { canStep, isWalkable, NEIGHBOURS, PLAYER_START, type Terrain, type TilePoint } from './terrain.ts'
 
@@ -21,6 +22,8 @@ export type UnitClass = 'worker' | 'infantry' | 'archer' | 'cavalry'
 /** Stats for a unit type, from `src/data/units.json`. Distances are in tiles, times in ticks. */
 export type UnitStats = {
   readonly class: UnitClass
+  /** The age a player must have reached to train it. */
+  readonly age: Age
   readonly cost: Cost
   readonly trainTicks: number
   readonly hp: number

@@ -43,7 +43,7 @@ describe('AI military', () => {
     run({ ...w0, units: [...w0.units, ...riders], nextId: 100 }, 4800, (w) => {
       if (w.tick % 20 !== 0) return
       for (const u of w.units) if (u.owner === 1 && statsOf(u.kind).class === 'infantry') seen.add(u.kind)
-      for (const b of w.buildings) if (b.owner === 1 && b.kind === 'barracks') for (const q of b.queue) seen.add(q.kind)
+      for (const b of w.buildings) if (b.owner === 1 && b.kind === 'barracks') for (const q of b.queue) if (!('research' in q)) seen.add(q.kind)
     })
     expect([...seen]).toEqual(['spearman'])
   })

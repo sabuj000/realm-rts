@@ -7,7 +7,8 @@
  * presses; the scene turns those into commands.
  */
 import { trainProblem, PROBLEM_TEXT } from '../game/orders.ts'
-import { buildingStats, isComplete, population, populationCap, type BuildingKind } from '../sim/buildings.ts'
+import { buildingStats, isComplete, population, populationCap, type BuildingKind, type QueueItem } from '../sim/buildings.ts'
+import { researchStats } from '../sim/research.ts'
 import { canAfford, RESOURCE_KINDS, type Cost } from '../sim/economy.ts'
 import { TICK_RATE } from '../sim/constants.ts'
 import { nextRaidTick } from '../sim/raids.ts'
@@ -22,6 +23,7 @@ const MESSAGE_MS = 3000
 export const BUILDING_NAMES: Readonly<Record<BuildingKind, string>> = {
   townCenter: 'Town center',
   house: 'House',
+  workshop: 'Workshop',
   farm: 'Farm',
   lumberCamp: 'Lumber camp',
   mine: 'Mine',
@@ -97,6 +99,16 @@ export function raidText(world: World): string | null {
   if (next === null) return null
   const seconds = Math.ceil((next - world.tick) / TICK_RATE)
   return `Next raid ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+/** A queue entry's display name, cost and full time in ticks, for a unit or a research alike. */
+function queueItemInfo(item: QueueItem): { name: string; cost: Cost; ticks: number } {
+  if ('research' in item) {
+    const r = researchStats(item.research)
+    return { name: r.name, cost: r.cost, ticks: r.researchTicks }
+  }
+  const s = statsOf(item.kind)
+  return { name: UNIT_NAMES[item.kind], cost: s.cost, ticks: s.trainTicks }
 }
 
 /** Creates an element with a class and optional text. */
@@ -283,8 +295,8 @@ export class Hud {
       bar.append(fill)
       const cancel = el('button', '', '✕')
       cancel.type = 'button'
-      cancel.title = `Cancel and refund ${costText(statsOf(item.kind).cost)}`
-      cancel.setAttribute('aria-label', `Cancel ${UNIT_NAMES[item.kind].toLowerCase()} ${i + 1}`)
+      cancel.title = `Cancel and refund ${costText(queueItemInfo(item).cost)}`
+      cancel.setAttribute('aria-label', `Cancel ${queueItemInfo(item).name.toLowerCase()} ${i + 1}`)
       cancel.addEventListener('click', () => this.actions.cancelTrain(i))
       row.append(bar, cancel)
       queue.append(row)
@@ -302,7 +314,7 @@ export class Hud {
       }
       now.queue.forEach((item, i) => {
         const fill = bars[i]
-        if (fill) fill.style.width = `${i === 0 ? Math.round(100 * (1 - item.ticksLeft / statsOf(item.kind).trainTicks)) : 0}%`
+        if (fill) fill.style.width = `${i === 0 ? Math.round(100 * (1 - item.ticksLeft / queueItemInfo(item).ticks)) : 0}%`
       })
       const full = now.queue.length > 0 && population(v.world, v.player) >= populationCap(v.world, v.player)
       setText(note, full ? 'Population is full: build houses to keep training' : '')

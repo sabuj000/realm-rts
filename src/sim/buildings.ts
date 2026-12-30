@@ -12,6 +12,7 @@ import type { BuildCommand, CancelTrainCommand, ConstructCommand, TrainCommand }
 import { canAfford, refund, spend, type Cost, type ResourceKind } from './economy.ts'
 import { findPathToRect, type TileRect } from './pathfinding.ts'
 import { isWalkable, PLAYER_START, Tile, type Terrain, type TilePoint } from './terrain.ts'
+import { researchStats, type Age, type ResearchId } from './research.ts'
 import { statsOf, type Unit, type UnitKind } from './units.ts'
 import type { World } from './world.ts'
 
@@ -39,15 +40,27 @@ export type Building = {
   readonly cooldown?: number
 }
 
-/** One unit in a building's training queue. */
-export type QueueItem = {
+/** One unit in a building's queue. */
+export type UnitItem = {
   readonly kind: UnitKind
   /** Ticks of training left; counts down only while the owner is below the population cap. */
   readonly ticksLeft: number
 }
 
+/** One research in a building's queue. */
+export type ResearchItem = {
+  readonly research: ResearchId
+  /** Ticks of research left; research is never held up by the population cap. */
+  readonly ticksLeft: number
+}
+
+/** One entry in a building's queue: a unit to train or a research; tell them apart with `'research' in item`. */
+export type QueueItem = UnitItem | ResearchItem
+
 /** Stats for a building type, from `src/data/buildings.json`. */
 export type BuildingStats = {
+  /** The age a player must have reached to place it. */
+  readonly age: Age
   /** Side length in tiles; every building is square. */
   readonly size: number
   readonly cost: Cost
@@ -84,7 +97,7 @@ export const QUEUE_LIMIT: number = data.queueLimit
 export const POPULATION_LIMIT: number = data.populationLimit
 
 /** Why a building can't go somewhere: see `placementProblem`. */
-export type PlacementProblem = 'cost' | 'blocked' | 'unit' | 'outside'
+export type PlacementProblem = 'age' | 'cost' | 'blocked' | 'unit' | 'outside'
 
 /** True once construction is finished. */
 export function isComplete(b: Building): boolean {
@@ -127,6 +140,8 @@ export function withBuildingTiles(terrain: Terrain, rect: TileRect): Terrain {
 export function placementProblem(world: World, player: number, kind: BuildingKind, x: number, y: number): PlacementProblem | null {
   if (!buildingStats(kind).buildable) return 'blocked'
   const owner = world.players[player]
+  // The age first, so a locked building says why even when the player is also short of resources.
+  if (owner && owner.age < buildingStats(kind).age) return 'age'
   if (!owner || !canAfford(owner.stock, buildingStats(kind).cost)) return 'cost'
   const rect = footprint({ kind, x, y })
   if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x + rect.w > world.mapWidth || y + rect.h > world.mapHeight) {
@@ -250,6 +265,7 @@ export function applyTrain(world: World, command: TrainCommand): World {
   if (!b || !owner || b.owner !== command.player || !isComplete(b)) return world
   if (!buildingStats(b.kind).trains.includes(command.kind) || b.queue.length >= QUEUE_LIMIT) return world
   const stats = statsOf(command.kind)
+  if (owner.age < stats.age) return world
   if (!canAfford(owner.stock, stats.cost)) return world
   const queued: Building = { ...b, queue: [...b.queue, { kind: command.kind, ticksLeft: stats.trainTicks }] }
   return {
@@ -259,12 +275,12 @@ export function applyTrain(world: World, command: TrainCommand): World {
   }
 }
 
-/** Applies a cancel order: removes one queued unit and refunds its full cost. */
+/** Applies a cancel order: removes one queued unit or research and refunds its full cost. */
 export function applyCancelTrain(world: World, command: CancelTrainCommand): World {
   const b = world.buildings.find((b) => b.id === command.buildingId)
   const item = b?.queue[command.index]
   if (!b || !item || b.owner !== command.player) return world
-  const cost = statsOf(item.kind).cost
+  const cost = 'research' in item ? researchStats(item.research).cost : statsOf(item.kind).cost
   const rest: Building = { ...b, queue: b.queue.filter((_, i) => i !== command.index) }
   return {
     ...world,
@@ -309,10 +325,19 @@ export function advanceTraining(world: World): World {
   if (!world.buildings.some((b) => b.queue.length > 0)) return world
   let units = world.units
   let nextId = world.nextId
+  let players = world.players
   const caps = new Map<number, number>()
   const buildings = world.buildings.map((b) => {
     const first = b.queue[0]
     if (!first) return b
+    if ('research' in first) {
+      if (first.ticksLeft > 1) return { ...b, queue: [{ ...first, ticksLeft: first.ticksLeft - 1 }, ...b.queue.slice(1)] }
+      const done = researchStats(first.research)
+      players = players.map((p, i) =>
+        i === b.owner ? { ...p, researched: [...p.researched, first.research], age: done.advancesTo ?? p.age } : p,
+      )
+      return { ...b, queue: b.queue.slice(1) }
+    }
     const counts = { ...world, units }
     if (!caps.has(b.owner)) caps.set(b.owner, populationCap(world, b.owner))
     if (population(counts, b.owner) >= caps.get(b.owner)!) return b
@@ -326,5 +351,5 @@ export function advanceTraining(world: World): World {
     units = [...units, unit] // new ids are the largest, so appending keeps units sorted
     return { ...b, queue: b.queue.slice(1) }
   })
-  return { ...world, units, buildings, nextId }
+  return { ...world, units, buildings, nextId, players }
 }
