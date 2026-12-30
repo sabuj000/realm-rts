@@ -11,7 +11,7 @@ import type { Target } from '../sim/combat.ts'
 import { AGE_NAMES, researchProblem, researchStats, type Age, type ResearchId, type ResearchProblem } from '../sim/research.ts'
 import { statsOf, type UnitKind } from '../sim/units.ts'
 import { unitAt } from './selection.ts'
-import { canSee, hasExplored, type Fog } from './fog.ts'
+import { canSee, hasExplored, knownUnits, type Fog } from './fog.ts'
 import type { TilePoint } from '../sim/terrain.ts'
 import type { World } from '../sim/world.ts'
 
@@ -54,14 +54,15 @@ export const UNEXPLORED_TEXT = "You can't build where you haven't explored."
 /**
  * Why `player` can't place a `kind` building at (x, y), as a message, or null
  * if it can. A locked building names the age it needs. With `fog`, every tile
- * it covers must have been explored; the simulation itself doesn't check this.
+ * it covers must have been explored, and units hidden by it don't count, so the
+ * check never gives away an enemy; the simulation still refuses such a spot.
  */
 export function placementProblemText(world: World, player: number, kind: BuildingKind, x: number, y: number, fog?: Fog): string | null {
   if (fog) {
     const size = buildingStats(kind).size
     for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) if (!hasExplored(fog, x + dx, y + dy)) return UNEXPLORED_TEXT
   }
-  const problem = placementProblem(world, player, kind, x, y)
+  const problem = placementProblem(fog ? knownUnits(fog, world) : world, player, kind, x, y)
   if (problem === null) return null
   return problem === 'age' ? ageProblemText(buildingStats(kind).age) : PROBLEM_TEXT[problem]
 }

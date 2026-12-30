@@ -25,7 +25,7 @@ import type { Look } from '../game/unlocks.ts'
 import { paletteFor } from './colors.ts'
 import type { Loaded, Store } from '../save/progress.ts'
 import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
-import { buildingStats, type BuildingKind } from '../sim/buildings.ts'
+import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford } from '../sim/economy.ts'
 import type { ResearchId } from '../sim/research.ts'
 import type { UnitKind } from '../sim/units.ts'
@@ -240,6 +240,11 @@ export class MapScene extends Phaser.Scene {
     const problem = placementProblemText(this.session.world(), HUMAN, kind, at.x, at.y, this.fog)
     if (problem) {
       this.hud.showMessage(problem)
+      return
+    }
+    // A unit hidden by the fog can still block the spot; say so without saying whose.
+    if (placementProblem(this.session.world(), HUMAN, kind, at.x, at.y) !== null) {
+      this.hud.showMessage("Can't build there right now.")
       return
     }
     this.session.issue({ type: 'build', player: HUMAN, kind, x: at.x, y: at.y, workerIds: this.selectedWorkers() })

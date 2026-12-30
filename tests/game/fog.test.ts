@@ -1,6 +1,6 @@
 // Tests for fog of war: what the human side has explored and can see now.
 import { describe, it, expect } from 'vitest'
-import { canSee, createFog, hasExplored, updateFog } from '../../src/game/fog.ts'
+import { canSee, createFog, hasExplored, shotShown, updateFog } from '../../src/game/fog.ts'
 import { levelByNumber } from '../../src/levels/index.ts'
 import { createLevelWorld } from '../../src/sim/level.ts'
 import { createWorld, type World } from '../../src/sim/world.ts'
@@ -78,5 +78,13 @@ describe('fog of war', () => {
       if (kind && canSee(fog, x, y)) seen.add(kind)
     }
     expect([...seen].sort()).toEqual(['food', 'gold', 'stone', 'wood'])
+  })
+
+  it('an arrow from a hidden shooter is not shown', () => {
+    const fog = createFog(level1())
+    const home = { x: 9.5, y: 9.5 }
+    const far = { x: 35.5, y: 35.5 }
+    expect(shotShown(fog, { from: far, to: home })).toBe(false)
+    expect(shotShown(fog, { from: home, to: far })).toBe(true)
   })
 })

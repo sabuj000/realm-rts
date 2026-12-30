@@ -12,6 +12,7 @@ import { buildingStats } from '../sim/buildings.ts'
 import { usedCheats } from '../sim/cheats.ts'
 import { statsOf } from '../sim/units.ts'
 import type { World } from '../sim/world.ts'
+import type { Shot } from '../sim/combat.ts'
 
 const HUMAN = 0
 
@@ -104,6 +105,17 @@ function indexOf(fog: Fog, x: number, y: number): number {
 export function canSee(fog: Fog, x: number, y: number): boolean {
   const i = indexOf(fog, x, y)
   return i >= 0 && fog.visible[i] === 1
+}
+
+/** True if `shot` may be drawn: its shooter stands where the human side sees now, so an arrow never gives away a hidden tower or archer. */
+export function shotShown(fog: Fog, shot: Shot): boolean {
+  return canSee(fog, shot.from.x, shot.from.y)
+}
+
+/** `world` with only the units the human side could know are there: its own team's, and others' in sight. */
+export function knownUnits(fog: Fog, world: World): World {
+  const team = world.teams[HUMAN]
+  return { ...world, units: world.units.filter((u) => world.teams[u.owner] === team || canSee(fog, u.x, u.y)) }
 }
 
 /** True if the tile holding (x, y) has ever been seen; false outside the map. */

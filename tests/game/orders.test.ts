@@ -143,4 +143,16 @@ describe('rightClickOrder', () => {
     expect(placementProblemText(w, 0, 'house', 55, 10, fog)).toBe("You can't build where you haven't explored.")
     expect(placementProblemText(w, 0, 'house', 55, 10)).not.toBe("You can't build where you haven't explored.")
   })
+
+  it('the placement check never reveals a hidden enemy unit', () => {
+    const w = newWorld()
+    const fog = createFog(w)
+    // An explored tile out of sight: explored by hand, as a unit that walked away would leave it.
+    const x = 20, y = 20
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) { fog.explored[(y + dy) * fog.width + x + dx] = 1; fog.visible[(y + dy) * fog.width + x + dx] = 0 }
+    const enemy = w.units.find((u) => u.owner === 1)!
+    const hidden: World = { ...w, units: w.units.map((u) => (u.id === enemy.id ? { ...u, x: x + 0.5, y: y + 0.5 } : u)) }
+    expect(placementProblemText(hidden, 0, 'house', x, y, fog)).toBe(placementProblemText(w, 0, 'house', x, y, fog))
+    expect(placementProblemText(hidden, 0, 'house', x, y)).toBe(PROBLEM_TEXT.unit)
+  })
 })
