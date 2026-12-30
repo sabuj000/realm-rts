@@ -15,24 +15,13 @@ import { nextRaidTick } from '../sim/raids.ts'
 import { statsOf, type UnitKind } from '../sim/units.ts'
 import type { World } from '../sim/world.ts'
 import { DIFFICULTY_TEXT } from './startMenu.ts'
+import { BUILDING_NAMES } from '../game/names.ts'
+
+export { BUILDING_NAMES }
 
 /** How long an error message stays on screen. */
 const MESSAGE_MS = 3000
 
-/** Display names of building types. */
-export const BUILDING_NAMES: Readonly<Record<BuildingKind, string>> = {
-  townCenter: 'Town center',
-  house: 'House',
-  workshop: 'Workshop',
-  farm: 'Farm',
-  lumberCamp: 'Lumber camp',
-  mine: 'Mine',
-  barracks: 'Barracks',
-  archeryRange: 'Archery range',
-  stable: 'Stable',
-  tower: 'Tower',
-  raiderCamp: 'Raider camp',
-}
 
 /** Buildings workers can place, with their hotkeys (matched against `KeyboardEvent.code`). */
 export const BUILD_KEYS: readonly { kind: BuildingKind; key: string; code: string }[] = [

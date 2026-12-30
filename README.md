@@ -2,7 +2,7 @@
 
 An original, open-source real-time strategy game for the web browser. Gather resources, grow a town through three ages, train an army and defeat computer opponents across 10 levels on Beginner, Medium or Hard.
 
-> **Status:** early prototype (milestone 1 of 10). "Realm RTS" is a working title.
+> **Status:** early prototype (milestone 7 of 10). "Realm RTS" is a working title.
 
 ## Play locally
 
@@ -14,6 +14,13 @@ npm run dev
 ```
 
 Then open the address Vite prints (usually http://localhost:5173/realm-rts/).
+
+## Play
+
+The game opens on the campaign: ten levels, each with a short story and one goal, from gathering your first resources to a final battle. Pick a level, then a difficulty (Beginner shows hints; Medium shows them when you press I; Hard shows none). Every level can be picked from the start.
+
+- `?level=3&difficulty=hard` opens a level directly.
+- `?seed=2&difficulty=medium` opens free play on a generated map instead.
 
 ## Develop
 

@@ -1,15 +1,19 @@
 /**
- * Entry point: asks for a difficulty (unless the page address gives one), then
- * starts the Phaser game inside the #game element of index.html.
+ * Entry point: picks what to play, then starts the Phaser game inside the
+ * #game element of index.html. With `?seed=` it is free play on a generated
+ * map; otherwise a campaign level, chosen from the level menu (or `?level=`),
+ * at a difficulty from the difficulty menu (or `?difficulty=`), after its
+ * briefing.
  */
 import Phaser from 'phaser'
-import { MapScene } from './render/MapScene.ts'
+import { levelByNumber } from './levels/index.ts'
+import { MapScene, type GameSetup } from './render/MapScene.ts'
+import { levelFromUrl, showBriefing, showLevelMenu } from './ui/levelMenu.ts'
 import { difficultyFromUrl, showStartMenu } from './ui/startMenu.ts'
 
 /**
  * The seed in the page address (`?seed=123`), if any: the same map again, for
- * reporting bugs and testing. Without one, each visit gets a new map; later
- * milestones let levels choose a fixed seed.
+ * reporting bugs and testing. Without one, the campaign starts instead.
  */
 function seedFromUrl(): number | null {
   const value = new URLSearchParams(window.location.search).get('seed')
@@ -17,7 +21,19 @@ function seedFromUrl(): number | null {
 }
 
 const gameElement = document.getElementById('game')!
-const difficulty = difficultyFromUrl(window.location.search) ?? (await showStartMenu(gameElement))
+const search = window.location.search
+const seed = seedFromUrl()
+let setup: GameSetup
+if (seed !== null) {
+  // Free play on a generated map, as before the campaign existed.
+  setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)) }
+} else {
+  const fromUrl = levelFromUrl(search)
+  const level = (fromUrl !== null ? levelByNumber(fromUrl) : undefined) ?? (await showLevelMenu(gameElement))
+  const difficulty = difficultyFromUrl(search) ?? (await showStartMenu(gameElement))
+  await showBriefing(gameElement, level, difficulty)
+  setup = { kind: 'level', level, difficulty }
+}
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -25,5 +41,5 @@ new Phaser.Game({
   backgroundColor: '#1b1b1b',
   // RESIZE makes the canvas fill the window and follow its size.
   scale: { mode: Phaser.Scale.RESIZE },
-  scene: [new MapScene(seedFromUrl() ?? Date.now(), difficulty)],
+  scene: [new MapScene(setup)],
 })

@@ -10,12 +10,15 @@ import Phaser from 'phaser'
 import { ageProblemText, placementOrigin, placementProblemText, PROBLEM_TEXT, researchProblemText, rightClickOrder, trainProblem } from '../game/orders.ts'
 import { createSession, type Session } from '../game/session.ts'
 import type { Difficulty } from '../sim/difficulty.ts'
+import { createLevelWorld, type Level } from '../sim/level.ts'
+import { TICK_RATE } from '../sim/constants.ts'
+import { showResult } from '../ui/result.ts'
 import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
 import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford } from '../sim/economy.ts'
 import type { ResearchId } from '../sim/research.ts'
 import type { UnitKind } from '../sim/units.ts'
-import type { World } from '../sim/world.ts'
+import { createWorld, type World } from '../sim/world.ts'
 import { ageMessages, BUILD_KEYS, Hud, RESEARCH_KEYS, researchOffered, TRAIN_KEYS } from '../ui/hud.ts'
 import { BuildingLayer } from './BuildingLayer.ts'
 import { minimapToWorldPx, TILE_PX, worldPxToTile } from './coords.ts'
@@ -28,6 +31,11 @@ const MAP_TILES = 64
 const SCROLL_PX_PER_S = 600
 /** The human player's number. */
 const HUMAN = 0
+
+/** What a game plays: free play on a generated map, or a campaign level; either at a difficulty. */
+export type GameSetup =
+  | { readonly kind: 'free'; readonly seed: number; readonly difficulty: Difficulty }
+  | { readonly kind: 'level'; readonly level: Level; readonly difficulty: Difficulty }
 const DRAG_BOX_COLOR = 0xffffff
 /** Placement ghost colours: allowed and not allowed. */
 const GHOST_OK = 0x22c55e
@@ -41,8 +49,9 @@ type ScrollKeys = {
 
 /** Phaser scene for the playable map. */
 export class MapScene extends Phaser.Scene {
-  private readonly seed: number
-  private readonly difficulty: Difficulty
+  private readonly setup: GameSetup
+  /** True once the result screen is up, so it is shown only once. */
+  private resultShown = false
   private session!: Session
   private hud!: Hud
   private keys!: ScrollKeys
@@ -67,16 +76,18 @@ export class MapScene extends Phaser.Scene {
   /** True while the left button is held on the minimap. */
   private steeringMinimap = false
 
-  /** `seed` starts the simulation and `difficulty` sets how the computer opponent plays; the same pair gives the same game. */
-  constructor(seed: number, difficulty: Difficulty) {
+  /** `setup` says what to play: free play from a seed, or a campaign level; the same setup gives the same game. */
+  constructor(setup: GameSetup) {
     super({ key: 'map' })
-    this.seed = seed
-    this.difficulty = difficulty
+    this.setup = setup
   }
 
   /** Builds the session and everything on screen, and wires up input. */
   create(): void {
-    this.session = createSession({ seed: this.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: this.difficulty })
+    const setup = this.setup
+    this.session = createSession(setup.kind === 'level'
+      ? createLevelWorld(setup.level, setup.difficulty)
+      : createWorld({ seed: setup.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: setup.difficulty }))
     const terrain = this.session.world().terrain
     this.ground = new BuildingLayer(this) // seen by both the main camera and the minimap
     this.units = new UnitLayer(this)
@@ -86,6 +97,9 @@ export class MapScene extends Phaser.Scene {
     const main = this.cameras.main
     // Bounds stop the main view at the map's edges.
     main.setBounds(0, 0, terrain.width * TILE_PX, terrain.height * TILE_PX)
+    // A level can put the player anywhere; start the view on their first building.
+    const home = this.session.world().buildings.find((b) => b.owner === HUMAN)
+    if (setup.kind === 'level' && home) main.centerOn((home.x + 1.5) * TILE_PX, (home.y + 1.5) * TILE_PX)
     this.minimap = new Minimap(this, terrain)
     // Each camera draws only its own overlays.
     main.ignore([this.units.onMinimap, this.minimap.viewOutline])
@@ -130,6 +144,7 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.scrollY += dy * distance
 
     const world = this.session.world()
+    this.showResultOnce(world)
     if (this.lastWorld) for (const text of ageMessages(this.lastWorld, world)) this.hud.showMessage(text)
     this.lastWorld = world
     // Units and buildings can disappear (a farm runs out); keep only what still exists.
@@ -369,6 +384,15 @@ export class MapScene extends Phaser.Scene {
       this.selected = new Set(recallGroup(this.groups, key, this.session.world().units))
       this.selectedBuilding = null
     }
+  }
+
+  /** Puts up the result screen the first time a level's mission is settled. */
+  private showResultOnce(world: World): void {
+    const mission = world.mission
+    if (this.resultShown || this.setup.kind !== 'level' || !mission || mission.outcome === 'playing') return
+    this.resultShown = true
+    const parent = this.game.canvas.parentElement
+    if (parent) showResult(parent, this.setup.level, this.setup.difficulty, mission, TICK_RATE)
   }
 
   /** Centres the main view on the map point under a pointer on the minimap. */
