@@ -51,4 +51,10 @@ describe('result screen', () => {
     const view = resultView(rec({ won: false }), 0, { achievements: [], unlocks: [] })
     expect(view).toEqual({ stars: 0, lines: ['Units trained: 7', 'Resources gathered: 1,234'] })
   })
+
+  it('a win that could not be saved says so on the card', () => {
+    const view = resultView(rec(), 2, { achievements: [], unlocks: [] }, true)
+    expect(view.lines.at(-1)).toBe('These stars could not be saved in this browser.')
+    expect(resultView(rec(), 2, { achievements: [], unlocks: [] }).lines).not.toContain('These stars could not be saved in this browser.')
+  })
 })

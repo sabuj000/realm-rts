@@ -46,8 +46,9 @@ export type Store = { getItem(key: string): string | null; setItem(key: string, 
 export type Loaded = { readonly progress: Progress; readonly canSave: boolean; readonly note: string | null }
 
 const DEFAULT_SETTINGS: Settings = { banner: 'blue', buildingStyle: 'plain' }
-const NEWER_NOTE = 'This progress was saved by a newer version of the game, so it won\'t be changed.'
-const BLOCKED_NOTE = 'Progress can\'t be saved in this browser, so it lasts until you close the page.'
+const NEWER_NOTE = 'This progress was saved by a newer version of the game, so it won\'t be changed, and every level is open.'
+const BLOCKED_NOTE = 'Progress can\'t be saved in this browser, so every level is open.'
+const UNREADABLE_NOTE = 'Your saved progress couldn\'t be read, so the campaign starts again. A copy of it was kept.'
 const NEWER_FILE = 'This file comes from a newer version of the game.'
 // Read from the data files, not the achievement and unlock modules, which import this one.
 const ACHIEVEMENT_IDS = new Set(achievementData.map((a) => a.id))
@@ -104,7 +105,8 @@ export function parseProgress(text: string): Progress | { error: string } {
 
 /**
  * Loads progress from `store` (null when the browser has none). Unreadable
- * text is copied to `BACKUP_KEY` and empty progress is used. A newer
+ * text is copied to `BACKUP_KEY` and empty progress is used, with a note
+ * saying so. A newer
  * version's save gives empty progress that is never saved. Storage that
  * can't be read, or can be read but refuses a write (blocked, or full),
  * keeps what was read but marks it unsaveable, with a note for the player.
@@ -127,7 +129,7 @@ export function loadProgress(store: Store | null): Loaded {
   } catch {
     return { progress, canSave: false, note: BLOCKED_NOTE }
   }
-  return { progress, canSave: true, note: null }
+  return { progress, canSave: true, note: 'error' in parsed ? UNREADABLE_NOTE : null }
 }
 
 /** Writes `progress` to `store`; false when there is no store or the write fails (blocked, or full). */
@@ -139,6 +141,40 @@ export function saveProgress(store: Store | null, progress: Progress): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * Both saves in one: the best stars per level and difficulty, every
+ * achievement from either (`stored`'s first), and `mine`'s settings. Used
+ * before a write, so a game finished in one tab doesn't erase what another
+ * tab saved since this one loaded.
+ */
+export function mergeProgress(stored: Progress, mine: Progress): Progress {
+  const levels: Record<number, LevelBest> = { ...stored.levels }
+  for (const [key, best] of Object.entries(mine.levels)) {
+    const n = Number(key)
+    const merged: Partial<Record<Difficulty, 1 | 2 | 3>> = { ...levels[n] }
+    for (const [d, stars] of Object.entries(best) as [Difficulty, 1 | 2 | 3][]) merged[d] = Math.max(merged[d] ?? 0, stars) as 1 | 2 | 3
+    levels[n] = merged
+  }
+  return { version: 1, levels, achievements: [...new Set([...stored.achievements, ...mine.achievements])], settings: mine.settings }
+}
+
+/**
+ * Writes `progress` merged with whatever `store` holds now (see
+ * `mergeProgress`), and returns what was written, or null when the write
+ * failed. An unreadable stored save is replaced.
+ */
+export function saveMerged(store: Store | null, progress: Progress): Progress | null {
+  let merged = progress
+  try {
+    const text = store?.getItem(SAVE_KEY) ?? null
+    const stored = text === null ? null : parseProgress(text)
+    if (stored && !('error' in stored)) merged = mergeProgress(stored, progress)
+  } catch {
+    // Unreadable now: the write below fails too, or replaces it.
+  }
+  return saveProgress(store, merged) ? merged : null
 }
 
 /** `progress` with a finished game added; a best is never lowered, and a loss (0 stars) changes nothing. */

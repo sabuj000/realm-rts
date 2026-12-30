@@ -10,7 +10,7 @@ import { LEVELS, levelByNumber } from '../levels/index.ts'
 import { settingsOf, type Difficulty } from '../sim/difficulty.ts'
 import { LEVEL_COUNT, type Level } from '../sim/level.ts'
 import type { Medal } from '../game/rewards.ts'
-import { bestMedal, starTotal, type Progress } from '../save/progress.ts'
+import { bestMedal, starTotal, type Loaded, type Progress } from '../save/progress.ts'
 import { unlocked } from '../game/unlocks.ts'
 
 /** The level number in a page address's query string (`?level=3`): a whole number 1–10, else null. */
@@ -29,14 +29,18 @@ export function levelForKey(code: string): number | null {
   return digit === 0 ? LEVEL_COUNT : digit
 }
 
-/** True if level `n` can be played: level 1 always, any other once the level before it is won on some difficulty. */
-export function levelOpen(progress: Progress, n: number): boolean {
-  return n === 1 || Object.keys(progress.levels[n - 1] ?? {}).length > 0
+/**
+ * True if level `n` can be played: level 1 always, any other once the level
+ * before it is won on some difficulty. `allOpen` opens every level, for a
+ * browser that can't save, where a win would be forgotten at the next page.
+ */
+export function levelOpen(progress: Progress, n: number, allOpen = false): boolean {
+  return allOpen || n === 1 || Object.keys(progress.levels[n - 1] ?? {}).length > 0
 }
 
 /** The level to start straight away from the page address, or null to show the menu (none given, or not open yet). */
-export function startLevel(progress: Progress, fromUrl: number | null): number | null {
-  return fromUrl !== null && levelOpen(progress, fromUrl) ? fromUrl : null
+export function startLevel(progress: Progress, fromUrl: number | null, allOpen = false): number | null {
+  return fromUrl !== null && levelOpen(progress, fromUrl, allOpen) ? fromUrl : null
 }
 
 /** One line in the level menu: whether it can be picked, and its best stars (on any difficulty) and medal. */
@@ -50,14 +54,14 @@ export type MenuEntry = {
 }
 
 /** The menu's lines, level 1 first; the label starts with the key that picks it. */
-export function menuEntries(progress: Progress): MenuEntry[] {
+export function menuEntries(progress: Progress, allOpen = false): MenuEntry[] {
   return LEVELS.map((l) => {
     const best = progress.levels[l.number] ?? {}
     return {
       number: l.number,
       label: `${l.number % 10}. ${l.title}`,
       goal: goalHeadline(l.goal),
-      open: levelOpen(progress, l.number),
+      open: levelOpen(progress, l.number, allOpen),
       stars: Math.max(0, ...Object.values(best)),
       medal: bestMedal(best),
     }
@@ -71,9 +75,9 @@ export type MenuChoice = { readonly kind: 'level'; readonly number: number } | {
 const freePlayOpen = (progress: Progress) => unlocked(progress).some((u) => u.kind === 'freePlay')
 
 /** What a key does on the level menu, by `KeyboardEvent.code`: digits pick open levels, R the rewards, F free play; null for anything else. */
-export function menuAction(code: string, progress: Progress): MenuChoice | null {
+export function menuAction(code: string, progress: Progress, allOpen = false): MenuChoice | null {
   const n = levelForKey(code)
-  if (n !== null) return levelOpen(progress, n) ? { kind: 'level', number: n } : null
+  if (n !== null) return levelOpen(progress, n, allOpen) ? { kind: 'level', number: n } : null
   if (code === 'KeyR') return { kind: 'rewards' }
   if (code === 'KeyF' && freePlayOpen(progress)) return { kind: 'freePlay' }
   return null
@@ -126,9 +130,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, classNa
 /**
  * Shows the level menu over `parent` and resolves with what the player
  * picked: an open level, the rewards screen (R) or free play (F, once
- * unlocked). The menu removes itself then.
+ * unlocked). The menu removes itself then. `loaded.note`, if any, is shown
+ * at the top; when progress can't be saved, every level is open.
  */
-export function showLevelMenu(parent: HTMLElement, progress: Progress): Promise<{ kind: 'level'; level: Level } | { kind: 'rewards' } | { kind: 'freePlay' }> {
+export function showLevelMenu(parent: HTMLElement, loaded: Loaded): Promise<{ kind: 'level'; level: Level } | { kind: 'rewards' } | { kind: 'freePlay' }> {
+  const progress = loaded.progress
+  const allOpen = !loaded.canSave
   return new Promise((resolve) => {
     const choose = (choice: MenuChoice | null): void => {
       if (!choice) return
@@ -138,15 +145,16 @@ export function showLevelMenu(parent: HTMLElement, progress: Progress): Promise<
         return
       }
       const level = levelByNumber(choice.number)
-      if (!level || !levelOpen(progress, choice.number)) return
+      if (!level || !levelOpen(progress, choice.number, allOpen)) return
       view.close()
       resolve({ kind: 'level', level })
     }
     const pick = (n: number) => choose({ kind: 'level', number: n })
-    const view = screen(parent, (e) => choose(menuAction(e.code, progress)))
+    const view = screen(parent, (e) => choose(menuAction(e.code, progress, allOpen)))
     view.card.append(el('h1', 'Campaign'), el('p', `Pick a level (1–9, 0 for 10) · ${starTotal(progress)} of 30 stars`, 'level-note'))
     const list = el('div', '', 'level-list')
-    for (const entry of menuEntries(progress)) {
+    if (loaded.note) view.card.append(el('p', loaded.note, 'level-hint'))
+    for (const entry of menuEntries(progress, allOpen)) {
       const button = el('button', '', 'level-choice')
       button.type = 'button'
       button.disabled = !entry.open

@@ -13,5 +13,5 @@
   { "id": "rich-realm", "name": "Overflowing Stores", "text": "Win a level after gathering 5,000 resources.", "when": { "type": "win", "check": { "gatheredAtLeast": 5000 } } },
   { "id": "campaign", "name": "The Long Campaign", "text": "Win all ten levels.", "when": { "type": "campaign" } },
   { "id": "campaign-hard", "name": "Unbroken", "text": "Win all ten levels on Hard.", "when": { "type": "campaign", "difficulty": "hard" } },
-  { "id": "all-stars", "name": "A Sky Full of Stars", "text": "Earn all 30 stars.", "when": { "type": "stars", "total": 30 } }
+  { "id": "all-stars", "name": "The Whole Night Sky", "text": "Earn all 30 stars.", "when": { "type": "stars", "total": 30 } }
 ]

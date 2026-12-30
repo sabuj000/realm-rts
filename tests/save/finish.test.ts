@@ -4,6 +4,7 @@ import { levelByNumber } from '../../src/levels/index.ts'
 import type { GameRecord } from '../../src/game/rewards.ts'
 import { finishGame } from '../../src/save/finish.ts'
 import { SAVE_KEY, loadProgress, type Store } from '../../src/save/progress.ts'
+import { menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
 
 function fakeStore(initial: Record<string, string> = {}): Store & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial))
@@ -47,5 +48,24 @@ describe('finishing a game', () => {
     const store = fakeStore({ [SAVE_KEY]: JSON.stringify({ version: 1, levels: { 2: { medium: 2 } }, achievements: ['first-victory'], settings: {} }) })
     const result = finishGame(loadProgress(store), store, level1, win)
     expect(result.news.unlocks.map((u) => u.id)).toEqual(['green'])
+  })
+
+  it('a game finished in a second tab keeps what another tab saved meanwhile', () => {
+    const store = fakeStore()
+    const tabB = loadProgress(store) // B opens before A wins
+    finishGame(loadProgress(store), store, level1, win) // A wins level 1 and saves
+    finishGame(tabB, store, levelByNumber(2)!, { ...win, level: 2, difficulty: 'beginner' })
+    const saved = loadProgress(store).progress
+    expect(saved.levels[1]).toEqual({ medium: 3 })
+    expect(saved.levels[2]?.beginner).toBeGreaterThan(0)
+    expect(saved.achievements).toContain('first-victory')
+  })
+
+  it('with blocked storage a won level opens the next anyway', () => {
+    const blocked: Store = { getItem: () => null, setItem: () => { throw new Error('blocked') } }
+    const loaded = loadProgress(blocked)
+    finishGame(loaded, blocked, level1, win)
+    expect(startLevel(loadProgress(blocked).progress, 2, !loaded.canSave)).toBe(2)
+    expect(menuEntries(loaded.progress, true).every((e) => e.open)).toBe(true)
   })
 })

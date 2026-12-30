@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import type { GameRecord } from '../../src/game/rewards.ts'
 import {
-  BACKUP_KEY, SAVE_KEY, bestMedal, emptyProgress, exportProgress, importProgress, loadProgress, parseProgress, recordResult, saveProgress, starTotal,
+  BACKUP_KEY, SAVE_KEY, bestMedal, mergeProgress, emptyProgress, exportProgress, importProgress, loadProgress, parseProgress, recordResult, saveProgress, starTotal,
   type Progress, type Store,
 } from '../../src/save/progress.ts'
 
@@ -20,8 +20,9 @@ const win = (level: number, difficulty: GameRecord['difficulty']): GameRecord =>
   level, difficulty, won: true, ticks: 100, gathered: 0, soldiersTrained: 0, unitsTrained: 0, lostUnits: 0, lostBuildings: 0, built: {},
 })
 const loss = (level: number): GameRecord => ({ ...win(level, 'hard'), won: false })
-const NEWER = 'This progress was saved by a newer version of the game, so it won\'t be changed.'
-const BLOCKED = 'Progress can\'t be saved in this browser, so it lasts until you close the page.'
+const NEWER = 'This progress was saved by a newer version of the game, so it won\'t be changed, and every level is open.'
+const BLOCKED = 'Progress can\'t be saved in this browser, so every level is open.'
+const UNREADABLE = 'Your saved progress couldn\'t be read, so the campaign starts again. A copy of it was kept.'
 
 describe('progress', () => {
   it('a fresh store gives empty progress that can be saved', () => {
@@ -69,7 +70,7 @@ describe('progress', () => {
       '{"version":1,"levels":{},"achievements":"x","settings":{}}',
     ]) {
       const store = fakeStore({ [SAVE_KEY]: text })
-      expect(loadProgress(store)).toEqual({ progress: emptyProgress(), canSave: true, note: null })
+      expect(loadProgress(store)).toEqual({ progress: emptyProgress(), canSave: true, note: UNREADABLE })
       expect(store.data.get(BACKUP_KEY)).toBe(text)
     }
   })
@@ -110,5 +111,16 @@ describe('progress', () => {
       expect('error' in (importProgress(text) as object)).toBe(true)
     }
     expect(importProgress('{"version":2,"levels":{},"achievements":[],"settings":{}}')).toEqual({ error: 'This file comes from a newer version of the game.' })
+  })
+
+  it('merging keeps the best of both saves', () => {
+    const a: Progress = { ...emptyProgress(), levels: { 1: { hard: 1, medium: 3 } }, achievements: ['first-victory'] }
+    const b: Progress = { ...emptyProgress(), levels: { 1: { hard: 2 }, 2: { beginner: 1 } }, achievements: ['camp-breaker', 'first-victory'], settings: { banner: 'green', buildingStyle: 'plain' } }
+    expect(mergeProgress(a, b)).toEqual({
+      version: 1,
+      levels: { 1: { hard: 2, medium: 3 }, 2: { beginner: 1 } },
+      achievements: ['first-victory', 'camp-breaker'],
+      settings: { banner: 'green', buildingStyle: 'plain' },
+    })
   })
 })

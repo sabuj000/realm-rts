@@ -44,9 +44,9 @@ if (seed !== null) {
   // Free play on a generated map, as before the campaign existed, in the player's chosen look.
   setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)), look: lookOf(loaded.progress.settings) }
 } else {
-  let level = levelByNumber(startLevel(loaded.progress, levelFromUrl(search)) ?? 0)
+  let level = levelByNumber(startLevel(loaded.progress, levelFromUrl(search), !loaded.canSave) ?? 0)
   while (!level) {
-    const choice = await showLevelMenu(gameElement, loaded.progress)
+    const choice = await showLevelMenu(gameElement, loaded)
     if (choice.kind === 'rewards') loaded = await showRewards(gameElement, loaded, store)
     // A new random map each time; the seed in the address lets the player share or replay it.
     else if (choice.kind === 'freePlay') window.location.search = `?seed=${1 + Math.floor(Math.random() * 999_999)}`

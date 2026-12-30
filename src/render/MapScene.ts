@@ -415,10 +415,10 @@ export class MapScene extends Phaser.Scene {
     this.resultShown = true
     const record = recordOf(world, setup.level.number, setup.difficulty)
     const done = finishGame(setup.loaded, setup.store, setup.level, record)
-    // Only a save that should have worked is worth a message; a read-only or blocked save was explained at the start.
-    if (!done.saved && setup.loaded.canSave && done.loaded.progress !== setup.loaded.progress) this.hud.showMessage('Progress could not be saved.')
+    // Only a save that should have worked is worth a line; a read-only or blocked save was explained at the start.
+    const saveFailed = !done.saved && setup.loaded.canSave && done.loaded.progress !== setup.loaded.progress
     const parent = this.game.canvas.parentElement
-    if (parent) showResult(parent, setup.level, setup.difficulty, mission, TICK_RATE, resultView(record, done.stars, done.news))
+    if (parent) showResult(parent, setup.level, setup.difficulty, mission, TICK_RATE, resultView(record, done.stars, done.news, saveFailed))
   }
 
   /** Centres the main view on the map point under a pointer on the minimap. */

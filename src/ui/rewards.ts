@@ -10,7 +10,7 @@ import type { Medal } from '../game/rewards.ts'
 import { UNLOCKS, unlocked, type Unlock } from '../game/unlocks.ts'
 import { LEVELS } from '../levels/index.ts'
 import {
-  bestMedal, exportProgress, importProgress, saveProgress, starTotal, type Loaded, type Progress, type Settings, type Store,
+  bestMedal, exportProgress, importProgress, saveMerged, saveProgress, starTotal, type Loaded, type Progress, type Settings, type Store,
 } from '../save/progress.ts'
 
 /** One line of the screen's unlock list. `needs` says what opens a locked one. */
@@ -111,10 +111,15 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
     }
     window.addEventListener('keydown', onKey)
 
-    /** Keeps `progress`, saving it when allowed, and redraws with `status` under the buttons. */
-    const update = (progress: Progress, status: string): void => {
-      current = { ...current, progress }
-      const saved = current.canSave && saveProgress(store, progress)
+    /**
+     * Keeps `progress`, saving it when allowed, and redraws with `status`
+     * under the buttons. A setting is merged with what another tab may have
+     * saved; an import replaces everything, as the player confirmed.
+     */
+    const update = (progress: Progress, status: string, replace = false): void => {
+      const written = !current.canSave ? null : replace ? (saveProgress(store, progress) ? progress : null) : saveMerged(store, progress)
+      current = { ...current, progress: written ?? progress }
+      const saved = written !== null
       render(saved || !current.canSave ? status : `${status} It could not be saved in this browser.`)
     }
 
@@ -164,7 +169,7 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
         if (!chosen) return
         const result = importProgress(await chosen.text())
         if ('error' in result) render(result.error)
-        else if (window.confirm('Replace your current progress?')) update(result, 'Progress imported.')
+        else if (window.confirm('Replace your current progress?')) update(result, 'Progress imported.', true)
       })
       const actions = el('div', '', 'level-links')
       actions.append(

@@ -39,8 +39,8 @@ export function resultText(level: Level, mission: Mission, tickRate: number): { 
 /** What is new after a game: achievements earned and unlocks opened. */
 export type News = { readonly achievements: readonly Achievement[]; readonly unlocks: readonly Unlock[] }
 
-/** The result screen's rewards part: the stars to draw, and lines for the stats, stars, medal and anything new. */
-export function resultView(record: GameRecord, stars: 0 | 1 | 2 | 3, news: News): { stars: 0 | 1 | 2 | 3; lines: string[] } {
+/** The result screen's rewards part: the stars to draw, and lines for the stats, stars, medal, anything new, and a failed save. */
+export function resultView(record: GameRecord, stars: 0 | 1 | 2 | 3, news: News, saveFailed = false): { stars: 0 | 1 | 2 | 3; lines: string[] } {
   const lines = [`Units trained: ${record.unitsTrained.toLocaleString('en-US')}`, `Resources gathered: ${record.gathered.toLocaleString('en-US')}`]
   if (record.won) {
     const medal = MEDALS[record.difficulty]
@@ -48,6 +48,7 @@ export function resultView(record: GameRecord, stars: 0 | 1 | 2 | 3, news: News)
   }
   for (const a of news.achievements) lines.push(`Achievement: ${a.name}`)
   for (const u of news.unlocks) lines.push(`Unlocked: ${u.name}`)
+  if (saveFailed) lines.push('These stars could not be saved in this browser.')
   return { stars, lines }
 }
 
@@ -89,7 +90,7 @@ export function showResult(parent: HTMLElement, level: Level, difficulty: Diffic
     }
     card.append(row)
   }
-  for (const line of rewards?.lines ?? []) add('p', line, line.startsWith('Achievement') || line.startsWith('Unlocked') ? 'result-news' : 'result-line')
+  for (const line of rewards?.lines ?? []) add('p', line, line.startsWith('Achievement') || line.startsWith('Unlocked') || line.startsWith('These stars') ? 'result-news' : 'result-line')
   const row = document.createElement('div')
   row.className = 'level-links'
   for (const link of links) {
