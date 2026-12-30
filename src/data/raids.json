@@ -1,5 +1,4 @@
 {
-  "firstTick": 6000,
   "interval": 3600,
   "maxUnits": 12,
   "mix": {

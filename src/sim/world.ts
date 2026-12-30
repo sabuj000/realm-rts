@@ -20,7 +20,10 @@ import { ENEMY_START, generateTerrain, PLAYER_START, type Terrain } from './terr
 import { opponentCommands } from './ai/opponent.ts'
 import { applyResearch, type Age, type ResearchId } from './research.ts'
 import { advanceRaids } from './raids.ts'
-import { applyMove, moveUnits, startingUnits, type Unit } from './units.ts'
+import { applyMove, moveUnits, startingUnits, type Unit, type UnitKind } from './units.ts'
+import raidData from '../data/raids.json' with { type: 'json' }
+
+export { hostile } from './teams.ts'
 
 /** Smallest and largest allowed map side, in tiles. */
 const MIN_MAP_SIZE = 16
@@ -54,6 +57,10 @@ export type World = {
   readonly shots: readonly Shot[]
   /** The computer opponents and what they are planning; empty on maps with no enemy. */
   readonly opponents: readonly Opponent[]
+  /** The team of each player, by player number; players on one team never fight each other. */
+  readonly teams: readonly number[]
+  /** When bandit raids leave the camp: the first raid's tick and the ticks between raids. */
+  readonly raids: { readonly firstTick: number; readonly interval: number }
 }
 
 /** A computer-controlled player and the state of its attack plan. */
@@ -75,7 +82,14 @@ export type PlayerState = {
   readonly age: Age
   /** Research this player has finished, in the order it finished. */
   readonly researched: readonly ResearchId[]
+  /** Everything this player has delivered to a drop-off since the start, before nothing is spent. */
+  readonly gathered: Stock
+  /** Units that finished training, by kind. */
+  readonly trained: Readonly<Partial<Record<UnitKind, number>>>
 }
+
+/** No resources: where each player's `gathered` tally starts. */
+export const NOTHING: Stock = { food: 0, wood: 0, gold: 0, stone: 0 }
 
 /** Settings for a new game. */
 export type WorldConfig = {
@@ -119,13 +133,15 @@ export function createWorld(config: WorldConfig): World {
     units,
     buildings,
     players: [
-      { stock: STARTING_STOCK, gatherPercent: 100, age: 0, researched: [] },
-      { stock: enemyStock, gatherPercent: settings.gatherPercent, age: 0, researched: [] },
+      { stock: STARTING_STOCK, gatherPercent: 100, age: 0, researched: [], gathered: NOTHING, trained: {} },
+      { stock: enemyStock, gatherPercent: settings.gatherPercent, age: 0, researched: [], gathered: NOTHING, trained: {} },
     ],
     nextId: Math.max(...units.map((u) => u.id), ...buildings.map((b) => b.id)) + 1,
     taken: new Map(),
     shots: [],
     opponents: enemy ? [{ player: 1, difficulty, wave: 0, nextAttackTick: settings.firstAttackTick }] : [],
+    teams: [0, 1],
+    raids: { firstTick: settings.firstAttackTick, interval: raidData.interval },
   }
 }
 

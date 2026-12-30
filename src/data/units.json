@@ -5,5 +5,6 @@
   "archer": { "age": 0, "class": "archer", "cost": { "wood": 25, "gold": 45 }, "trainTicks": 320, "hp": 30, "attack": 5, "armor": 0, "range": 5, "speed": 0.12, "radius": 0.33, "sight": 7, "attackTicks": 50, "bonus": { "infantry": 4 } },
   "cavalry": { "age": 1, "class": "cavalry", "cost": { "food": 80, "gold": 70 }, "trainTicks": 400, "hp": 110, "attack": 8, "armor": 2, "range": 1.5, "speed": 0.19, "radius": 0.45, "sight": 6, "attackTicks": 40, "bonus": { "archer": 6 } },
   "healer": { "age": 1, "class": "healer", "cost": { "food": 40, "gold": 60 }, "trainTicks": 320, "hp": 30, "attack": 0, "armor": 0, "range": 4, "speed": 0.11, "radius": 0.33, "sight": 6, "attackTicks": 40, "bonus": {}, "heal": 4 },
-  "siegeRam": { "age": 2, "class": "siege", "cost": { "wood": 160, "gold": 75 }, "trainTicks": 500, "hp": 200, "attack": 3, "armor": 4, "range": 1.5, "speed": 0.07, "radius": 0.5, "sight": 4, "attackTicks": 60, "bonus": { "building": 35 }, "attacksUnits": false }
+  "siegeRam": { "age": 2, "class": "siege", "cost": { "wood": 160, "gold": 75 }, "trainTicks": 500, "hp": 200, "attack": 3, "armor": 4, "range": 1.5, "speed": 0.07, "radius": 0.5, "sight": 4, "attackTicks": 60, "bonus": { "building": 35 }, "attacksUnits": false },
+  "caravan": { "age": 0, "class": "caravan", "cost": {}, "trainTicks": 0, "hp": 150, "attack": 0, "armor": 2, "range": 1, "speed": 0.07, "radius": 0.4, "sight": 4, "attackTicks": 40, "bonus": {} }
 }

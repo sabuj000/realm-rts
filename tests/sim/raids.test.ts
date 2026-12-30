@@ -1,7 +1,7 @@
 // Tests for raids: their size, their schedule, and where they march.
 import { describe, it, expect } from 'vitest'
 import { footprint } from '../../src/sim/buildings.ts'
-import { nextRaidTick, raidSize } from '../../src/sim/raids.ts'
+import { nextRaidTick, raidSize, raidsSent } from '../../src/sim/raids.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
 /**
@@ -84,5 +84,19 @@ describe('raids', () => {
     expect(nextRaidTick(at(6000))).toBe(6000)
     expect(nextRaidTick(at(6001))).toBe(9600)
     expect(nextRaidTick(at(9600 + 3600 + 5))).toBe(6000 + 3 * 3600)
+  })
+
+  it('the first raid follows the difficulty', () => {
+    const camp = (difficulty: 'beginner' | 'hard') => {
+      const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64, difficulty })
+      return { ...w, buildings: w.buildings.map((b) => (b.owner === 1 ? { ...b, kind: 'raiderCamp' as const, hp: 1800 } : b)) }
+    }
+    expect(nextRaidTick(camp('hard'))).toBe(3600)
+    expect(nextRaidTick(camp('beginner'))).toBe(9600)
+  })
+
+  it('raidsSent counts raids that have left', () => {
+    const w = { ...at(0), raids: { firstTick: 100, interval: 50 } }
+    expect([99, 100, 149, 150].map((tick) => raidsSent({ ...w, tick }))).toEqual([0, 1, 1, 2])
   })
 })

@@ -13,7 +13,7 @@ function newWorld(researched: ResearchId[] = []): World {
   return { ...w, units: w.units.filter((u) => u.owner === 0), opponents: [], players: w.players.map((p, i) => (i === 0 ? { ...p, researched } : p)) }
 }
 
-const player = (researched: ResearchId[]): PlayerState => ({ stock: { food: 0, wood: 0, stone: 0, gold: 0 }, gatherPercent: 100, age: 2, researched })
+const player = (researched: ResearchId[]): PlayerState => ({ stock: { food: 0, wood: 0, stone: 0, gold: 0 }, gatherPercent: 100, age: 2, researched, gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {} })
 
 /** Sends worker 1 to the forest tile nearest it and reports its first delivered load and the ticks from starting work to delivering it. */
 function firstLoad(w0: World): { amount: number; ticks: number } {

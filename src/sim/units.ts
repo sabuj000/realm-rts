@@ -17,7 +17,7 @@ import { canStep, isWalkable, NEIGHBOURS, PLAYER_START, type Terrain, type TileP
 export type UnitKind = keyof typeof unitStats
 
 /** What a unit counts as when damage bonuses are worked out; every building counts as `building`. */
-export type UnitClass = 'worker' | 'infantry' | 'archer' | 'cavalry' | 'healer' | 'siege'
+export type UnitClass = 'worker' | 'infantry' | 'archer' | 'cavalry' | 'healer' | 'siege' | 'caravan'
 
 /** Stats for a unit type, from `src/data/units.json`. Distances are in tiles, times in ticks. */
 export type UnitStats = {

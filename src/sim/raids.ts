@@ -45,9 +45,15 @@ function campOf(world: World): Building | undefined {
 /** The tick of the next raid, counting this one if a raid is due now; null once the camp is gone. */
 export function nextRaidTick(world: World): number | null {
   if (!campOf(world)) return null
-  if (world.tick <= raidData.firstTick) return raidData.firstTick
-  const k = Math.ceil((world.tick - raidData.firstTick) / raidData.interval)
-  return raidData.firstTick + k * raidData.interval
+  const { firstTick, interval } = world.raids
+  if (world.tick <= firstTick) return firstTick
+  return firstTick + Math.ceil((world.tick - firstTick) / interval) * interval
+}
+
+/** How many raids have left so far, counting one leaving on this tick; only meaningful while the camp stands. */
+export function raidsSent(world: World): number {
+  const { firstTick, interval } = world.raids
+  return world.tick < firstTick ? 0 : Math.floor((world.tick - firstTick) / interval) + 1
 }
 
 /**
@@ -58,7 +64,7 @@ export function nextRaidTick(world: World): number | null {
 export function advanceRaids(world: World): World {
   if (nextRaidTick(world) !== world.tick) return world
   const camp = campOf(world)!
-  const k = (world.tick - raidData.firstTick) / raidData.interval
+  const k = (world.tick - world.raids.firstTick) / world.raids.interval
   let units: readonly Unit[] = world.units
   let nextId = world.nextId
   const spawned: number[] = []
