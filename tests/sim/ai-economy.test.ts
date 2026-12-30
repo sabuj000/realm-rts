@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { findSite } from '../../src/sim/ai/economy.ts'
 import { buildingStats, footprint, isComplete, population, populationCap, withBuildingTiles } from '../../src/sim/buildings.ts'
 import { Tile } from '../../src/sim/terrain.ts'
+import { statsOf } from '../../src/sim/units.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
 const newWorld = (): World => createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
@@ -21,13 +22,19 @@ const enemyWorkers = (w: World) => w.units.filter((u) => u.owner === 1 && u.kind
 describe('AI economy', () => {
   it('the AI trains workers and gathers', () => {
     const w0 = newWorld()
-    const start = w0.players[1]!.stock.food + w0.players[1]!.stock.wood
-    let rose = false
-    const w = run(w0, 2400, (w) => {
-      if (w.tick % 200 === 0 && w.players[1]!.stock.food + w.players[1]!.stock.wood > start) rose = true
-    })
+    const w = run(w0, 2400)
     expect(enemyWorkers(w).length).toBeGreaterThanOrEqual(9)
-    expect(rose).toBe(true)
+    // A working AI spends what it gathers, so count its stock plus what it has paid for since the start.
+    const total = (c: Partial<Record<string, number>>) => Object.values(c).reduce((a: number, n) => a + (n ?? 0), 0)
+    const startIds = new Set([...w0.units, ...w0.buildings].map((x) => x.id))
+    let worth = total(w.players[1]!.stock)
+    for (const b of w.buildings) {
+      if (b.owner !== 1) continue
+      if (!startIds.has(b.id)) worth += total(buildingStats(b.kind).cost)
+      for (const q of b.queue) worth += total(statsOf(q.kind).cost)
+    }
+    for (const u of w.units) if (u.owner === 1 && !startIds.has(u.id)) worth += total(statsOf(u.kind).cost)
+    expect(worth - total(w0.players[1]!.stock)).toBeGreaterThanOrEqual(500)
   })
 
   it('the AI follows its build order', () => {

@@ -7,6 +7,7 @@ import type { Command } from '../commands.ts'
 import type { Rng } from '../rng.ts'
 import type { World } from '../world.ts'
 import { economyCommands } from './economy.ts'
+import { militaryCommands } from './military.ts'
 import { AI } from './settings.ts'
 
 /**
@@ -15,11 +16,16 @@ import { AI } from './settings.ts'
  * ticks (offset by player number) so their work is spread out.
  */
 export function opponentCommands(world: World, rng: Rng): { world: World; commands: Command[] } {
-  void rng // drawn from by the military layer
   const commands: Command[] = []
-  for (const opponent of world.opponents) {
-    if ((world.tick + opponent.player) % AI.decideEvery !== 0 || !world.players[opponent.player]) continue
+  let changed = false
+  const opponents = world.opponents.map((opponent) => {
+    if ((world.tick + opponent.player) % AI.decideEvery !== 0 || !world.players[opponent.player]) return opponent
     commands.push(...economyCommands(world, opponent))
-  }
-  return { world, commands }
+    const military = militaryCommands(world, opponent, rng)
+    commands.push(...military.commands)
+    if (military.opponent !== opponent) changed = true
+    return military.opponent
+  })
+  // Keep the same world object when no plan changed, so unchanged ticks allocate nothing.
+  return { world: changed ? { ...world, opponents } : world, commands }
 }
