@@ -5,7 +5,11 @@ import type { Command } from '../../src/sim/commands.ts'
 import { Tile } from '../../src/sim/terrain.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
-const newWorld = (seed = 1) => createWorld({ seed, mapWidth: 64, mapHeight: 64 })
+/** A 64×64 world with only the player's units and no computer opponent, so totals are the player's alone. */
+const newWorld = (seed = 1): World => {
+  const w = createWorld({ seed, mapWidth: 64, mapHeight: 64 })
+  return { ...w, units: w.units.filter((u) => u.owner === 0), opponents: [] }
+}
 
 /** A build order for player 0. */
 const build = (kind: BuildingKind, x: number, y: number, workerIds: number[] = []): Command =>
@@ -30,11 +34,11 @@ function firstTile(w: World, type: number): { x: number; y: number } {
   throw new Error('no such tile')
 }
 
-/** Places a house at (10, 10) (building 8) with `workers` and returns the ticks until it is complete. */
+/** Places a house at (10, 10) (building 13) with `workers` and returns the ticks until it is complete. */
 function ticksToBuild(workers: number[]): { ticks: number; world: World } {
   let w = step(newWorld(), [build('house', 10, 10, workers)])
   let ticks = 1
-  while (!isComplete(buildingById(w, 8))) {
+  while (!isComplete(buildingById(w, 13))) {
     w = step(w)
     ticks++
     if (ticks > 2000) throw new Error('never finished')
@@ -48,7 +52,7 @@ describe('buildings', () => {
     expect(w.buildings[0]).toEqual({ id: 6, owner: 0, kind: 'townCenter', x: 7, y: 4, progress: 1200, queue: [], hp: 1600 })
     expect(isComplete(w.buildings[0]!)).toBe(true)
     for (let y = 4; y <= 6; y++) for (let x = 7; x <= 9; x++) expect(tileAt(w, x, y)).toBe(Tile.Building)
-    expect(w.nextId).toBe(8) // 7 is the raider camp
+    expect(w.nextId).toBe(13) // 7 is the enemy town center, 8–12 its workers
     expect(populationCap(w, 0)).toBe(5)
     expect(population(w, 0)).toBe(5)
   })
@@ -58,20 +62,20 @@ describe('buildings', () => {
     expect(placementProblem(w0, 0, 'house', 10, 10)).toBeNull()
     const w = step(w0, [build('house', 10, 10)])
     expect(w.players[0]!.stock.wood).toBe(170)
-    expect(buildingById(w, 8)).toEqual({ id: 8, owner: 0, kind: 'house', x: 10, y: 10, progress: 0, queue: [], hp: 500 })
-    expect(w.nextId).toBe(9)
+    expect(buildingById(w, 13)).toEqual({ id: 13, owner: 0, kind: 'house', x: 10, y: 10, progress: 0, queue: [], hp: 500 })
+    expect(w.nextId).toBe(14)
     for (const [x, y] of [[10, 10], [11, 10], [10, 11], [11, 11]] as const) expect(tileAt(w, x, y)).toBe(Tile.Building)
     expect(tileAt(w0, 10, 10)).toBe(Tile.Grass) // the old world's terrain is untouched
   })
 
   it('gives a farm its food', () => {
     const w = step(newWorld(), [build('farm', 10, 10)])
-    expect(buildingById(w, 8).food).toBe(300)
+    expect(buildingById(w, 13).food).toBe(300)
   })
 
   it('placementProblem reports cost, blocked, unit and outside; invalid builds change nothing', () => {
     const w = newWorld(3)
-    const broke: World = { ...w, players: [{ stock: { ...w.players[0]!.stock, wood: 29 } }] }
+    const broke: World = { ...w, players: [{ gatherPercent: 100, stock: { ...w.players[0]!.stock, wood: 29 } }] }
     const water = firstTile(w, Tile.Water)
     const forest = firstTile(w, Tile.Forest)
     const cases: [World, number, number, number, string][] = [
@@ -109,9 +113,9 @@ describe('buildings', () => {
     let w = step(newWorld(), [build('house', 10, 10, [1, 2, 3, 4, 5])])
     for (let t = 0; t < 400; t++) {
       w = step(w)
-      expect(buildingById(w, 8).progress).toBeLessThanOrEqual(300)
+      expect(buildingById(w, 13).progress).toBeLessThanOrEqual(300)
     }
-    expect(buildingById(w, 8).progress).toBe(300)
+    expect(buildingById(w, 13).progress).toBe(300)
     expect(w.units.every((u) => u.task.type === 'idle')).toBe(true)
   })
 
@@ -125,11 +129,11 @@ describe('buildings', () => {
   it('construct sends idle workers to help an unfinished building', () => {
     let w = step(newWorld(), [build('house', 10, 10)])
     w = run(w, 50)
-    expect(buildingById(w, 8).progress).toBe(0) // nobody is building it
-    w = step(w, [{ type: 'construct', player: 0, buildingId: 8, workerIds: [1, 2] }])
-    for (const id of [1, 2]) expect(w.units.find((u) => u.id === id)!.task).toEqual({ type: 'build', buildingId: 8 })
+    expect(buildingById(w, 13).progress).toBe(0) // nobody is building it
+    w = step(w, [{ type: 'construct', player: 0, buildingId: 13, workerIds: [1, 2] }])
+    for (const id of [1, 2]) expect(w.units.find((u) => u.id === id)!.task).toEqual({ type: 'build', buildingId: 13 })
     w = run(w, 250)
-    expect(isComplete(buildingById(w, 8))).toBe(true)
+    expect(isComplete(buildingById(w, 13))).toBe(true)
   })
 
   it('ignores construct on a complete building or someone else\'s units', () => {
@@ -151,13 +155,13 @@ describe('buildings', () => {
   })
 
   it('a raider camp or town center cannot be placed', () => {
-    const w = { ...newWorld(), players: [{ stock: { food: 9999, wood: 9999, stone: 9999, gold: 9999 } }] }
+    const w = { ...newWorld(), players: [{ gatherPercent: 100, stock: { food: 9999, wood: 9999, stone: 9999, gold: 9999 } }] }
     expect(placementProblem(w, 0, 'raiderCamp', 10, 10)).toBe('blocked')
     expect(placementProblem(w, 0, 'townCenter', 10, 10)).toBe('blocked')
   })
 
   it('a barracks costs 175 wood and is 3×3', () => {
-    const w = { ...newWorld(), players: [{ stock: { food: 0, wood: 200, stone: 0, gold: 0 } }] }
+    const w = { ...newWorld(), players: [{ gatherPercent: 100, stock: { food: 0, wood: 200, stone: 0, gold: 0 } }] }
     const after = step(w, [build('barracks', 11, 10)])
     expect(after.players[0]!.stock.wood).toBe(25)
     expect(footprint(after.buildings.find((b) => b.kind === 'barracks')!)).toEqual({ x: 11, y: 10, w: 3, h: 3 })

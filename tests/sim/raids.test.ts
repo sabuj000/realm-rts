@@ -4,8 +4,21 @@ import { footprint } from '../../src/sim/buildings.ts'
 import { nextRaidTick, raidSize } from '../../src/sim/raids.ts'
 import { createWorld, step, type World } from '../../src/sim/world.ts'
 
-/** A 64×64 world on seed 1, jumped forward to `tick`. */
-const at = (tick: number): World => ({ ...createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 }), tick })
+/**
+ * A 64×64 world on seed 1 set up like a raid level, jumped forward to `tick`:
+ * the enemy's town center is swapped for a raider camp on the same tiles, and
+ * there are no enemy workers and no computer opponent.
+ */
+const at = (tick: number): World => {
+  const w = createWorld({ seed: 1, mapWidth: 64, mapHeight: 64 })
+  return {
+    ...w,
+    tick,
+    units: w.units.filter((u) => u.owner === 0),
+    buildings: w.buildings.map((b) => (b.owner === 1 ? { ...b, kind: 'raiderCamp' as const, hp: 1800 } : b)),
+    opponents: [],
+  }
+}
 
 /** The centre of a building of `kind`, in tiles. */
 const centreOf = (w: World, kind: string) => {

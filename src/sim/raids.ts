@@ -9,6 +9,7 @@ import raidData from '../data/raids.json' with { type: 'json' }
 import { footprint, spawnTile, type Building } from './buildings.ts'
 import { applyMove, statsOf, type Unit, type UnitKind } from './units.ts'
 import type { World } from './world.ts'
+import { targetBuilding } from './ai/military.ts'
 
 /** How many of each kind a raid brings: `floor(base + perRaid × k)`. */
 const mix = raidData.mix as unknown as Readonly<Partial<Record<UnitKind, readonly [number, number]>>>
@@ -49,23 +50,6 @@ export function nextRaidTick(world: World): number | null {
   return raidData.firstTick + k * raidData.interval
 }
 
-/** Squared distance between the centres of two buildings. */
-function gapSq(a: Building, b: Building): number {
-  const ra = footprint(a)
-  const rb = footprint(b)
-  return (2 * ra.x + ra.w - 2 * rb.x - rb.w) ** 2 + (2 * ra.y + ra.h - 2 * rb.y - rb.h) ** 2
-}
-
-/** What a raid marches on: the defender's town center, else their building nearest the camp (lower id on a tie). */
-function raidTarget(world: World, camp: Building): Building | undefined {
-  const theirs = world.buildings.filter((b) => b.owner === DEFENDER)
-  const tc = theirs.find((b) => b.kind === 'townCenter')
-  if (tc) return tc
-  let best: Building | undefined
-  for (const b of theirs) if (!best || gapSq(b, camp) < gapSq(best, camp)) best = b
-  return best
-}
-
 /**
  * On a raid tick, while the camp stands, spawns the raid beside the camp and
  * sends it to attack-move on the target building's centre. Raiders that find
@@ -89,7 +73,8 @@ export function advanceRaids(world: World): World {
       spawned.push(unit.id)
     }
   }
-  const target = raidTarget(world, camp)
+  const r0 = footprint(camp)
+  const target = targetBuilding(world, RAIDER, DEFENDER, { x: r0.x + r0.w / 2, y: r0.y + r0.h / 2 })
   if (target && spawned.length > 0) {
     const r = footprint(target)
     units = applyMove(units, world.terrain, { type: 'attackMove', player: RAIDER, unitIds: spawned, target: { x: r.x + r.w / 2, y: r.y + r.h / 2 } })

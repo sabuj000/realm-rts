@@ -9,6 +9,7 @@
 import Phaser from 'phaser'
 import { placementOrigin, PROBLEM_TEXT, rightClickOrder, trainProblem } from '../game/orders.ts'
 import { createSession, type Session } from '../game/session.ts'
+import type { Difficulty } from '../sim/difficulty.ts'
 import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
 import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford } from '../sim/economy.ts'
@@ -39,6 +40,7 @@ type ScrollKeys = {
 /** Phaser scene for the playable map. */
 export class MapScene extends Phaser.Scene {
   private readonly seed: number
+  private readonly difficulty: Difficulty
   private session!: Session
   private hud!: Hud
   private keys!: ScrollKeys
@@ -61,15 +63,16 @@ export class MapScene extends Phaser.Scene {
   /** True while the left button is held on the minimap. */
   private steeringMinimap = false
 
-  /** `seed` starts the simulation; the same seed gives the same game. */
-  constructor(seed: number) {
+  /** `seed` starts the simulation and `difficulty` sets how the computer opponent plays; the same pair gives the same game. */
+  constructor(seed: number, difficulty: Difficulty) {
     super({ key: 'map' })
     this.seed = seed
+    this.difficulty = difficulty
   }
 
   /** Builds the session and everything on screen, and wires up input. */
   create(): void {
-    this.session = createSession({ seed: this.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES })
+    this.session = createSession({ seed: this.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: this.difficulty })
     const terrain = this.session.world().terrain
     this.ground = new BuildingLayer(this) // seen by both the main camera and the minimap
     this.units = new UnitLayer(this)
