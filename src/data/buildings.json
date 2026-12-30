@@ -4,7 +4,7 @@
   "populationLimit": 100,
   "queueLimit": 5,
   "buildings": {
-    "townCenter": { "age": 0, "size": 3, "cost": { "wood": 300, "stone": 200 }, "buildTicks": 1200, "population": 5, "dropOff": ["food", "wood", "stone", "gold"], "food": 0, "trains": ["worker"], "hp": 1600, "armor": 4, "buildable": false, "sight": 4 },
+    "townCenter": { "age": 0, "size": 3, "cost": { "wood": 300, "stone": 200 }, "buildTicks": 1200, "population": 5, "dropOff": ["food", "wood", "stone", "gold"], "food": 0, "trains": ["worker"], "hp": 1600, "armor": 4, "buildable": false, "sight": 12 },
     "house": { "age": 0, "size": 2, "cost": { "wood": 30 }, "buildTicks": 300, "population": 5, "dropOff": [], "food": 0, "trains": [], "hp": 500, "armor": 3, "buildable": true, "sight": 4 },
     "farm": { "age": 0, "size": 2, "cost": { "wood": 60 }, "buildTicks": 300, "population": 0, "dropOff": [], "food": 300, "trains": [], "hp": 400, "armor": 2, "buildable": true, "sight": 4 },
     "lumberCamp": { "age": 0, "size": 2, "cost": { "wood": 100 }, "buildTicks": 400, "population": 0, "dropOff": ["wood"], "food": 0, "trains": [], "hp": 700, "armor": 3, "buildable": true, "sight": 4 },

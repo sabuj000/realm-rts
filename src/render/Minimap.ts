@@ -28,7 +28,8 @@ export class Minimap {
     this.camera.setZoom(MINIMAP_SIZE / Math.max(this.mapPx.width, this.mapPx.height))
     this.camera.setOrigin(0, 0)
     this.viewOutline = scene.add.graphics()
-    this.frame = scene.add.graphics().setScrollFactor(0)
+    // Above the fog (2.4) and units (3), so the frame shows over unexplored black.
+    this.frame = scene.add.graphics().setScrollFactor(0).setDepth(6)
     this.layout(scene.scale.width, scene.scale.height)
   }
 

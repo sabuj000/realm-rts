@@ -4,6 +4,7 @@ import { canSee, createFog, hasExplored, updateFog } from '../../src/game/fog.ts
 import { levelByNumber } from '../../src/levels/index.ts'
 import { createLevelWorld } from '../../src/sim/level.ts'
 import { createWorld, type World } from '../../src/sim/world.ts'
+import { resourceOfTile } from '../../src/sim/economy.ts'
 
 const level1 = (): World => createLevelWorld(levelByNumber(1)!, 'medium')
 
@@ -61,9 +62,21 @@ describe('fog of war', () => {
     expect(updateFog(fog, w)).toBe(false)
   })
 
-  it('buildings see 4 tiles, towers 8', async () => {
+  it('buildings see 4 tiles, towers 8, town centres 12', async () => {
     const { buildingStats } = await import('../../src/sim/buildings.ts')
     expect(buildingStats('house').sight).toBe(4)
     expect(buildingStats('tower').sight).toBe(8)
+    expect(buildingStats('townCenter').sight).toBe(12)
+  })
+
+  it('level 1 starts with some of every resource in sight', () => {
+    const w = level1()
+    const fog = createFog(w)
+    const seen = new Set<string>()
+    for (let y = 0; y < w.mapHeight; y++) for (let x = 0; x < w.mapWidth; x++) {
+      const kind = resourceOfTile(w.terrain.tiles[y * w.mapWidth + x]!)
+      if (kind && canSee(fog, x, y)) seen.add(kind)
+    }
+    expect([...seen].sort()).toEqual(['food', 'gold', 'stone', 'wood'])
   })
 })

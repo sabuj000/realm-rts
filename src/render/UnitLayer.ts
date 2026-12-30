@@ -12,6 +12,7 @@ import { statsOf, type UnitKind } from '../sim/units.ts'
 import { drawHealthBar } from './healthBar.ts'
 import { TILE_PX } from './coords.ts'
 import { colorOf, PLAYER_COLORS } from './colors.ts'
+import { canSee, type Fog } from '../game/fog.ts'
 
 /** The caravan's cart, whatever its owner. */
 const CARAVAN_COLOR = 0x92400e
@@ -43,12 +44,18 @@ export class UnitLayer {
     this.onMinimap = scene.add.graphics().setDepth(3)
   }
 
-  /** Redraws all units, blending each unit's position from `previous` to `current` by `alpha` (0 to 1). */
-  draw(previous: World, current: World, alpha: number, selected: ReadonlySet<number>): void {
+  /**
+   * Redraws all units, blending each unit's position from `previous` to
+   * `current` by `alpha` (0 to 1). With `fog`, units of other teams are drawn
+   * only where the human side sees now, and arrows only with an end in sight.
+   */
+  draw(previous: World, current: World, alpha: number, selected: ReadonlySet<number>, fog?: Fog): void {
     const before = new Map(previous.units.map((u) => [u.id, u]))
     this.onMap.clear()
     this.onMinimap.clear()
-    const drawn = current.units.map((u) => {
+    const team = current.teams[0]
+    const shown = fog ? current.units.filter((u) => current.teams[u.owner] === team || canSee(fog, u.x, u.y)) : current.units
+    const drawn = shown.map((u) => {
       const old = before.get(u.id) ?? u // a unit created this tick has no earlier position
       return { u, x: (old.x + (u.x - old.x) * alpha) * TILE_PX, y: (old.y + (u.y - old.y) * alpha) * TILE_PX }
     })
@@ -79,6 +86,7 @@ export class UnitLayer {
       this.onMinimap.fillStyle(color).fillCircle(x, y, MINIMAP_DOT_PX)
     }
     for (const shot of current.shots) {
+      if (fog && !canSee(fog, shot.from.x, shot.from.y) && !canSee(fog, shot.to.x, shot.to.y)) continue
       const x1 = shot.from.x * TILE_PX
       const y1 = shot.from.y * TILE_PX
       const x2 = x1 + (shot.to.x * TILE_PX - x1) * SHOT_REACH
