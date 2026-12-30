@@ -14,6 +14,9 @@ import { createLevelWorld, type Level } from '../sim/level.ts'
 import { TICK_RATE } from '../sim/constants.ts'
 import { resultView, showResult } from '../ui/result.ts'
 import { levelOpen } from '../ui/levelMenu.ts'
+import { CheatConsole } from '../ui/cheatConsole.ts'
+import { canOpenConsole, cheatFor, cheatReply } from '../game/cheats.ts'
+import { usedCheats } from '../sim/cheats.ts'
 import { createFog, updateFog, type Fog } from '../game/fog.ts'
 import { FogLayer } from './FogLayer.ts'
 import { recordOf } from '../game/rewards.ts'
@@ -71,6 +74,7 @@ export class MapScene extends Phaser.Scene {
   private keys!: ScrollKeys
   private ground!: BuildingLayer
   private units!: UnitLayer
+  private cheatConsole!: CheatConsole
   /** What the player has explored and sees; updated each frame, drawn only when it changes. */
   private fog!: Fog
   private fogLayer!: FogLayer
@@ -146,6 +150,10 @@ export class MapScene extends Phaser.Scene {
     if (!keyboard) throw new Error('Keyboard input is not available')
     this.keys = { arrows: keyboard.createCursorKeys(), wasd: keyboard.addKeys('W,S,D') as ScrollKeys['wasd'] }
     keyboard.on('keydown', (event: KeyboardEvent) => this.onKey(event))
+    this.cheatConsole = new CheatConsole(parent, (typed) => this.enterCode(typed), () => {
+      keyboard.enabled = true
+      keyboard.resetKeys() // a key held when the console opened would otherwise stay down
+    })
 
     this.input.mouse?.disableContextMenu() // right-click gives orders, not the browser menu
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointerDown(p))
@@ -183,7 +191,7 @@ export class MapScene extends Phaser.Scene {
     this.units.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected, this.fog)
     this.drawGhost()
     this.minimap.drawView(this.cameras.main)
-    this.hud.update({ world, player: HUMAN, selectedUnits: this.selected, selectedBuilding: this.selectedBuilding, placing: this.placing })
+    this.hud.update({ world, player: HUMAN, selectedUnits: this.selected, selectedBuilding: this.selectedBuilding, placing: this.placing, cheated: usedCheats(world, HUMAN).length > 0 })
   }
 
   /** The tile coordinates (fractional) under a screen point. */
@@ -352,6 +360,15 @@ export class MapScene extends Phaser.Scene {
     this.selected = new Set(shift ? [...this.selected, ...picked] : picked)
   }
 
+  /** Uses the code `typed` in the console, if it is one, and says what happened. */
+  private enterCode(typed: string): void {
+    if (typed.trim() === '') return
+    const world = this.session.world()
+    const id = cheatFor(typed)
+    if (id) this.session.issue({ type: 'cheat', player: HUMAN, cheat: id })
+    this.hud.showMessage(cheatReply(world, id))
+  }
+
   /**
    * Keyboard commands:
    * - With workers selected, H, F, L, M, B, R, G, T and K start placing a building.
@@ -365,6 +382,14 @@ export class MapScene extends Phaser.Scene {
    * - I opens or closes the level's hint, where the difficulty gives hints on request.
    */
   private onKey(event: KeyboardEvent): void {
+    const plainKey = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
+    if ((event.code === 'Enter' || event.code === 'NumpadEnter') && plainKey) {
+      if (!canOpenConsole(this.session.world())) return
+      // Off while typing: no shortcuts, and arrows and WASD don't scroll.
+      this.input.keyboard!.enabled = false
+      this.cheatConsole.open()
+      return
+    }
     if (event.code === 'Escape') {
       if (this.placing) this.placing = null
       else if (this.attackMoving) this.setAttackMoving(false)

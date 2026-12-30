@@ -22,11 +22,29 @@ The game opens on the campaign: ten levels, each with a short story and one goal
 - `?level=3&difficulty=hard` opens a level directly, once it is open.
 - `?seed=2&difficulty=medium` opens free play on a generated map instead.
 
+The map starts dark. Unexplored land is black, and land you have explored but can't see right now is greyed out; your units and buildings light up what is around them.
+
 ### Rewards and saves
 
 Winning a level earns one to three stars: one for the win, one for finishing in time, and one for that level's bonus goal (shown on the briefing). The difficulty you won on earns a medal: bronze for Beginner, silver for Medium, gold for Hard. Stars add up to 30 and unlock banner colours for your side and new building styles; winning level 10 unlocks free play. There are also 15 achievements to earn. Press R on the level menu to see them all and to choose your banner and building style.
 
 Progress is saved automatically in this browser's local storage, on this device only. Clearing your browser data deletes it, so use **Export progress** on the rewards screen to keep a copy in a file, and **Import progress** to bring it back, on this or another browser. If a save can't be read, the game starts fresh and keeps a copy of the old one under `realm-rts.progress.backup`.
+
+### Cheats
+
+Press Enter, type a code and press Enter again. Codes ignore capital letters and extra spaces.
+
+| Code | Effect |
+| --- | --- |
+| `full larder` | +1000 food |
+| `timber` | +1000 wood |
+| `bedrock` | +1000 stone |
+| `golden hour` | +1000 gold |
+| `clear skies` | lifts the fog for the rest of the game |
+| `quick hands` | your buildings under construction finish at once, now and for the rest of the game |
+| `victory now` | wins the level |
+
+Using any code marks the game as cheated, and a "Cheats on" badge shows. You can still win, but a cheated game earns no stars, medals, achievements or unlocks, and doesn't open the next level. Play the level again without codes to earn them.
 
 ## Develop
 

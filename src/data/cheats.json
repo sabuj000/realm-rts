@@ -1,0 +1,9 @@
+[
+  { "id": "full-larder", "words": "full larder", "reply": "+1000 food" },
+  { "id": "timber", "words": "timber", "reply": "+1000 wood" },
+  { "id": "bedrock", "words": "bedrock", "reply": "+1000 stone" },
+  { "id": "golden-hour", "words": "golden hour", "reply": "+1000 gold" },
+  { "id": "clear-skies", "words": "clear skies", "reply": "The fog lifts." },
+  { "id": "quick-hands", "words": "quick hands", "reply": "Buildings finish at once." },
+  { "id": "victory-now", "words": "victory now", "reply": "Victory!" }
+]
