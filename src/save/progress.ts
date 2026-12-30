@@ -8,6 +8,8 @@
  * storage is blocked, the game plays on and keeps progress for the session.
  * The store is passed in (`Store`), so tests use a plain map.
  */
+import achievementData from '../data/achievements.json' with { type: 'json' }
+import unlockData from '../data/unlocks.json' with { type: 'json' }
 import { MEDALS, type GameRecord, type Medal } from '../game/rewards.ts'
 import { DIFFICULTIES, isDifficulty, type Difficulty } from '../sim/difficulty.ts'
 import { LEVEL_COUNT } from '../sim/level.ts'
@@ -45,6 +47,10 @@ const DEFAULT_SETTINGS: Settings = { banner: 'blue', buildingStyle: 'plain' }
 const NEWER_NOTE = 'This progress was saved by a newer version of the game, so it won\'t be changed.'
 const BLOCKED_NOTE = 'Progress can\'t be saved in this browser, so it lasts until you close the page.'
 const NEWER_FILE = 'This file comes from a newer version of the game.'
+// Read from the data files, not the achievement and unlock modules, which import this one.
+const ACHIEVEMENT_IDS = new Set(achievementData.map((a) => a.id))
+const BANNER_IDS = new Set(unlockData.filter((u) => u.kind === 'banner').map((u) => u.id))
+const STYLE_IDS = new Set(unlockData.filter((u) => u.kind === 'buildingStyle').map((u) => u.id))
 
 /** Progress for a player who has done nothing yet. */
 export function emptyProgress(): Progress {
@@ -56,8 +62,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 /**
  * Reads saved progress from `text`, or says what is wrong with it. Only the
- * shape this version writes is accepted; settings that aren't strings fall
- * back to the defaults.
+ * shape this version writes is accepted. Unknown achievement ids are
+ * dropped, and unknown settings fall back to the defaults.
  */
 export function parseProgress(text: string): Progress | { error: string } {
   let data: unknown
@@ -86,10 +92,10 @@ export function parseProgress(text: string): Progress | { error: string } {
   return {
     version: 1,
     levels,
-    achievements: [...new Set(data.achievements as string[])],
+    achievements: [...new Set(data.achievements as string[])].filter((id) => ACHIEVEMENT_IDS.has(id)),
     settings: {
-      banner: typeof settings.banner === 'string' ? settings.banner : DEFAULT_SETTINGS.banner,
-      buildingStyle: typeof settings.buildingStyle === 'string' ? settings.buildingStyle : DEFAULT_SETTINGS.buildingStyle,
+      banner: typeof settings.banner === 'string' && BANNER_IDS.has(settings.banner) ? settings.banner : DEFAULT_SETTINGS.banner,
+      buildingStyle: typeof settings.buildingStyle === 'string' && STYLE_IDS.has(settings.buildingStyle) ? settings.buildingStyle : DEFAULT_SETTINGS.buildingStyle,
     },
   }
 }
