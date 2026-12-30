@@ -103,7 +103,7 @@ describe('combat', () => {
     // The house is nearly gone and the town center is about to fall, with a worker queued.
     w = {
       ...w,
-      players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, stock: { ...w.players[0]!.stock, food: 150 } }, w.players[1]!],
+      players: [{ gatherPercent: 100, age: 0, researched: [], gathered: { food: 0, wood: 0, gold: 0, stone: 0 }, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, cheats: [], stock: { ...w.players[0]!.stock, food: 150 } }, w.players[1]!],
       buildings: w.buildings.map((b) => (b.id === house ? { ...b, hp: 1 } : b.id === 6 ? { ...b, hp: 1, queue: [{ kind: 'worker' as const, ticksLeft: 100 }] } : b)),
     }
     w = step(w, [attack(1, [3], 'building', house)])

@@ -21,6 +21,7 @@ import { opponentCommands } from './ai/opponent.ts'
 import { applyResearch, type Age, type ResearchId } from './research.ts'
 import { advanceRaids } from './raids.ts'
 import { advanceMission, type Mission } from './mission.ts'
+import { applyCheat, type CheatId } from './cheats.ts'
 import { applyMove, moveUnits, startingUnits, type Unit, type UnitKind } from './units.ts'
 import raidData from '../data/raids.json' with { type: 'json' }
 
@@ -95,6 +96,8 @@ export type PlayerState = {
   readonly lostBuildings: number
   /** Buildings this player finished, by kind; those a level starts with don't count. */
   readonly built: Readonly<Partial<Record<BuildingKind, number>>>
+  /** Cheat codes this player used, each once, in the order first used; any at all means the game earns nothing. */
+  readonly cheats: readonly CheatId[]
 }
 
 /** No resources: where each player's `gathered` tally starts. */
@@ -142,8 +145,8 @@ export function createWorld(config: WorldConfig): World {
     units,
     buildings,
     players: [
-      { stock: STARTING_STOCK, gatherPercent: 100, age: 0, researched: [], gathered: NOTHING, trained: {}, lostUnits: 0, lostBuildings: 0, built: {} },
-      { stock: enemyStock, gatherPercent: settings.gatherPercent, age: 0, researched: [], gathered: NOTHING, trained: {}, lostUnits: 0, lostBuildings: 0, built: {} },
+      { stock: STARTING_STOCK, gatherPercent: 100, age: 0, researched: [], gathered: NOTHING, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, cheats: [] },
+      { stock: enemyStock, gatherPercent: settings.gatherPercent, age: 0, researched: [], gathered: NOTHING, trained: {}, lostUnits: 0, lostBuildings: 0, built: {}, cheats: [] },
     ],
     nextId: Math.max(...units.map((u) => u.id), ...buildings.map((b) => b.id)) + 1,
     taken: new Map(),
@@ -177,6 +180,8 @@ function applyCommand(world: World, command: Command): World {
       return applyAttack(world, command)
     case 'research':
       return applyResearch(world, command)
+    case 'cheat':
+      return applyCheat(world, command)
     default:
       return world // an unknown order, e.g. from an old replay, changes nothing
   }

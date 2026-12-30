@@ -9,6 +9,7 @@ import type { BuildingKind } from './buildings.ts'
 import type { Target } from './combat.ts'
 import type { UnitKind } from './units.ts'
 import type { ResearchId } from './research.ts'
+import type { CheatId } from './cheats.ts'
 
 /** Order some of a player's units to walk to a point. */
 export type MoveCommand = {
@@ -99,6 +100,13 @@ export type ResearchCommand = {
   readonly research: ResearchId
 }
 
+/** Use a cheat code; see `src/sim/cheats.ts`. */
+export type CheatCommand = {
+  readonly type: 'cheat'
+  readonly player: number
+  readonly cheat: CheatId
+}
+
 export type Command =
   | MoveCommand
   | AttackMoveCommand
@@ -109,3 +117,4 @@ export type Command =
   | CancelTrainCommand
   | AttackCommand
   | ResearchCommand
+  | CheatCommand
