@@ -7,7 +7,7 @@
  * the arrows `shotShown` hides.
  */
 import data from '../data/sounds.json'
-import { raidsSent } from '../sim/raids.ts'
+import { nextRaidTick, raidsSent } from '../sim/raids.ts'
 import type { World } from '../sim/world.ts'
 import { shotShown, type Fog } from './fog.ts'
 
@@ -48,7 +48,8 @@ export function soundsBetween(prev: World, next: World, fog: Fog): SoundId[] {
     if (total(after.built) > total(before.built)) sounds.push('built')
     if (total(after.trained) > total(before.trained)) sounds.push('trained')
   }
-  if (raidsSent(next) > raidsSent(prev)) sounds.push('raid')
+  // The raid schedule runs on every map; only a standing camp actually sends bandits.
+  if (raidsSent(next) > raidsSent(prev) && nextRaidTick(prev) !== null) sounds.push('raid')
   if (before && after && after.lostUnits > before.lostUnits) sounds.push('death')
   if (next.shots.some((shot) => shotShown(fog, shot))) sounds.push('hit')
   return sounds

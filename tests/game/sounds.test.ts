@@ -4,7 +4,7 @@ import { SOUND_IDS, SOUND_RECIPES, createThrottle, soundsBetween } from '../../s
 import { createFog, updateFog } from '../../src/game/fog.ts'
 import { levelByNumber } from '../../src/levels/index.ts'
 import { createLevelWorld } from '../../src/sim/level.ts'
-import type { World } from '../../src/sim/world.ts'
+import { step, type World } from '../../src/sim/world.ts'
 
 const level1 = (): World => createLevelWorld(levelByNumber(1)!, 'medium')
 /** `w` with player 0's state changed. */
@@ -63,4 +63,21 @@ describe('sounds', () => {
     expect(allow('hit', 119)).toBe(false)
     expect(allow('hit', 120)).toBe(true)
   })
+
+  it('the raid sound plays only while a raider camp stands', () => {
+    const idle = (n: number) => {
+      let w = createLevelWorld(levelByNumber(n)!, 'medium')
+      const fog = createFog(w)
+      const heard: string[] = []
+      while (w.tick < w.raids.firstTick + 2) {
+        const next = step(w)
+        updateFog(fog, next)
+        heard.push(...soundsBetween(w, next, fog))
+        w = next
+      }
+      return heard
+    }
+    expect(idle(1)).not.toContain('raid') // no camp on level 1
+    expect(idle(3)).toContain('raid') // level 3's camp sends its first raid
+  }, 30_000)
 })
