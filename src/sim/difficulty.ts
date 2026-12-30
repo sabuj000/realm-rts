@@ -7,6 +7,7 @@
  * `src/data/difficulty.json`.
  */
 import data from '../data/difficulty.json' with { type: 'json' }
+import type { Age } from './research.ts'
 
 /** The three difficulty levels. */
 export type Difficulty = 'beginner' | 'medium' | 'hard'
@@ -32,6 +33,8 @@ export type DifficultySettings = {
   readonly waveSize: readonly [number, number]
   /** Ticks between one attack wave and the next. */
   readonly waveInterval: number
+  /** The furthest age it advances to; build-order steps beyond it are skipped. */
+  readonly maxAge: Age
 }
 
 /** True if `value` names a difficulty, exactly as written in `DIFFICULTIES`. */

@@ -9,8 +9,10 @@
 import {
   buildingStats, footprint, isComplete, placementProblem, population, populationCap, POPULATION_LIMIT, type Building, type BuildingKind,
 } from '../buildings.ts'
-import type { Command } from '../commands.ts'
+import type { Command, ResearchCommand } from '../commands.ts'
+import { settingsOf } from '../difficulty.ts'
 import { canAfford, RESOURCE_KINDS, spend, type ResourceKind, type Stock } from '../economy.ts'
+import { RESEARCH_IDS, researchProblem, researchStats, type Age, type ResearchId } from '../research.ts'
 import { Tile, type TilePoint } from '../terrain.ts'
 import { statsOf, type Unit } from '../units.ts'
 import type { Opponent, World } from '../world.ts'
@@ -104,24 +106,52 @@ function pickBuilders(workers: readonly Unit[]): number[] {
   return [...workers.filter((u) => u.task.type === 'idle'), ...workers.filter((u) => u.task.type === 'gather')].slice(0, 2).map((u) => u.id)
 }
 
+/** The next build-order step: a building to start or a research to queue. */
+type Step = { readonly building: BuildingKind } | { readonly research: ResearchId }
+
+/** True if `entry` names a research rather than a building. */
+function isResearch(entry: BuildingKind | ResearchId): entry is ResearchId {
+  return (RESEARCH_IDS as readonly string[]).includes(entry)
+}
+
+/** True if any of `own` has research `id` in its queue. */
+function isQueued(own: readonly Building[], id: ResearchId): boolean {
+  return own.some((b) => b.queue.some((q) => 'research' in q && q.research === id))
+}
+
 /**
- * The building `player` should start next, or null: a house when it is within
- * 2 of its population cap and no house is going up, else the first build-order
- * entry it hasn't met. Entry i is met when it owns as many buildings of that
- * kind, finished or not, as there are copies of the kind in entries 0 to i.
+ * What `player` should take on next, or null: a house when it is within 2 of
+ * its population cap and no house is going up, else the first build-order
+ * entry it hasn't met. A building entry i is met when it owns as many
+ * buildings of that kind, finished or not, as there are copies of the kind in
+ * entries 0 to i. A research entry is met when it is done or queued. Entries
+ * that need an age above `maxAge`, or advance past it, count as met.
  * Apart from that house, nothing new starts while one of its buildings is unfinished.
  */
-function nextBuilding(world: World, player: number, own: readonly Building[]): BuildingKind | null {
+function nextStep(world: World, player: number, own: readonly Building[], maxAge: Age): Step | null {
   const cap = populationCap(world, player)
   const houseGoingUp = own.some((b) => b.kind === 'house' && !isComplete(b))
-  if (population(world, player) >= cap - 2 && cap < POPULATION_LIMIT && !houseGoingUp) return 'house'
+  if (population(world, player) >= cap - 2 && cap < POPULATION_LIMIT && !houseGoingUp) return { building: 'house' }
   if (own.some((b) => !isComplete(b))) return null
+  const researched = world.players[player]?.researched ?? []
   const wanted = new Map<BuildingKind, number>()
-  for (const kind of AI.buildOrder) {
-    wanted.set(kind, (wanted.get(kind) ?? 0) + 1)
-    if (own.filter((b) => b.kind === kind).length < wanted.get(kind)!) return kind
+  for (const entry of AI.buildOrder) {
+    if (isResearch(entry)) {
+      const r = researchStats(entry)
+      if (r.age > maxAge || (r.advancesTo ?? 0) > maxAge || researched.includes(entry) || isQueued(own, entry)) continue
+      return { research: entry }
+    }
+    if (buildingStats(entry).age > maxAge) continue
+    wanted.set(entry, (wanted.get(entry) ?? 0) + 1)
+    if (own.filter((b) => b.kind === entry).length < wanted.get(entry)!) return { building: entry }
   }
   return null
+}
+
+/** A research order for `id` at the first of `own` that can take it now, or null when none can (it then waits). */
+function researchCommand(world: World, player: number, own: readonly Building[], id: ResearchId): ResearchCommand | null {
+  const at = own.find((b) => researchProblem(world, player, b.id, id) === null)
+  return at ? { type: 'research', player, buildingId: at.id, research: id } : null
 }
 
 /** The resource a worker is gathering or carrying back, if any. */
@@ -161,7 +191,13 @@ export function economyCommands(world: World, opponent: Opponent): Command[] {
       commands.push({ type: 'construct', player, buildingId: abandoned.id, workerIds: helpers })
       for (const id of helpers) assigned.add(id)
     }
-    const kind = abandoned ? null : nextBuilding(world, player, own)
+    const next = abandoned ? null : nextStep(world, player, own, settingsOf(opponent.difficulty).maxAge)
+    const research = next && 'research' in next ? researchCommand(world, player, own, next.research) : null
+    if (research && canAfford(budget, researchStats(research.research).cost)) {
+      commands.push(research)
+      budget = spend(budget, researchStats(research.research).cost)
+    }
+    const kind = next && 'building' in next ? next.building : null
     if (kind && canAfford(budget, buildingStats(kind).cost)) {
       const resource = NEAR_RESOURCE[kind]
       const near = (resource && nearestTile(world, TILE_OF[resource], centreOf(tc))) || centreOf(tc)

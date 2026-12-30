@@ -97,8 +97,10 @@ function trainCommands(world: World, opponent: Opponent, own: readonly Building[
   let room = populationCap(world, player) - population(world, player)
   let cycle = soldiers.length + own.reduce((n, b) => n + b.queue.filter((q) => !('research' in q) && statsOf(q.kind).class !== 'worker').length, 0)
   const { counterPercent } = settingsOf(opponent.difficulty)
+  const age = world.players[player]!.age
   for (const b of own) {
-    const trains = buildingStats(b.kind).trains.filter((k) => statsOf(k).class !== 'worker')
+    // Kinds above its age would be refused, so they are left out of both the counter and the cycle.
+    const trains = buildingStats(b.kind).trains.filter((k) => statsOf(k).class !== 'worker' && statsOf(k).age <= age)
     if (trains.length === 0 || !isComplete(b) || b.queue.length > 0 || room <= 0) continue
     // Always draw, so the generator advances the same way whatever the roll decides.
     const counters = rng.next() * 100 < counterPercent
