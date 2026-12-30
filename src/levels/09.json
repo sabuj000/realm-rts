@@ -1,0 +1,106 @@
+{
+  "number": 9,
+  "title": "Two Crowns",
+  "teaches": "Unit counters at scale",
+  "story": [
+    "Two Ashen Crown lords have joined against Larkvale, one to the east and one to the south-east.",
+    "Defeat them both. They will help each other, so watch both roads."
+  ],
+  "hint": "Build towers on the side you are not attacking. Mixed armies with healers last longer.",
+  "victory": "Both lords have fled the valley.",
+  "defeat": "Larkvale has fallen.",
+  "seed": 909,
+  "size": [
+    64,
+    64
+  ],
+  "players": [
+    {
+      "start": [
+        8,
+        8
+      ],
+      "team": 0,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            7,
+            4
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            8,
+            8
+          ],
+          "count": 5
+        }
+      ]
+    },
+    {
+      "start": [
+        55,
+        8
+      ],
+      "team": 1,
+      "ai": true,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            54,
+            4
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            55,
+            8
+          ],
+          "count": 5
+        }
+      ]
+    },
+    {
+      "start": [
+        55,
+        55
+      ],
+      "team": 1,
+      "ai": true,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            54,
+            51
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            55,
+            55
+          ],
+          "count": 5
+        }
+      ]
+    }
+  ],
+  "goal": {
+    "type": "defeat",
+    "players": [
+      1,
+      2
+    ]
+  }
+}

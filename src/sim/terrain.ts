@@ -68,25 +68,27 @@ export function ENEMY_START(width: number, height: number): TilePoint | null {
 /**
  * Generates the terrain for a `width` × `height` map, keeping `start` and
  * every point in `others` clear, stocked with start resources, and reachable
- * from `start`.
+ * from `start`. Points in `keep` (a level's camps, flags and the like) are
+ * cleared and joined to `start` the same way, but get no start resources.
  */
-export function generateTerrain(width: number, height: number, rng: Rng, start: TilePoint, others: readonly TilePoint[] = []): Terrain {
+export function generateTerrain(width: number, height: number, rng: Rng, start: TilePoint, others: readonly TilePoint[] = [], keep: readonly TilePoint[] = []): Terrain {
   const tiles = new Uint8Array(width * height) // starts as all grass (0)
   const terrain: Terrain = { width, height, tiles }
   const starts = [start, ...others]
+  const clear = [...starts, ...keep]
   const forests = Math.round((width * height) / TILES_PER_FOREST)
   const lakes = Math.round(forests / 2)
 
   for (let i = 0; i < forests + lakes; i++) {
     const type = i < forests ? Tile.Forest : Tile.Water
-    paintDisc(terrain, rng.int(0, width - 1), rng.int(0, height - 1), rng.int(MIN_PATCH_RADIUS, MAX_PATCH_RADIUS), type, starts)
+    paintDisc(terrain, rng.int(0, width - 1), rng.int(0, height - 1), rng.int(MIN_PATCH_RADIUS, MAX_PATCH_RADIUS), type, clear)
   }
   // A road between the starts, carved before resources are placed and kept free of them,
   // so no lake, forest or deposit can cut one start off from the other.
   const road = new Set<number>()
-  for (const other of others) carvePath(terrain, other, start, new Set(), road)
+  for (const other of [...others, ...keep]) carvePath(terrain, other, start, new Set(), road)
   for (const s of starts) placeStartResources(terrain, rng, s, road)
-  scatterResources(terrain, rng, starts, road)
+  scatterResources(terrain, rng, clear, road)
   fillUnreachable(terrain, start)
   return terrain
 }

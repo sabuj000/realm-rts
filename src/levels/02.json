@@ -1,0 +1,54 @@
+{
+  "number": 2,
+  "title": "Call to Arms",
+  "teaches": "Building and training",
+  "story": [
+    "Smoke has been seen in the eastern hills. The elders of Larkvale ask for soldiers to guard the valley.",
+    "Build a barracks, then train spearmen there. Houses give room for more people."
+  ],
+  "hint": "Select a worker and press B to place a barracks. When it is finished, select it and press Q to train a spearman. Build houses (H) when the population is full.",
+  "victory": "Ten soldiers stand ready. Larkvale is no longer defenceless.",
+  "defeat": "Larkvale has fallen.",
+  "seed": 202,
+  "size": [
+    40,
+    40
+  ],
+  "players": [
+    {
+      "start": [
+        8,
+        8
+      ],
+      "team": 0,
+      "stock": {
+        "food": 300,
+        "wood": 400
+      },
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            7,
+            4
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            8,
+            8
+          ],
+          "count": 6
+        }
+      ]
+    }
+  ],
+  "goal": {
+    "type": "train",
+    "building": "barracks",
+    "count": 10
+  }
+}

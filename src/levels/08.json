@@ -1,0 +1,78 @@
+{
+  "number": 8,
+  "title": "Rival at the Ford",
+  "teaches": "Complete game",
+  "story": [
+    "An Ashen Crown lord has built a town across the ford. Only one town can hold the crossing.",
+    "Grow your economy, raise an army and destroy every one of their buildings."
+  ],
+  "hint": "Spearmen beat cavalry, archers beat spearmen and swordsmen, and cavalry beat archers. Look at what the enemy sends, and train the answer.",
+  "victory": "The ford belongs to Larkvale.",
+  "defeat": "Larkvale has fallen.",
+  "seed": 808,
+  "size": [
+    64,
+    64
+  ],
+  "players": [
+    {
+      "start": [
+        8,
+        8
+      ],
+      "team": 0,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            7,
+            4
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            8,
+            8
+          ],
+          "count": 5
+        }
+      ]
+    },
+    {
+      "start": [
+        55,
+        55
+      ],
+      "team": 1,
+      "ai": true,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            54,
+            51
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            55,
+            55
+          ],
+          "count": 5
+        }
+      ]
+    }
+  ],
+  "goal": {
+    "type": "defeat",
+    "players": [
+      1
+    ]
+  }
+}

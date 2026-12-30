@@ -1,0 +1,83 @@
+{
+  "number": 3,
+  "title": "Hold the Line",
+  "teaches": "Defense",
+  "story": [
+    "The Thornback bandits have made camp in the far corner of the valley. Their raiders will come for Larkvale again and again.",
+    "Keep your town standing through five raids. Towers shoot at raiders from behind your workers, and soldiers can meet them in the field."
+  ],
+  "hint": "Build towers (T) near your town center, and keep training spearmen. Gather a group and press A to attack-move toward raiders.",
+  "victory": "Five raids broken. The Thornbacks think twice before coming back.",
+  "defeat": "The raiders burned Larkvale to the ground.",
+  "seed": 303,
+  "size": [
+    48,
+    48
+  ],
+  "raidInterval": 2400,
+  "players": [
+    {
+      "start": [
+        8,
+        8
+      ],
+      "team": 0,
+      "buildings": [
+        {
+          "kind": "townCenter",
+          "at": [
+            7,
+            4
+          ]
+        },
+        {
+          "kind": "barracks",
+          "at": [
+            13,
+            9
+          ]
+        }
+      ],
+      "units": [
+        {
+          "kind": "worker",
+          "at": [
+            8,
+            8
+          ],
+          "count": 5
+        },
+        {
+          "kind": "spearman",
+          "at": [
+            11,
+            13
+          ],
+          "count": 4
+        }
+      ]
+    },
+    {
+      "start": [
+        39,
+        39
+      ],
+      "team": 1,
+      "stock": {},
+      "buildings": [
+        {
+          "kind": "raiderCamp",
+          "at": [
+            38,
+            38
+          ]
+        }
+      ],
+      "units": []
+    }
+  ],
+  "goal": {
+    "type": "survive",
+    "raids": 5
+  }
+}
