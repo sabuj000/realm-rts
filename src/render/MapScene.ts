@@ -24,6 +24,9 @@ import { BuildingLayer } from './BuildingLayer.ts'
 import { minimapToWorldPx, TILE_PX, worldPxToTile } from './coords.ts'
 import { Minimap } from './Minimap.ts'
 import { UnitLayer } from './UnitLayer.ts'
+import { MissionLayer } from './MissionLayer.ts'
+import { goalHeadline } from '../game/objectives.ts'
+import { settingsOf } from '../sim/difficulty.ts'
 
 /** Map size in tiles for the prototype. */
 const MAP_TILES = 64
@@ -50,6 +53,8 @@ type ScrollKeys = {
 /** Phaser scene for the playable map. */
 export class MapScene extends Phaser.Scene {
   private readonly setup: GameSetup
+  /** The level's flags and destination, drawn on the map. */
+  private missionMarks!: MissionLayer
   /** True once the result screen is up, so it is shown only once. */
   private resultShown = false
   private session!: Session
@@ -90,6 +95,7 @@ export class MapScene extends Phaser.Scene {
       : createWorld({ seed: setup.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: setup.difficulty }))
     const terrain = this.session.world().terrain
     this.ground = new BuildingLayer(this) // seen by both the main camera and the minimap
+    this.missionMarks = new MissionLayer(this) // seen by both cameras, like the ground
     this.units = new UnitLayer(this)
     this.ghost = this.add.graphics().setDepth(4)
     this.dragBox = this.add.graphics().setScrollFactor(0).setDepth(5)
@@ -115,7 +121,7 @@ export class MapScene extends Phaser.Scene {
       cancelTrain: (index) => {
         if (this.selectedBuilding !== null) this.session.issue({ type: 'cancelTrain', player: HUMAN, buildingId: this.selectedBuilding, index })
       },
-    })
+    }, setup.kind === 'level' ? { headline: goalHeadline(setup.level.goal), hint: setup.level.hint, hints: settingsOf(setup.difficulty).hints } : null)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.hud.destroy())
 
     const keyboard = this.input.keyboard
@@ -154,6 +160,7 @@ export class MapScene extends Phaser.Scene {
     }
     if (this.attackMoving && this.selected.size === 0) this.setAttackMoving(false)
     this.ground.draw(world, this.selectedBuilding)
+    this.missionMarks.draw(world)
     this.units.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected)
     this.drawGhost()
     this.minimap.drawView(this.cameras.main)
@@ -336,6 +343,7 @@ export class MapScene extends Phaser.Scene {
    *   group. Alt is offered because some browsers on Windows keep Ctrl+number
    *   for switching tabs.
    * - Escape cancels placement or attack-move mode, or else clears the selection.
+   * - I opens or closes the level's hint, where the difficulty gives hints on request.
    */
   private onKey(event: KeyboardEvent): void {
     if (event.code === 'Escape') {
@@ -348,6 +356,10 @@ export class MapScene extends Phaser.Scene {
       return
     }
     const plain = !event.ctrlKey && !event.altKey && !event.metaKey
+    if (event.code === 'KeyI' && plain) {
+      this.hud.toggleHint()
+      return
+    }
     if (plain && this.selectedBuilding !== null) {
       const i = TRAIN_KEYS.findIndex((k) => k.code === event.code)
       const b = this.session.world().buildings.find((x) => x.id === this.selectedBuilding)

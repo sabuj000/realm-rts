@@ -16,6 +16,7 @@ import { statsOf, type UnitKind } from '../sim/units.ts'
 import type { World } from '../sim/world.ts'
 import { DIFFICULTY_TEXT } from './startMenu.ts'
 import { BUILDING_NAMES } from '../game/names.ts'
+import { goalProgress } from '../game/objectives.ts'
 
 export { BUILDING_NAMES }
 
@@ -105,6 +106,17 @@ export type HudView = {
   readonly placing: BuildingKind | null
 }
 
+/** When a level's hint is shown, from the difficulty's settings. */
+export type HintMode = 'always' | 'onRequest' | 'never'
+
+/** The goal panel's fixed parts: the goal's headline, its hint and when the hint shows. Null in free play. */
+export type HudGoal = { readonly headline: string; readonly hint: string; readonly hints: HintMode } | null
+
+/** Whether the goal panel has a hint button, and whether the hint shows, given whether the player opened it. */
+export function hintState(hints: HintMode, opened: boolean): { button: boolean; shown: boolean } {
+  return { button: hints === 'onRequest', shown: hints === 'always' || (hints === 'onRequest' && opened) }
+}
+
 /** What the HUD's buttons do; the scene supplies these. */
 export type HudActions = {
   build(kind: BuildingKind): void
@@ -157,6 +169,9 @@ export class Hud {
   private readonly age: HTMLElement
   private readonly panel: HTMLDivElement
   private readonly message: HTMLDivElement
+  /** The goal panel's progress line and hint, in a level; null in free play. */
+  private readonly goal: { readonly progress: HTMLElement; readonly hint: HTMLElement; readonly mode: HintMode } | null
+  private hintOpened = false
   private readonly actions: HudActions
   /** Describes what the panel was built for; it is rebuilt only when this changes. */
   private panelKey = ''
@@ -164,8 +179,8 @@ export class Hud {
   private refreshPanel: (view: HudView) => void = () => {}
   private messageTimer: ReturnType<typeof setTimeout> | undefined
 
-  /** Adds the HUD to `parent`, which must be positioned (it is laid over it). */
-  constructor(parent: HTMLElement, actions: HudActions) {
+  /** Adds the HUD to `parent`, which must be positioned (it is laid over it); `goal` adds the goal panel in a level. */
+  constructor(parent: HTMLElement, actions: HudActions, goal: HudGoal = null) {
     this.actions = actions
     this.root = el('div', 'hud')
     // Clicks and right-clicks on the HUD are for the HUD only, never the map or the browser menu.
@@ -193,7 +208,34 @@ export class Hud {
     this.message = el('div', 'hud-message')
     this.message.setAttribute('role', 'status') // read out by screen readers
     this.root.append(bar, this.panel, this.message)
+    this.goal = null
+    if (goal) {
+      const box = el('div', 'hud-goal')
+      const progress = el('div', 'hud-goal-progress')
+      const hint = el('div', 'hud-goal-hint', goal.hint)
+      box.append(el('div', 'hud-goal-title', goal.headline), progress, hint)
+      if (hintState(goal.hints, false).button) {
+        const button = el('button', 'hud-hint-button', 'Hint (I)')
+        button.type = 'button'
+        button.addEventListener('click', () => this.toggleHint())
+        box.append(button)
+      }
+      this.goal = { progress, hint, mode: goal.hints }
+      this.root.append(box)
+      this.showHint()
+    }
     parent.append(this.root)
+  }
+
+  /** Opens or closes the hint, where the difficulty shows hints on request. */
+  toggleHint(): void {
+    this.hintOpened = !this.hintOpened
+    this.showHint()
+  }
+
+  /** Shows or hides the hint line by the hint rules. */
+  private showHint(): void {
+    if (this.goal) this.goal.hint.hidden = !hintState(this.goal.mode, this.hintOpened).shown
   }
 
   /** Redraws the HUD for `view`. Cheap when little has changed. */
@@ -209,6 +251,7 @@ export class Hud {
     setText(this.difficulty, opponent ? DIFFICULTY_TEXT[opponent.difficulty].name : '')
     setText(this.age, ageText(world, player))
     setText(this.tick, `tick ${world.tick}`)
+    if (this.goal) setText(this.goal.progress, goalProgress(world))
 
     const key = this.keyFor(view)
     if (key !== this.panelKey) {

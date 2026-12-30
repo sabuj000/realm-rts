@@ -1,6 +1,6 @@
 // Tests for the HUD's pure text helpers.
 import { describe, it, expect } from 'vitest'
-import { ageMessages, ageText, raidText } from '../../src/ui/hud.ts'
+import { ageMessages, ageText, hintState, raidText } from '../../src/ui/hud.ts'
 import { createWorld, type World } from '../../src/sim/world.ts'
 
 describe('hud', () => {
@@ -27,5 +27,12 @@ describe('hud', () => {
     expect(ageMessages(w, withAge(w, 0, 1))).toEqual(['You reached the Kingdom age'])
     expect(ageMessages(w, withAge(w, 1, 1))).toEqual(['Your rival reached the Kingdom age'])
     expect(ageMessages(w, w)).toEqual([])
+  })
+
+  it('hints show always on beginner, on request on medium, never on hard', () => {
+    expect(hintState('always', false)).toEqual({ button: false, shown: true })
+    expect(hintState('onRequest', false)).toEqual({ button: true, shown: false })
+    expect(hintState('onRequest', true)).toEqual({ button: true, shown: true })
+    expect(hintState('never', true)).toEqual({ button: false, shown: false })
   })
 })

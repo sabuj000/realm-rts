@@ -35,6 +35,11 @@ describe('levels', () => {
     expect(w.opponents).toHaveLength(l.players.filter((p) => p.ai).length)
   })
 
+  it.each(LEVELS.map((l) => l.number))('level %s never starts the player over the population cap', (n) => {
+    const w = createLevelWorld(level(n), 'medium')
+    expect(population(w, 0)).toBeLessThanOrEqual(populationCap(w, 0))
+  })
+
   it('levels are deterministic', () => {
     const a = createLevelWorld(level(7), 'medium')
     const b = createLevelWorld(level(7), 'medium')

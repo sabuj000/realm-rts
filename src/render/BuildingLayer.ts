@@ -14,6 +14,7 @@ import { Tile, type Terrain } from '../sim/terrain.ts'
 import type { World } from '../sim/world.ts'
 import { TILE_PX } from './coords.ts'
 import { drawHealthBar } from './healthBar.ts'
+import { colorOf } from './colors.ts'
 
 /** Two grass tones, alternated in a checkerboard so scrolling is visible. */
 const GRASS_COLORS = [0x4f7a3a, 0x58853f] as const
@@ -22,8 +23,6 @@ const WATER_COLOR = 0x2e5e8c
 const BERRY_COLOR = 0xd94f8a
 const STONE_COLOR = 0x9ca3af
 const GOLD_COLOR = 0xeab308
-/** Fill colour per player; the same as the units'. */
-const PLAYER_COLORS = [0x3b82f6, 0xef4444] as const
 const OUTLINE_COLOR = 0x111827
 const SELECTED_COLOR = 0xffffff
 const PROGRESS_COLOR = 0x22c55e
@@ -71,7 +70,7 @@ export class BuildingLayer {
       const h = r.h * TILE_PX
       const done = isComplete(b)
       // An unfinished building is see-through, with a bar showing how far along it is.
-      g.fillStyle(PLAYER_COLORS[b.owner] ?? PLAYER_COLORS[0], done ? 1 : 0.5).fillRect(x + 2, y + 2, w - 4, h - 4)
+      g.fillStyle(colorOf(b.owner), done ? 1 : 0.5).fillRect(x + 2, y + 2, w - 4, h - 4)
       g.lineStyle(2, b.id === selectedBuilding ? SELECTED_COLOR : OUTLINE_COLOR).strokeRect(x + 2, y + 2, w - 4, h - 4)
       if (!done) {
         g.fillStyle(OUTLINE_COLOR).fillRect(x + 6, y + h - 12, w - 12, 6)
