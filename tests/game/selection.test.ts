@@ -1,6 +1,6 @@
 // Tests for picking units with clicks and boxes, and for control groups.
 import { describe, it, expect } from 'vitest'
-import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../../src/game/selection.ts'
+import { buildingAt, isClick, pickAt, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups, type Pickable } from '../../src/game/selection.ts'
 import type { Building } from '../../src/sim/buildings.ts'
 import type { Unit } from '../../src/sim/units.ts'
 
@@ -73,5 +73,35 @@ describe('buildingAt', () => {
   it("buildingAt ignores other players'", () => {
     expect(buildingAt(buildings, 0, { x: 20.5, y: 20.5 })).toBeNull()
     expect(buildingAt(buildings, 1, { x: 20.5, y: 20.5 })).toBe(8)
+  })
+})
+
+describe('pickAt', () => {
+  /** A picture drawn with its box (in tiles) and draw depth; `solid` says which points of it are opaque. */
+  const pic = (id: number, box: [number, number, number, number], depth: number, over: Partial<Pickable> = {}): Pickable =>
+    ({ id, kind: 'unit', owner: 0, left: box[0], top: box[1], right: box[2], bottom: box[3], depth, solid: () => true, ...over })
+
+  it('selects whatever picture covers the point, such as a soldier by its head above its foot tile', () => {
+    expect(pickAt([pic(7, [5, 4.6, 6, 5.6], 5.5)], 0, { x: 5.5, y: 4.9 })).toEqual({ unit: 7 })
+  })
+
+  it('selects a tower by its top, far above its footprint', () => {
+    expect(pickAt([pic(20, [3, 1, 4, 4], 4, { kind: 'building' })], 0, { x: 3.5, y: 1.4 })).toEqual({ building: 20 })
+  })
+
+  it('picks the picture drawn in front, by draw depth, as for a fanned-out stack of workers', () => {
+    const stack = [pic(1, [5, 5, 6, 6], 5.9), pic(2, [5, 5, 6, 6], 5.6), pic(3, [5, 5, 6, 6], 5.3)]
+    expect(pickAt(stack, 0, { x: 5.5, y: 5.5 })).toEqual({ unit: 1 })
+    expect(pickAt([pic(4, [8, 4, 10, 5.4], 5.3), pic(21, [8, 2, 10, 5], 5, { kind: 'building' })], 0, { x: 9, y: 4.9 })).toEqual({ unit: 4 })
+  })
+
+  it('looks through transparent parts and shadows to the picture behind', () => {
+    const front = pic(1, [5, 5, 6, 6], 5.9, { solid: (p) => p.x < 5.5 })
+    expect(pickAt([front, pic(2, [5, 5, 6, 6], 5.5)], 0, { x: 5.8, y: 5.5 })).toEqual({ unit: 2 })
+  })
+
+  it('ignores other players and empty ground', () => {
+    expect(pickAt([pic(5, [5, 5, 6, 6], 5.5, { owner: 1 })], 0, { x: 5.5, y: 5.5 })).toBeNull()
+    expect(pickAt([pic(5, [5, 5, 6, 6], 5.5)], 0, { x: 30, y: 30 })).toBeNull()
   })
 })

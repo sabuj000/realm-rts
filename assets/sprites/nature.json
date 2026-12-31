@@ -1,0 +1,944 @@
+{
+ "textures": [
+  {
+   "image": "nature-0.webp",
+   "format": "RGBA8888",
+   "size": {
+    "w": 1321,
+    "h": 51
+   },
+   "scale": 1,
+   "frames": [
+    {
+     "filename": "tree/oak/1",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 61,
+      "h": 50
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 61,
+      "h": 50
+     },
+     "sourceSize": {
+      "w": 61,
+      "h": 50
+     },
+     "anchor": {
+      "x": 0.3197,
+      "y": 0.8572
+     }
+    },
+    {
+     "filename": "tree/oak/0",
+     "frame": {
+      "x": 62,
+      "y": 0,
+      "w": 56,
+      "h": 50
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 56,
+      "h": 50
+     },
+     "sourceSize": {
+      "w": 56,
+      "h": 50
+     },
+     "anchor": {
+      "x": 0.3482,
+      "y": 0.8572
+     }
+    },
+    {
+     "filename": "tree/oak/2",
+     "frame": {
+      "x": 119,
+      "y": 0,
+      "w": 60,
+      "h": 48
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 48
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 48
+     },
+     "anchor": {
+      "x": 0.3583,
+      "y": 0.9138
+     }
+    },
+    {
+     "filename": "tree/pine/2",
+     "frame": {
+      "x": 180,
+      "y": 0,
+      "w": 44,
+      "h": 45
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 44,
+      "h": 45
+     },
+     "sourceSize": {
+      "w": 44,
+      "h": 45
+     },
+     "anchor": {
+      "x": 0.3523,
+      "y": 0.7524
+     }
+    },
+    {
+     "filename": "tree/pine/1",
+     "frame": {
+      "x": 225,
+      "y": 0,
+      "w": 45,
+      "h": 44
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 45,
+      "h": 44
+     },
+     "sourceSize": {
+      "w": 45,
+      "h": 44
+     },
+     "anchor": {
+      "x": 0.3444,
+      "y": 0.7468
+     }
+    },
+    {
+     "filename": "tree/pine/0",
+     "frame": {
+      "x": 271,
+      "y": 0,
+      "w": 39,
+      "h": 40
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 39,
+      "h": 40
+     },
+     "sourceSize": {
+      "w": 39,
+      "h": 40
+     },
+     "anchor": {
+      "x": 0.3974,
+      "y": 0.6965
+     }
+    },
+    {
+     "filename": "gold/0",
+     "frame": {
+      "x": 311,
+      "y": 0,
+      "w": 40,
+      "h": 35
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 40,
+      "h": 35
+     },
+     "sourceSize": {
+      "w": 40,
+      "h": 35
+     },
+     "anchor": {
+      "x": 0.5625,
+      "y": 0.5571
+     }
+    },
+    {
+     "filename": "stone/0",
+     "frame": {
+      "x": 352,
+      "y": 0,
+      "w": 40,
+      "h": 34
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 40,
+      "h": 34
+     },
+     "sourceSize": {
+      "w": 40,
+      "h": 34
+     },
+     "anchor": {
+      "x": 0.5125,
+      "y": 0.5441
+     }
+    },
+    {
+     "filename": "forest-floor",
+     "frame": {
+      "x": 393,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "grass/0",
+     "frame": {
+      "x": 426,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "grass/1",
+     "frame": {
+      "x": 459,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "grass/2",
+     "frame": {
+      "x": 492,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "grass/3",
+     "frame": {
+      "x": 525,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/0",
+     "frame": {
+      "x": 558,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/1",
+     "frame": {
+      "x": 591,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/10",
+     "frame": {
+      "x": 624,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/11",
+     "frame": {
+      "x": 657,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/12",
+     "frame": {
+      "x": 690,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/13",
+     "frame": {
+      "x": 723,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/14",
+     "frame": {
+      "x": 756,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/15",
+     "frame": {
+      "x": 789,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/2",
+     "frame": {
+      "x": 822,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/3",
+     "frame": {
+      "x": 855,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/4",
+     "frame": {
+      "x": 888,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/5",
+     "frame": {
+      "x": 921,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/6",
+     "frame": {
+      "x": 954,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/7",
+     "frame": {
+      "x": 987,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/8",
+     "frame": {
+      "x": 1020,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "water/9",
+     "frame": {
+      "x": 1053,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32
+     },
+     "sourceSize": {
+      "w": 32,
+      "h": 32
+     },
+     "anchor": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    {
+     "filename": "berries/full",
+     "frame": {
+      "x": 1086,
+      "y": 0,
+      "w": 34,
+      "h": 28
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 34,
+      "h": 28
+     },
+     "sourceSize": {
+      "w": 34,
+      "h": 28
+     },
+     "anchor": {
+      "x": 0.4118,
+      "y": 0.6429
+     }
+    },
+    {
+     "filename": "berries/half",
+     "frame": {
+      "x": 1121,
+      "y": 0,
+      "w": 34,
+      "h": 28
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 34,
+      "h": 28
+     },
+     "sourceSize": {
+      "w": 34,
+      "h": 28
+     },
+     "anchor": {
+      "x": 0.4118,
+      "y": 0.6429
+     }
+    },
+    {
+     "filename": "berries/bare",
+     "frame": {
+      "x": 1156,
+      "y": 0,
+      "w": 31,
+      "h": 28
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 31,
+      "h": 28
+     },
+     "sourceSize": {
+      "w": 31,
+      "h": 28
+     },
+     "anchor": {
+      "x": 0.4516,
+      "y": 0.6429
+     }
+    },
+    {
+     "filename": "gold/1",
+     "frame": {
+      "x": 1188,
+      "y": 0,
+      "w": 31,
+      "h": 27
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 31,
+      "h": 27
+     },
+     "sourceSize": {
+      "w": 31,
+      "h": 27
+     },
+     "anchor": {
+      "x": 0.5645,
+      "y": 0.5741
+     }
+    },
+    {
+     "filename": "stone/1",
+     "frame": {
+      "x": 1220,
+      "y": 0,
+      "w": 30,
+      "h": 26
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 30,
+      "h": 26
+     },
+     "sourceSize": {
+      "w": 30,
+      "h": 26
+     },
+     "anchor": {
+      "x": 0.5167,
+      "y": 0.5192
+     }
+    },
+    {
+     "filename": "stump",
+     "frame": {
+      "x": 1251,
+      "y": 0,
+      "w": 24,
+      "h": 23
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 24,
+      "h": 23
+     },
+     "sourceSize": {
+      "w": 24,
+      "h": 23
+     },
+     "anchor": {
+      "x": 0.3958,
+      "y": 0.4565
+     }
+    },
+    {
+     "filename": "gold/2",
+     "frame": {
+      "x": 1276,
+      "y": 0,
+      "w": 22,
+      "h": 19
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 22,
+      "h": 19
+     },
+     "sourceSize": {
+      "w": 22,
+      "h": 19
+     },
+     "anchor": {
+      "x": 0.5682,
+      "y": 0.5526
+     }
+    },
+    {
+     "filename": "stone/2",
+     "frame": {
+      "x": 1299,
+      "y": 0,
+      "w": 21,
+      "h": 18
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 21,
+      "h": 18
+     },
+     "sourceSize": {
+      "w": 21,
+      "h": 18
+     },
+     "anchor": {
+      "x": 0.5,
+      "y": 0.5278
+     }
+    }
+   ]
+  }
+ ],
+ "meta": {
+  "app": "Realm RTS npm run art",
+  "version": "1"
+ }
+}

@@ -5,7 +5,9 @@
   "description": "An original, open-source real-time strategy game for the browser.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -15,6 +17,7 @@
     "lint": "eslint .",
     "check:credits": "node scripts/check-credits.ts",
     "check:build": "node scripts/check-build.ts",
+    "art": "node scripts/art.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run check:credits"
   },
   "dependencies": {
@@ -23,7 +26,10 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.8",
+    "@types/three": "0.188.0",
     "eslint": "10.17.0",
+    "playwright": "1.63.0",
+    "three": "0.188.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vite": "8.4.4",

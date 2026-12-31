@@ -1,6 +1,8 @@
 # Realm RTS
 
-![Level 1: a town centre, workers at the berry bushes, forest and rocks, with the build panel and minimap](assets/screenshot.png)
+![Level 1: a town centre, workers gathering at the berry bushes, trees and rocks, with the build panel and minimap](assets/screenshot.png)
+
+Every soldier, building, tree and rock is a small 3D model built in this repository's code and rendered to sprites (`npm run art`). Units face eight ways and walk, work, fight and fall; the contact sheet in `docs/images/contact-sheet.png` shows them all.
 
 An original, open-source real-time strategy game for the web browser. Gather resources, grow a town through three ages, train an army and defeat computer opponents across 10 levels on Beginner, Medium or Hard.
 
@@ -26,7 +28,7 @@ The game opens on the campaign: ten levels, each with a short story and one goal
 
 The map starts dark. Unexplored land is black, and land you have explored but can't see right now is greyed out; your units and buildings light up what is around them.
 
-The game has sound effects, made in the browser as it plays. Switch them off with the **Sound** button at the top of the screen, or on the rewards screen; the choice is saved. On a slower computer, choose **Simple** graphics on the rewards screen for flat colours instead of trees, rocks and building shapes.
+The game has sound effects, made in the browser as it plays. Switch them off with the **Sound** button at the top of the screen, or on the rewards screen; the choice is saved. On a slower computer, choose **Simple** graphics on the rewards screen for flat colours instead of the detailed sprites. If the sprites can't load, the game switches to Simple by itself and says so.
 
 ### Rewards and saves
 

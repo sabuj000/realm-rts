@@ -42,6 +42,40 @@ export function buildingAt(buildings: readonly Building[], player: number, point
   return null
 }
 
+/**
+ * A picture on the map that a click may pick, as Detailed graphics drew it
+ * this frame: its box in tiles, its draw depth, and which points of it are
+ * opaque (not shadow or empty corner).
+ */
+export type Pickable = {
+  readonly kind: 'unit' | 'building'
+  readonly id: number
+  readonly owner: number
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+  readonly depth: number
+  readonly solid: (point: { x: number; y: number }) => boolean
+}
+
+/**
+ * What a click at `point` (in tiles) selects among `player`'s pictures in
+ * Detailed graphics: the frontmost (deepest-drawn) picture that is opaque at
+ * the point, so a click always takes what the player sees there. Null on
+ * empty ground.
+ */
+export function pickAt(pictures: readonly Pickable[], player: number, point: { x: number; y: number }): { unit: number } | { building: number } | null {
+  let best: Pickable | null = null
+  for (const p of pictures) {
+    if (p.owner !== player || point.x < p.left || point.x >= p.right || point.y < p.top || point.y >= p.bottom) continue
+    if (best && p.depth <= best.depth) continue
+    if (p.solid(point)) best = p
+  }
+  if (!best) return null
+  return best.kind === 'unit' ? { unit: best.id } : { building: best.id }
+}
+
 /** Returns the ids of `player`'s units whose centres lie inside `box`, sorted. */
 export function unitsInBox(units: readonly Unit[], player: number, box: Rect): number[] {
   const left = Math.min(box.x1, box.x2)

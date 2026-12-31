@@ -27,7 +27,7 @@ import { saveMerged, type Loaded, type Store } from '../save/progress.ts'
 import { chooseSound } from '../ui/rewards.ts'
 import { soundsBetween } from '../game/sounds.ts'
 import { SoundPlayer } from './audio.ts'
-import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
+import { buildingAt, isClick, pickAt, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
 import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford } from '../sim/economy.ts'
 import type { ResearchId } from '../sim/research.ts'
@@ -38,6 +38,10 @@ import { BuildingLayer } from './BuildingLayer.ts'
 import { minimapToWorldPx, TILE_PX, worldPxToTile } from './coords.ts'
 import { Minimap } from './Minimap.ts'
 import { UnitLayer } from './UnitLayer.ts'
+import { SpriteLayer } from './SpriteLayer.ts'
+import { buildSprites, loadSprites, SHEETS } from './spriteAssets.ts'
+import { fallbackGraphics } from './pose.ts'
+import { buildingFrame } from './frames.ts'
 import { MissionLayer } from './MissionLayer.ts'
 import { goalHeadline } from '../game/objectives.ts'
 import { settingsOf } from '../sim/difficulty.ts'
@@ -58,6 +62,12 @@ const DRAG_BOX_COLOR = 0xffffff
 /** Placement ghost colours: allowed and not allowed. */
 const GHOST_OK = 0x22c55e
 const GHOST_BAD = 0xef4444
+/** Said once when Detailed graphics was chosen but its sprite sheets didn't load. */
+export const FALLBACK_MESSAGE = "The detailed art couldn't load, so the game uses Simple graphics."
+/** Said once when Detailed graphics was chosen but the browser draws without WebGL, which can't show team colours on sprites. */
+export const NO_WEBGL_MESSAGE = "This browser draws without WebGL, so the game uses Simple graphics to show each side's colours."
+/** The loading bar, in screen pixels. */
+const LOAD_BAR = { width: 300, height: 8, back: 0x1f2937, fill: 0xeab308 } as const
 
 /** Arrow keys plus W, S and D, read every frame for camera scrolling; A is attack-move. */
 type ScrollKeys = {
@@ -75,8 +85,15 @@ export class MapScene extends Phaser.Scene {
   private session!: Session
   private hud!: Hud
   private keys!: ScrollKeys
-  private ground!: BuildingLayer
-  private units!: UnitLayer
+  /** Simple graphics: the flat ground, buildings and units of 1.0. */
+  private ground: BuildingLayer | null = null
+  private units: UnitLayer | null = null
+  /** Detailed graphics: the sprites. */
+  private sprites: SpriteLayer | null = null
+  /** True when a sprite file failed to load, so the game falls back to Simple graphics. */
+  private loadFailed = false
+  /** The building being placed, as a see-through sprite in Detailed graphics. */
+  private ghostImage: Phaser.GameObjects.Image | null = null
   private cheatConsole!: CheatConsole
   private effects!: SoundPlayer
   /** Saved progress as it stands now: a result or a Sound change is recorded into it. */
@@ -109,6 +126,31 @@ export class MapScene extends Phaser.Scene {
     this.setup = setup
   }
 
+  /** True when the game draws with WebGL, the only renderer that can tint sprites with team colours. */
+  private canTint(): boolean {
+    return this.game.renderer.type === Phaser.WEBGL
+  }
+
+  /** Loads the sprite sheets when Detailed graphics is chosen, with a loading bar meanwhile. */
+  preload(): void {
+    if (this.setup.look.graphics !== 'detailed' || !this.canTint() || SHEETS.every((sheet) => this.textures.exists(sheet))) return
+    const { width, height } = this.scale
+    const bar = this.add.graphics()
+    const drawBar = (progress: number): void => {
+      const x = (width - LOAD_BAR.width) / 2
+      const y = (height - LOAD_BAR.height) / 2
+      bar.clear().fillStyle(LOAD_BAR.back).fillRect(x, y, LOAD_BAR.width, LOAD_BAR.height)
+      bar.fillStyle(LOAD_BAR.fill).fillRect(x, y, LOAD_BAR.width * progress, LOAD_BAR.height)
+    }
+    drawBar(0)
+    this.load.on('progress', drawBar)
+    this.load.on('loaderror', () => {
+      this.loadFailed = true
+    })
+    this.load.once('complete', () => bar.destroy())
+    loadSprites(this)
+  }
+
   /** Builds the session and everything on screen, and wires up input. */
   create(): void {
     const setup = this.setup
@@ -117,9 +159,14 @@ export class MapScene extends Phaser.Scene {
       : createWorld({ seed: setup.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: setup.difficulty }))
     const terrain = this.session.world().terrain
     const palette = paletteFor(setup.look.banner)
-    this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle, setup.look.graphics) // seen by both the main camera and the minimap
+    const chosen = setup.look.graphics
+    const graphics = fallbackGraphics(chosen, this.loadFailed || (chosen === 'detailed' && this.canTint() && !buildSprites(this)), this.canTint())
+    if (graphics === 'detailed') this.sprites = new SpriteLayer(this, palette, setup.look.buildingStyle)
+    else {
+      this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle) // seen by both the main camera and the minimap
+      this.units = new UnitLayer(this, palette)
+    }
     this.missionMarks = new MissionLayer(this, palette) // seen by both cameras, like the ground
-    this.units = new UnitLayer(this, palette)
     this.fog = createFog(this.session.world())
     this.fogLayer = new FogLayer(this) // seen by both cameras, so the minimap is fogged too
     this.fogLayer.draw(this.fog)
@@ -134,13 +181,24 @@ export class MapScene extends Phaser.Scene {
     if (setup.kind === 'level' && home) main.centerOn((home.x + 1.5) * TILE_PX, (home.y + 1.5) * TILE_PX)
     this.minimap = new Minimap(this, terrain)
     // Each camera draws only its own overlays.
-    main.ignore([this.units.onMinimap, this.minimap.viewOutline])
-    this.minimap.camera.ignore([this.units.onMap, this.dragBox, this.ghost, this.ground.labels, this.minimap.frame])
+    main.ignore([this.minimap.viewOutline])
+    this.minimap.camera.ignore([this.dragBox, this.ghost, this.minimap.frame])
+    if (this.sprites) {
+      main.ignore([this.sprites.onMinimap, this.sprites.minimapTiles])
+      this.minimap.camera.ignore(this.sprites.layer)
+      this.minimap.camera.ignore(this.sprites.overlay)
+      this.ghostImage = this.add.image(0, 0, 'buildings', buildingFrame('house', 'plain', 'built')).setDepth(4).setAlpha(0.5).setVisible(false)
+      this.minimap.camera.ignore(this.ghostImage)
+    }
+    if (this.units && this.ground) {
+      main.ignore(this.units.onMinimap)
+      this.minimap.camera.ignore([this.units.onMap, this.ground.labels])
+    }
     this.scale.on('resize', (size: Phaser.Structs.Size) => this.minimap.layout(size.width, size.height))
     // With ?debug=1, browser checks can reach the scene and count ground redraws; nothing is exposed otherwise.
     if (new URLSearchParams(window.location.search).get('debug') === '1') {
-      const ground = this.ground
-      Object.assign(window, { __realm: { scene: this, get groundDraws() { return ground.groundDraws } } })
+      const layer = (): { groundDraws: number } => (this.sprites ?? this.ground)!
+      Object.assign(window, { __realm: { scene: this, sprites: this.sprites, get groundDraws() { return layer().groundDraws } } })
     }
 
     const parent = this.game.canvas.parentElement
@@ -156,6 +214,7 @@ export class MapScene extends Phaser.Scene {
     }, setup.kind === 'level' ? { headline: goalHeadline(setup.level.goal), hint: setup.level.hint, hints: settingsOf(setup.difficulty).hints } : null)
     // Why progress won't be saved (blocked storage, or a newer version's save), said once at the start.
     if (setup.kind === 'level' && setup.loaded.note) this.hud.showMessage(setup.loaded.note)
+    if (graphics !== chosen) this.hud.showMessage(this.canTint() ? FALLBACK_MESSAGE : NO_WEBGL_MESSAGE)
     this.loaded = setup.loaded
     this.effects = new SoundPlayer(setup.look.sound === 'on')
     this.hud.showSound(setup.look.sound === 'on')
@@ -205,12 +264,13 @@ export class MapScene extends Phaser.Scene {
       this.selected = new Set(world.units.filter((u) => this.selected.has(u.id)).map((u) => u.id)) // drop the dead
     }
     if (this.attackMoving && this.selected.size === 0) this.setAttackMoving(false)
-    this.ground.draw(world, this.selectedBuilding)
+    this.ground?.draw(world, this.selectedBuilding)
     this.missionMarks.draw(world)
     // Sight only changes when the world does, so frames between ticks skip the fog.
     if (ticks > 0 && updateFog(this.fog, world)) this.fogLayer.draw(this.fog)
     if (previous && previous !== world) for (const id of soundsBetween(previous, world, this.fog)) this.effects.play(id)
-    this.units.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected, this.fog)
+    this.units?.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected, this.fog)
+    this.sprites?.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected, this.selectedBuilding, this.fog, this.time.now)
     this.drawGhost()
     this.minimap.drawView(this.cameras.main)
     this.hud.update({ world, player: HUMAN, selectedUnits: this.selected, selectedBuilding: this.selectedBuilding, placing: this.placing, cheated: usedCheats(world, HUMAN).length > 0 })
@@ -245,13 +305,20 @@ export class MapScene extends Phaser.Scene {
   /** Draws the placement ghost under the pointer: green where the building may go, red where not. */
   private drawGhost(): void {
     this.ghost.clear()
+    this.ghostImage?.setVisible(false)
     const p = this.input.activePointer
     if (!this.placing || this.minimap.contains(p.x, p.y)) return
     const at = placementOrigin(this.placing, this.tileAt(p.x, p.y))
     const size = buildingStats(this.placing).size * TILE_PX
     const ok = placementProblemText(this.session.world(), HUMAN, this.placing, at.x, at.y, this.fog) === null
     const color = ok ? GHOST_OK : GHOST_BAD
-    this.ghost.fillStyle(color, 0.35).fillRect(at.x * TILE_PX, at.y * TILE_PX, size, size)
+    if (this.ghostImage) {
+      // The building itself, see-through; the outline below still marks its exact footprint.
+      const style = this.placing === 'raiderCamp' ? 'plain' : this.setup.look.buildingStyle
+      this.ghostImage.setFrame(buildingFrame(this.placing, style, 'built')).setPosition(at.x * TILE_PX + size / 2, at.y * TILE_PX + size).setVisible(true)
+      if (ok) this.ghostImage.clearTint()
+      else this.ghostImage.setTint(GHOST_BAD)
+    } else this.ghost.fillStyle(color, 0.35).fillRect(at.x * TILE_PX, at.y * TILE_PX, size, size)
     this.ghost.lineStyle(2, color, 0.9).strokeRect(at.x * TILE_PX, at.y * TILE_PX, size, size)
   }
 
@@ -373,9 +440,16 @@ export class MapScene extends Phaser.Scene {
     let building: number | null = null
     if (isClick(start, p)) {
       const point = this.tileAt(p.x, p.y)
-      const id = unitAt(world.units, HUMAN, point)
-      picked = id === null ? [] : [id]
-      if (id === null) building = buildingAt(world.buildings, HUMAN, point)
+      if (this.sprites) {
+        // Pictures rise above their tiles, so a click picks what is drawn there.
+        const hit = pickAt(this.sprites.pickables, HUMAN, point)
+        picked = hit && 'unit' in hit ? [hit.unit] : []
+        if (hit && 'building' in hit) building = hit.building
+      } else {
+        const id = unitAt(world.units, HUMAN, point)
+        picked = id === null ? [] : [id]
+        if (id === null) building = buildingAt(world.buildings, HUMAN, point)
+      }
     } else {
       const a = this.tileAt(start.x, start.y)
       const b = this.tileAt(p.x, p.y)
