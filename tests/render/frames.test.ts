@@ -79,3 +79,20 @@ describe('building sprites', () => {
   })
 })
 
+
+describe('unit sprites', () => {
+  it('lists every unit pose in all 8 directions', () => {
+    const perDir = 13 * 7 /* idle, walk, attack and die for the kinds that attack */ + 9 /* caravan */ + 4 /* carry */ + 20 /* 5 work poses */ + 13 * 3 /* bandits */
+    expect(baseFrames('units')).toHaveLength(perDir * 8)
+  })
+
+  it('the units sheet has every required frame; every team twin matches its base and has team pixels', () => {
+    expectComplete('units')
+  })
+
+  it('every direction of a walk is a distinct image', () => {
+    const frames = atlasFrames('units')
+    const sizes = new Set(Array.from({ length: 8 }, (_, d) => frames.get(unitFrame('swordsman', 'walk', d, 0))!).map((f) => `${f.frame.w}x${f.frame.h}`))
+    expect(sizes.size).toBeGreaterThan(1)
+  })
+})

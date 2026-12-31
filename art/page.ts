@@ -9,7 +9,8 @@ import { packFrames } from './pack.ts'
 import { groundTile } from './ground.ts'
 import { natureModel } from './models/nature.ts'
 import { buildingModel } from './models/buildings.ts'
-import { baseFrames, BANDIT_KINDS, BUILDING_KINDS, hasTeam, teamFrame, UNIT_KINDS, type SheetName } from '../src/render/frames.ts'
+import { unitModel } from './models/units.ts'
+import { baseFrames, BANDIT_KINDS, BUILDING_KINDS, hasTeam, POSE_FRAMES, teamFrame, UNIT_KINDS, type SheetName } from '../src/render/frames.ts'
 
 /** How one frame is made: a model in a pose, or a flat ground painting. */
 type Shot = { model: Model; pose: string; t: number; dir: number } | { flat: () => HTMLCanvasElement }
@@ -21,6 +22,10 @@ const SHEETS: Partial<Record<SheetName, (name: string) => Shot>> = {
     return model ? { model, pose: 'idle', t: 0, dir: 0 } : { flat: () => groundTile(name) }
   },
   buildings: (name) => ({ model: buildingModel(name), pose: 'idle', t: 0, dir: 0 }),
+  units: (name) => {
+    const [kind, pose, dir, i] = name.split('/') as [string, string, string, string]
+    return { model: unitModel(kind), pose, t: Number(i) / (POSE_FRAMES[pose] ?? 1), dir: Number(dir) }
+  },
 }
 
 /** Largest page side; within what every WebGL device can hold as one texture. */
