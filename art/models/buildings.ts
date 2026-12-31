@@ -27,7 +27,6 @@ const BEAM = 0x3f2a14
 const WOOD = 0x8a6238
 const WOOD_LIGHT = 0xa8814f
 const THATCH = 0xa07a3c
-const SHINGLE = 0x7a4a2c
 const SLATE = 0x56606b
 const TILE_RED = 0x9c4a30
 const DOOR = 0x4a2f18
