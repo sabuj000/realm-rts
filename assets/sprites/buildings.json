@@ -1,0 +1,4262 @@
+{
+ "textures": [
+  {
+   "image": "buildings-0.webp",
+   "format": "RGBA8888",
+   "size": {
+    "w": 4092,
+    "h": 307
+   },
+   "scale": 1,
+   "frames": [
+    {
+     "filename": "stable/rounded/built",
+     "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 97,
+      "h": 97
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 97,
+      "h": 97
+     },
+     "sourceSize": {
+      "w": 97,
+      "h": 97
+     },
+     "anchor": {
+      "x": 0.4691,
+      "y": 1.028
+     },
+     "teamPixels": 91
+    },
+    {
+     "filename": "stable/rounded/built#team",
+     "frame": {
+      "x": 98,
+      "y": 0,
+      "w": 97,
+      "h": 97
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 97,
+      "h": 97
+     },
+     "sourceSize": {
+      "w": 97,
+      "h": 97
+     },
+     "anchor": {
+      "x": 0.4691,
+      "y": 1.028
+     }
+    },
+    {
+     "filename": "stable/plain/built",
+     "frame": {
+      "x": 196,
+      "y": 0,
+      "w": 95,
+      "h": 97
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 97
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 97
+     },
+     "anchor": {
+      "x": 0.4579,
+      "y": 1.028
+     },
+     "teamPixels": 91
+    },
+    {
+     "filename": "stable/plain/built#team",
+     "frame": {
+      "x": 292,
+      "y": 0,
+      "w": 95,
+      "h": 97
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 97
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 97
+     },
+     "anchor": {
+      "x": 0.4579,
+      "y": 1.028
+     }
+    },
+    {
+     "filename": "stable/timber/built",
+     "frame": {
+      "x": 388,
+      "y": 0,
+      "w": 95,
+      "h": 97
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 97
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 97
+     },
+     "anchor": {
+      "x": 0.4579,
+      "y": 1.028
+     },
+     "teamPixels": 91
+    },
+    {
+     "filename": "stable/timber/built#team",
+     "frame": {
+      "x": 484,
+      "y": 0,
+      "w": 95,
+      "h": 97
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 97
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 97
+     },
+     "anchor": {
+      "x": 0.4579,
+      "y": 1.028
+     }
+    },
+    {
+     "filename": "townCenter/rounded/built",
+     "frame": {
+      "x": 580,
+      "y": 0,
+      "w": 109,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 109,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 109,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.3899,
+      "y": 1.0181
+     },
+     "teamPixels": 565
+    },
+    {
+     "filename": "townCenter/rounded/built#team",
+     "frame": {
+      "x": 690,
+      "y": 0,
+      "w": 109,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 109,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 109,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.3899,
+      "y": 1.0181
+     }
+    },
+    {
+     "filename": "archeryRange/plain/construct",
+     "frame": {
+      "x": 800,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "archeryRange/plain/construct#team",
+     "frame": {
+      "x": 896,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "archeryRange/rounded/construct",
+     "frame": {
+      "x": 992,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "archeryRange/rounded/construct#team",
+     "frame": {
+      "x": 1088,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "archeryRange/timber/construct",
+     "frame": {
+      "x": 1184,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "archeryRange/timber/construct#team",
+     "frame": {
+      "x": 1280,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "barracks/plain/construct",
+     "frame": {
+      "x": 1376,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "barracks/plain/construct#team",
+     "frame": {
+      "x": 1472,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "barracks/rounded/construct",
+     "frame": {
+      "x": 1568,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "barracks/rounded/construct#team",
+     "frame": {
+      "x": 1664,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "barracks/timber/construct",
+     "frame": {
+      "x": 1760,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "barracks/timber/construct#team",
+     "frame": {
+      "x": 1856,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "raiderCamp/plain/construct",
+     "frame": {
+      "x": 1952,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "raiderCamp/plain/construct#team",
+     "frame": {
+      "x": 2048,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "stable/plain/construct",
+     "frame": {
+      "x": 2144,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "stable/plain/construct#team",
+     "frame": {
+      "x": 2240,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "stable/rounded/construct",
+     "frame": {
+      "x": 2336,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "stable/rounded/construct#team",
+     "frame": {
+      "x": 2432,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "stable/timber/construct",
+     "frame": {
+      "x": 2528,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "stable/timber/construct#team",
+     "frame": {
+      "x": 2624,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "townCenter/plain/construct",
+     "frame": {
+      "x": 2720,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "townCenter/plain/construct#team",
+     "frame": {
+      "x": 2816,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "townCenter/rounded/construct",
+     "frame": {
+      "x": 2912,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "townCenter/rounded/construct#team",
+     "frame": {
+      "x": 3008,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "townCenter/timber/construct",
+     "frame": {
+      "x": 3104,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "townCenter/timber/construct#team",
+     "frame": {
+      "x": 3200,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "workshop/plain/construct",
+     "frame": {
+      "x": 3296,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "workshop/plain/construct#team",
+     "frame": {
+      "x": 3392,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "workshop/rounded/construct",
+     "frame": {
+      "x": 3488,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "workshop/rounded/construct#team",
+     "frame": {
+      "x": 3584,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "workshop/timber/construct",
+     "frame": {
+      "x": 3680,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     },
+     "teamPixels": 90
+    },
+    {
+     "filename": "workshop/timber/construct#team",
+     "frame": {
+      "x": 3776,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 95,
+      "h": 95
+     },
+     "sourceSize": {
+      "w": 95,
+      "h": 95
+     },
+     "anchor": {
+      "x": 0.4263,
+      "y": 0.9865
+     }
+    },
+    {
+     "filename": "townCenter/plain/built",
+     "frame": {
+      "x": 3872,
+      "y": 0,
+      "w": 107,
+      "h": 90
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 107,
+      "h": 90
+     },
+     "sourceSize": {
+      "w": 107,
+      "h": 90
+     },
+     "anchor": {
+      "x": 0.3785,
+      "y": 1.0191
+     },
+     "teamPixels": 565
+    },
+    {
+     "filename": "townCenter/plain/built#team",
+     "frame": {
+      "x": 3980,
+      "y": 0,
+      "w": 107,
+      "h": 90
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 107,
+      "h": 90
+     },
+     "sourceSize": {
+      "w": 107,
+      "h": 90
+     },
+     "anchor": {
+      "x": 0.3785,
+      "y": 1.0191
+     }
+    },
+    {
+     "filename": "townCenter/timber/built",
+     "frame": {
+      "x": 0,
+      "y": 98,
+      "w": 107,
+      "h": 90
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 107,
+      "h": 90
+     },
+     "sourceSize": {
+      "w": 107,
+      "h": 90
+     },
+     "anchor": {
+      "x": 0.3785,
+      "y": 1.0191
+     },
+     "teamPixels": 565
+    },
+    {
+     "filename": "townCenter/timber/built#team",
+     "frame": {
+      "x": 108,
+      "y": 98,
+      "w": 107,
+      "h": 90
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 107,
+      "h": 90
+     },
+     "sourceSize": {
+      "w": 107,
+      "h": 90
+     },
+     "anchor": {
+      "x": 0.3785,
+      "y": 1.0191
+     }
+    },
+    {
+     "filename": "barracks/rounded/built",
+     "frame": {
+      "x": 216,
+      "y": 98,
+      "w": 111,
+      "h": 88
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 111,
+      "h": 88
+     },
+     "sourceSize": {
+      "w": 111,
+      "h": 88
+     },
+     "anchor": {
+      "x": 0.3919,
+      "y": 1.0423
+     },
+     "teamPixels": 97
+    },
+    {
+     "filename": "barracks/rounded/built#team",
+     "frame": {
+      "x": 328,
+      "y": 98,
+      "w": 111,
+      "h": 88
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 111,
+      "h": 88
+     },
+     "sourceSize": {
+      "w": 111,
+      "h": 88
+     },
+     "anchor": {
+      "x": 0.3919,
+      "y": 1.0423
+     }
+    },
+    {
+     "filename": "barracks/plain/built",
+     "frame": {
+      "x": 440,
+      "y": 98,
+      "w": 110,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 110,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 110,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.3864,
+      "y": 1.0438
+     },
+     "teamPixels": 97
+    },
+    {
+     "filename": "barracks/plain/built#team",
+     "frame": {
+      "x": 551,
+      "y": 98,
+      "w": 110,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 110,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 110,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.3864,
+      "y": 1.0438
+     }
+    },
+    {
+     "filename": "barracks/timber/built",
+     "frame": {
+      "x": 662,
+      "y": 98,
+      "w": 110,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 110,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 110,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.3864,
+      "y": 1.0438
+     },
+     "teamPixels": 97
+    },
+    {
+     "filename": "barracks/timber/built#team",
+     "frame": {
+      "x": 773,
+      "y": 98,
+      "w": 110,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 110,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 110,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.3864,
+      "y": 1.0438
+     }
+    },
+    {
+     "filename": "raiderCamp/plain/built",
+     "frame": {
+      "x": 884,
+      "y": 98,
+      "w": 100,
+      "h": 82
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 82
+     },
+     "sourceSize": {
+      "w": 100,
+      "h": 82
+     },
+     "anchor": {
+      "x": 0.455,
+      "y": 1.0576
+     },
+     "teamPixels": 1162
+    },
+    {
+     "filename": "raiderCamp/plain/built#team",
+     "frame": {
+      "x": 985,
+      "y": 98,
+      "w": 100,
+      "h": 82
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 100,
+      "h": 82
+     },
+     "sourceSize": {
+      "w": 100,
+      "h": 82
+     },
+     "anchor": {
+      "x": 0.455,
+      "y": 1.0576
+     }
+    },
+    {
+     "filename": "workshop/rounded/built",
+     "frame": {
+      "x": 1086,
+      "y": 98,
+      "w": 118,
+      "h": 80
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 118,
+      "h": 80
+     },
+     "sourceSize": {
+      "w": 118,
+      "h": 80
+     },
+     "anchor": {
+      "x": 0.428,
+      "y": 1.2215
+     },
+     "teamPixels": 98
+    },
+    {
+     "filename": "workshop/rounded/built#team",
+     "frame": {
+      "x": 1205,
+      "y": 98,
+      "w": 118,
+      "h": 80
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 118,
+      "h": 80
+     },
+     "sourceSize": {
+      "w": 118,
+      "h": 80
+     },
+     "anchor": {
+      "x": 0.428,
+      "y": 1.2215
+     }
+    },
+    {
+     "filename": "workshop/plain/built",
+     "frame": {
+      "x": 1324,
+      "y": 98,
+      "w": 116,
+      "h": 80
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 116,
+      "h": 80
+     },
+     "sourceSize": {
+      "w": 116,
+      "h": 80
+     },
+     "anchor": {
+      "x": 0.4181,
+      "y": 1.2215
+     },
+     "teamPixels": 98
+    },
+    {
+     "filename": "workshop/plain/built#team",
+     "frame": {
+      "x": 1441,
+      "y": 98,
+      "w": 116,
+      "h": 80
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 116,
+      "h": 80
+     },
+     "sourceSize": {
+      "w": 116,
+      "h": 80
+     },
+     "anchor": {
+      "x": 0.4181,
+      "y": 1.2215
+     }
+    },
+    {
+     "filename": "workshop/timber/built",
+     "frame": {
+      "x": 1558,
+      "y": 98,
+      "w": 116,
+      "h": 80
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 116,
+      "h": 80
+     },
+     "sourceSize": {
+      "w": 116,
+      "h": 80
+     },
+     "anchor": {
+      "x": 0.4181,
+      "y": 1.2215
+     },
+     "teamPixels": 98
+    },
+    {
+     "filename": "workshop/timber/built#team",
+     "frame": {
+      "x": 1675,
+      "y": 98,
+      "w": 116,
+      "h": 80
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 116,
+      "h": 80
+     },
+     "sourceSize": {
+      "w": 116,
+      "h": 80
+     },
+     "anchor": {
+      "x": 0.4181,
+      "y": 1.2215
+     }
+    },
+    {
+     "filename": "archeryRange/rounded/built",
+     "frame": {
+      "x": 1792,
+      "y": 98,
+      "w": 111,
+      "h": 70
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 111,
+      "h": 70
+     },
+     "sourceSize": {
+      "w": 111,
+      "h": 70
+     },
+     "anchor": {
+      "x": 0.4189,
+      "y": 1.2817
+     },
+     "teamPixels": 96
+    },
+    {
+     "filename": "archeryRange/rounded/built#team",
+     "frame": {
+      "x": 1904,
+      "y": 98,
+      "w": 111,
+      "h": 70
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 111,
+      "h": 70
+     },
+     "sourceSize": {
+      "w": 111,
+      "h": 70
+     },
+     "anchor": {
+      "x": 0.4189,
+      "y": 1.2817
+     }
+    },
+    {
+     "filename": "archeryRange/plain/built",
+     "frame": {
+      "x": 2016,
+      "y": 98,
+      "w": 110,
+      "h": 70
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 110,
+      "h": 70
+     },
+     "sourceSize": {
+      "w": 110,
+      "h": 70
+     },
+     "anchor": {
+      "x": 0.4136,
+      "y": 1.2817
+     },
+     "teamPixels": 96
+    },
+    {
+     "filename": "archeryRange/plain/built#team",
+     "frame": {
+      "x": 2127,
+      "y": 98,
+      "w": 110,
+      "h": 70
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 110,
+      "h": 70
+     },
+     "sourceSize": {
+      "w": 110,
+      "h": 70
+     },
+     "anchor": {
+      "x": 0.4136,
+      "y": 1.2817
+     }
+    },
+    {
+     "filename": "archeryRange/timber/built",
+     "frame": {
+      "x": 2238,
+      "y": 98,
+      "w": 110,
+      "h": 70
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 110,
+      "h": 70
+     },
+     "sourceSize": {
+      "w": 110,
+      "h": 70
+     },
+     "anchor": {
+      "x": 0.4136,
+      "y": 1.2817
+     },
+     "teamPixels": 96
+    },
+    {
+     "filename": "archeryRange/timber/built#team",
+     "frame": {
+      "x": 2349,
+      "y": 98,
+      "w": 110,
+      "h": 70
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 110,
+      "h": 70
+     },
+     "sourceSize": {
+      "w": 110,
+      "h": 70
+     },
+     "anchor": {
+      "x": 0.4136,
+      "y": 1.2817
+     }
+    },
+    {
+     "filename": "farm/plain/construct",
+     "frame": {
+      "x": 2460,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/plain/construct#team",
+     "frame": {
+      "x": 2528,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "farm/rounded/construct",
+     "frame": {
+      "x": 2596,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/rounded/construct#team",
+     "frame": {
+      "x": 2664,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "farm/timber/construct",
+     "frame": {
+      "x": 2732,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/timber/construct#team",
+     "frame": {
+      "x": 2800,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "house/plain/construct",
+     "frame": {
+      "x": 2868,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "house/plain/construct#team",
+     "frame": {
+      "x": 2936,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "house/rounded/construct",
+     "frame": {
+      "x": 3004,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "house/rounded/construct#team",
+     "frame": {
+      "x": 3072,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "house/timber/construct",
+     "frame": {
+      "x": 3140,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "house/timber/construct#team",
+     "frame": {
+      "x": 3208,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "lumberCamp/plain/construct",
+     "frame": {
+      "x": 3276,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "lumberCamp/plain/construct#team",
+     "frame": {
+      "x": 3344,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "lumberCamp/rounded/construct",
+     "frame": {
+      "x": 3412,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "lumberCamp/rounded/construct#team",
+     "frame": {
+      "x": 3480,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "lumberCamp/timber/construct",
+     "frame": {
+      "x": 3548,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "lumberCamp/timber/construct#team",
+     "frame": {
+      "x": 3616,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "mine/plain/construct",
+     "frame": {
+      "x": 3684,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "mine/plain/construct#team",
+     "frame": {
+      "x": 3752,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "mine/rounded/construct",
+     "frame": {
+      "x": 3820,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "mine/rounded/construct#team",
+     "frame": {
+      "x": 3888,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "mine/timber/construct",
+     "frame": {
+      "x": 3956,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "mine/timber/construct#team",
+     "frame": {
+      "x": 4024,
+      "y": 98,
+      "w": 67,
+      "h": 69
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 69
+     },
+     "sourceSize": {
+      "w": 67,
+      "h": 69
+     },
+     "anchor": {
+      "x": 0.4104,
+      "y": 0.9541
+     }
+    },
+    {
+     "filename": "farm/rounded/built",
+     "frame": {
+      "x": 0,
+      "y": 189,
+      "w": 75,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 75,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 75,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.46,
+      "y": 1.0126
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/rounded/built#team",
+     "frame": {
+      "x": 76,
+      "y": 189,
+      "w": 75,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 75,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 75,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.46,
+      "y": 1.0126
+     }
+    },
+    {
+     "filename": "farm/rounded/built-half",
+     "frame": {
+      "x": 152,
+      "y": 189,
+      "w": 75,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 75,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 75,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.46,
+      "y": 1.0126
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/rounded/built-half#team",
+     "frame": {
+      "x": 228,
+      "y": 189,
+      "w": 75,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 75,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 75,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.46,
+      "y": 1.0126
+     }
+    },
+    {
+     "filename": "farm/rounded/built-low",
+     "frame": {
+      "x": 304,
+      "y": 189,
+      "w": 75,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 75,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 75,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.46,
+      "y": 1.0126
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/rounded/built-low#team",
+     "frame": {
+      "x": 380,
+      "y": 189,
+      "w": 75,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 75,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 75,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.46,
+      "y": 1.0126
+     }
+    },
+    {
+     "filename": "farm/plain/built",
+     "frame": {
+      "x": 456,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/plain/built#team",
+     "frame": {
+      "x": 531,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     }
+    },
+    {
+     "filename": "farm/plain/built-half",
+     "frame": {
+      "x": 606,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/plain/built-half#team",
+     "frame": {
+      "x": 681,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     }
+    },
+    {
+     "filename": "farm/plain/built-low",
+     "frame": {
+      "x": 756,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/plain/built-low#team",
+     "frame": {
+      "x": 831,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     }
+    },
+    {
+     "filename": "farm/timber/built",
+     "frame": {
+      "x": 906,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/timber/built#team",
+     "frame": {
+      "x": 981,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     }
+    },
+    {
+     "filename": "farm/timber/built-half",
+     "frame": {
+      "x": 1056,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/timber/built-half#team",
+     "frame": {
+      "x": 1131,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     }
+    },
+    {
+     "filename": "farm/timber/built-low",
+     "frame": {
+      "x": 1206,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "farm/timber/built-low#team",
+     "frame": {
+      "x": 1281,
+      "y": 189,
+      "w": 74,
+      "h": 66
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 66
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 66
+     },
+     "anchor": {
+      "x": 0.4527,
+      "y": 1.0126
+     }
+    },
+    {
+     "filename": "mine/rounded/built",
+     "frame": {
+      "x": 1356,
+      "y": 189,
+      "w": 74,
+      "h": 65
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 65
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 65
+     },
+     "anchor": {
+      "x": 0.4257,
+      "y": 0.9513
+     },
+     "teamPixels": 65
+    },
+    {
+     "filename": "mine/rounded/built#team",
+     "frame": {
+      "x": 1431,
+      "y": 189,
+      "w": 74,
+      "h": 65
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 74,
+      "h": 65
+     },
+     "sourceSize": {
+      "w": 74,
+      "h": 65
+     },
+     "anchor": {
+      "x": 0.4257,
+      "y": 0.9513
+     }
+    },
+    {
+     "filename": "mine/plain/built",
+     "frame": {
+      "x": 1506,
+      "y": 189,
+      "w": 70,
+      "h": 65
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 70,
+      "h": 65
+     },
+     "sourceSize": {
+      "w": 70,
+      "h": 65
+     },
+     "anchor": {
+      "x": 0.45,
+      "y": 0.9513
+     },
+     "teamPixels": 65
+    },
+    {
+     "filename": "mine/plain/built#team",
+     "frame": {
+      "x": 1577,
+      "y": 189,
+      "w": 70,
+      "h": 65
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 70,
+      "h": 65
+     },
+     "sourceSize": {
+      "w": 70,
+      "h": 65
+     },
+     "anchor": {
+      "x": 0.45,
+      "y": 0.9513
+     }
+    },
+    {
+     "filename": "mine/timber/built",
+     "frame": {
+      "x": 1648,
+      "y": 189,
+      "w": 70,
+      "h": 65
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 70,
+      "h": 65
+     },
+     "sourceSize": {
+      "w": 70,
+      "h": 65
+     },
+     "anchor": {
+      "x": 0.45,
+      "y": 0.9513
+     },
+     "teamPixels": 65
+    },
+    {
+     "filename": "mine/timber/built#team",
+     "frame": {
+      "x": 1719,
+      "y": 189,
+      "w": 70,
+      "h": 65
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 70,
+      "h": 65
+     },
+     "sourceSize": {
+      "w": 70,
+      "h": 65
+     },
+     "anchor": {
+      "x": 0.45,
+      "y": 0.9513
+     }
+    },
+    {
+     "filename": "archeryRange/plain/rubble",
+     "frame": {
+      "x": 1790,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "archeryRange/rounded/rubble",
+     "frame": {
+      "x": 1874,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "archeryRange/timber/rubble",
+     "frame": {
+      "x": 1958,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "barracks/plain/rubble",
+     "frame": {
+      "x": 2042,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "barracks/rounded/rubble",
+     "frame": {
+      "x": 2126,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "barracks/timber/rubble",
+     "frame": {
+      "x": 2210,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "raiderCamp/plain/rubble",
+     "frame": {
+      "x": 2294,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "stable/plain/rubble",
+     "frame": {
+      "x": 2378,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "stable/rounded/rubble",
+     "frame": {
+      "x": 2462,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "stable/timber/rubble",
+     "frame": {
+      "x": 2546,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "townCenter/plain/rubble",
+     "frame": {
+      "x": 2630,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "townCenter/rounded/rubble",
+     "frame": {
+      "x": 2714,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "townCenter/timber/rubble",
+     "frame": {
+      "x": 2798,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "workshop/plain/rubble",
+     "frame": {
+      "x": 2882,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "workshop/rounded/rubble",
+     "frame": {
+      "x": 2966,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "workshop/timber/rubble",
+     "frame": {
+      "x": 3050,
+      "y": 189,
+      "w": 83,
+      "h": 63
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 83,
+      "h": 63
+     },
+     "sourceSize": {
+      "w": 83,
+      "h": 63
+     },
+     "anchor": {
+      "x": 0.488,
+      "y": 1.1701
+     }
+    },
+    {
+     "filename": "tower/plain/built",
+     "frame": {
+      "x": 3134,
+      "y": 189,
+      "w": 50,
+      "h": 60
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 50,
+      "h": 60
+     },
+     "sourceSize": {
+      "w": 50,
+      "h": 60
+     },
+     "anchor": {
+      "x": 0.29,
+      "y": 1.046
+     },
+     "teamPixels": 65
+    },
+    {
+     "filename": "tower/plain/built#team",
+     "frame": {
+      "x": 3185,
+      "y": 189,
+      "w": 50,
+      "h": 60
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 50,
+      "h": 60
+     },
+     "sourceSize": {
+      "w": 50,
+      "h": 60
+     },
+     "anchor": {
+      "x": 0.29,
+      "y": 1.046
+     }
+    },
+    {
+     "filename": "tower/rounded/built",
+     "frame": {
+      "x": 3236,
+      "y": 189,
+      "w": 50,
+      "h": 60
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 50,
+      "h": 60
+     },
+     "sourceSize": {
+      "w": 50,
+      "h": 60
+     },
+     "anchor": {
+      "x": 0.29,
+      "y": 1.046
+     },
+     "teamPixels": 65
+    },
+    {
+     "filename": "tower/rounded/built#team",
+     "frame": {
+      "x": 3287,
+      "y": 189,
+      "w": 50,
+      "h": 60
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 50,
+      "h": 60
+     },
+     "sourceSize": {
+      "w": 50,
+      "h": 60
+     },
+     "anchor": {
+      "x": 0.29,
+      "y": 1.046
+     }
+    },
+    {
+     "filename": "tower/timber/built",
+     "frame": {
+      "x": 3338,
+      "y": 189,
+      "w": 50,
+      "h": 60
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 50,
+      "h": 60
+     },
+     "sourceSize": {
+      "w": 50,
+      "h": 60
+     },
+     "anchor": {
+      "x": 0.29,
+      "y": 1.046
+     },
+     "teamPixels": 65
+    },
+    {
+     "filename": "tower/timber/built#team",
+     "frame": {
+      "x": 3389,
+      "y": 189,
+      "w": 50,
+      "h": 60
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 50,
+      "h": 60
+     },
+     "sourceSize": {
+      "w": 50,
+      "h": 60
+     },
+     "anchor": {
+      "x": 0.29,
+      "y": 1.046
+     }
+    },
+    {
+     "filename": "house/rounded/built",
+     "frame": {
+      "x": 3440,
+      "y": 189,
+      "w": 71,
+      "h": 52
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 71,
+      "h": 52
+     },
+     "sourceSize": {
+      "w": 71,
+      "h": 52
+     },
+     "anchor": {
+      "x": 0.3732,
+      "y": 1.1699
+     },
+     "teamPixels": 65
+    },
+    {
+     "filename": "house/rounded/built#team",
+     "frame": {
+      "x": 3512,
+      "y": 189,
+      "w": 71,
+      "h": 52
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 71,
+      "h": 52
+     },
+     "sourceSize": {
+      "w": 71,
+      "h": 52
+     },
+     "anchor": {
+      "x": 0.3732,
+      "y": 1.1699
+     }
+    },
+    {
+     "filename": "lumberCamp/rounded/built",
+     "frame": {
+      "x": 3584,
+      "y": 189,
+      "w": 69,
+      "h": 51
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 69,
+      "h": 51
+     },
+     "sourceSize": {
+      "w": 69,
+      "h": 51
+     },
+     "anchor": {
+      "x": 0.5145,
+      "y": 1.2124
+     },
+     "teamPixels": 82
+    },
+    {
+     "filename": "lumberCamp/rounded/built#team",
+     "frame": {
+      "x": 3654,
+      "y": 189,
+      "w": 69,
+      "h": 51
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 69,
+      "h": 51
+     },
+     "sourceSize": {
+      "w": 69,
+      "h": 51
+     },
+     "anchor": {
+      "x": 0.5145,
+      "y": 1.2124
+     }
+    },
+    {
+     "filename": "lumberCamp/plain/built",
+     "frame": {
+      "x": 3724,
+      "y": 189,
+      "w": 68,
+      "h": 51
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 68,
+      "h": 51
+     },
+     "sourceSize": {
+      "w": 68,
+      "h": 51
+     },
+     "anchor": {
+      "x": 0.5074,
+      "y": 1.2124
+     },
+     "teamPixels": 82
+    },
+    {
+     "filename": "lumberCamp/plain/built#team",
+     "frame": {
+      "x": 3793,
+      "y": 189,
+      "w": 68,
+      "h": 51
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 68,
+      "h": 51
+     },
+     "sourceSize": {
+      "w": 68,
+      "h": 51
+     },
+     "anchor": {
+      "x": 0.5074,
+      "y": 1.2124
+     }
+    },
+    {
+     "filename": "lumberCamp/timber/built",
+     "frame": {
+      "x": 3862,
+      "y": 189,
+      "w": 68,
+      "h": 51
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 68,
+      "h": 51
+     },
+     "sourceSize": {
+      "w": 68,
+      "h": 51
+     },
+     "anchor": {
+      "x": 0.5074,
+      "y": 1.2124
+     },
+     "teamPixels": 82
+    },
+    {
+     "filename": "lumberCamp/timber/built#team",
+     "frame": {
+      "x": 3931,
+      "y": 189,
+      "w": 68,
+      "h": 51
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 68,
+      "h": 51
+     },
+     "sourceSize": {
+      "w": 68,
+      "h": 51
+     },
+     "anchor": {
+      "x": 0.5074,
+      "y": 1.2124
+     }
+    },
+    {
+     "filename": "house/plain/built",
+     "frame": {
+      "x": 4000,
+      "y": 189,
+      "w": 69,
+      "h": 50
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 69,
+      "h": 50
+     },
+     "sourceSize": {
+      "w": 69,
+      "h": 50
+     },
+     "anchor": {
+      "x": 0.3551,
+      "y": 1.2167
+     },
+     "teamPixels": 65
+    },
+    {
+     "filename": "house/plain/built#team",
+     "frame": {
+      "x": 0,
+      "y": 256,
+      "w": 69,
+      "h": 50
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 69,
+      "h": 50
+     },
+     "sourceSize": {
+      "w": 69,
+      "h": 50
+     },
+     "anchor": {
+      "x": 0.3551,
+      "y": 1.2167
+     }
+    },
+    {
+     "filename": "house/timber/built",
+     "frame": {
+      "x": 70,
+      "y": 256,
+      "w": 69,
+      "h": 50
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 69,
+      "h": 50
+     },
+     "sourceSize": {
+      "w": 69,
+      "h": 50
+     },
+     "anchor": {
+      "x": 0.3551,
+      "y": 1.2167
+     },
+     "teamPixels": 65
+    },
+    {
+     "filename": "house/timber/built#team",
+     "frame": {
+      "x": 140,
+      "y": 256,
+      "w": 69,
+      "h": 50
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 69,
+      "h": 50
+     },
+     "sourceSize": {
+      "w": 69,
+      "h": 50
+     },
+     "anchor": {
+      "x": 0.3551,
+      "y": 1.2167
+     }
+    },
+    {
+     "filename": "farm/plain/rubble",
+     "frame": {
+      "x": 210,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "farm/rounded/rubble",
+     "frame": {
+      "x": 271,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "farm/timber/rubble",
+     "frame": {
+      "x": 332,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "house/plain/rubble",
+     "frame": {
+      "x": 393,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "house/rounded/rubble",
+     "frame": {
+      "x": 454,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "house/timber/rubble",
+     "frame": {
+      "x": 515,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "lumberCamp/plain/rubble",
+     "frame": {
+      "x": 576,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "lumberCamp/rounded/rubble",
+     "frame": {
+      "x": 637,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "lumberCamp/timber/rubble",
+     "frame": {
+      "x": 698,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "mine/plain/rubble",
+     "frame": {
+      "x": 759,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "mine/rounded/rubble",
+     "frame": {
+      "x": 820,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "mine/timber/rubble",
+     "frame": {
+      "x": 881,
+      "y": 256,
+      "w": 60,
+      "h": 47
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 60,
+      "h": 47
+     },
+     "sourceSize": {
+      "w": 60,
+      "h": 47
+     },
+     "anchor": {
+      "x": 0.4917,
+      "y": 1.0816
+     }
+    },
+    {
+     "filename": "tower/plain/construct",
+     "frame": {
+      "x": 942,
+      "y": 256,
+      "w": 38,
+      "h": 46
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 38,
+      "h": 46
+     },
+     "sourceSize": {
+      "w": 38,
+      "h": 46
+     },
+     "anchor": {
+      "x": 0.3816,
+      "y": 0.8644
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "tower/plain/construct#team",
+     "frame": {
+      "x": 981,
+      "y": 256,
+      "w": 38,
+      "h": 46
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 38,
+      "h": 46
+     },
+     "sourceSize": {
+      "w": 38,
+      "h": 46
+     },
+     "anchor": {
+      "x": 0.3816,
+      "y": 0.8644
+     }
+    },
+    {
+     "filename": "tower/rounded/construct",
+     "frame": {
+      "x": 1020,
+      "y": 256,
+      "w": 38,
+      "h": 46
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 38,
+      "h": 46
+     },
+     "sourceSize": {
+      "w": 38,
+      "h": 46
+     },
+     "anchor": {
+      "x": 0.3816,
+      "y": 0.8644
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "tower/rounded/construct#team",
+     "frame": {
+      "x": 1059,
+      "y": 256,
+      "w": 38,
+      "h": 46
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 38,
+      "h": 46
+     },
+     "sourceSize": {
+      "w": 38,
+      "h": 46
+     },
+     "anchor": {
+      "x": 0.3816,
+      "y": 0.8644
+     }
+    },
+    {
+     "filename": "tower/timber/construct",
+     "frame": {
+      "x": 1098,
+      "y": 256,
+      "w": 38,
+      "h": 46
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 38,
+      "h": 46
+     },
+     "sourceSize": {
+      "w": 38,
+      "h": 46
+     },
+     "anchor": {
+      "x": 0.3816,
+      "y": 0.8644
+     },
+     "teamPixels": 78
+    },
+    {
+     "filename": "tower/timber/construct#team",
+     "frame": {
+      "x": 1137,
+      "y": 256,
+      "w": 38,
+      "h": 46
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 38,
+      "h": 46
+     },
+     "sourceSize": {
+      "w": 38,
+      "h": 46
+     },
+     "anchor": {
+      "x": 0.3816,
+      "y": 0.8644
+     }
+    },
+    {
+     "filename": "tower/plain/rubble",
+     "frame": {
+      "x": 1176,
+      "y": 256,
+      "w": 36,
+      "h": 30
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 36,
+      "h": 30
+     },
+     "sourceSize": {
+      "w": 36,
+      "h": 30
+     },
+     "anchor": {
+      "x": 0.5694,
+      "y": 0.9921
+     }
+    },
+    {
+     "filename": "tower/rounded/rubble",
+     "frame": {
+      "x": 1213,
+      "y": 256,
+      "w": 36,
+      "h": 30
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 36,
+      "h": 30
+     },
+     "sourceSize": {
+      "w": 36,
+      "h": 30
+     },
+     "anchor": {
+      "x": 0.5694,
+      "y": 0.9921
+     }
+    },
+    {
+     "filename": "tower/timber/rubble",
+     "frame": {
+      "x": 1250,
+      "y": 256,
+      "w": 36,
+      "h": 30
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 36,
+      "h": 30
+     },
+     "sourceSize": {
+      "w": 36,
+      "h": 30
+     },
+     "anchor": {
+      "x": 0.5694,
+      "y": 0.9921
+     }
+    }
+   ]
+  }
+ ],
+ "meta": {
+  "app": "Realm RTS npm run art",
+  "version": "1"
+ }
+}

@@ -1,7 +1,8 @@
 /** Tests for sprite frame names and the committed sprite sheets. */
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { requiredFrames, teamFrame, unitFrame, type SheetName } from '../../src/render/frames.ts'
+import { baseFrames, hasTeam, requiredFrames, teamFrame, unitFrame, type SheetName } from '../../src/render/frames.ts'
+import { buildingStats, type BuildingKind } from '../../src/sim/buildings.ts'
 
 type AtlasFrame = { frame: { w: number; h: number }; anchor: { x: number; y: number }; teamPixels?: number }
 
@@ -43,3 +44,38 @@ describe('sprite sheets', () => {
     expect(total).toBeLessThanOrEqual(4 * 1024 * 1024)
   })
 })
+
+/** Checks that every required frame of `sheet` is in its atlas, and that each team twin matches its base frame and has team pixels. */
+function expectComplete(sheet: SheetName): void {
+  const frames = atlasFrames(sheet)
+  for (const name of requiredFrames(sheet)) expect(frames.get(name), name).toBeDefined()
+  for (const name of baseFrames(sheet).filter((n) => hasTeam(sheet, n))) {
+    const base = frames.get(name)!
+    const team = frames.get(teamFrame(name))!
+    expect([team.frame.w, team.frame.h], name).toEqual([base.frame.w, base.frame.h])
+    expect(team.anchor, name).toEqual(base.anchor)
+    expect(base.teamPixels, name).toBeGreaterThan(0)
+  }
+}
+
+describe('building sprites', () => {
+  it('lists 10 player buildings × 3 styles × 3 stages, 2 more farm stages per style, and the raider camp in plain', () => {
+    expect(baseFrames('buildings')).toHaveLength(10 * 3 * 3 + 3 * 2 + 3)
+  })
+
+  it('the buildings sheet has every required frame; each team twin matches its base and has team pixels', () => {
+    expectComplete('buildings')
+  })
+
+  it('a building frame is as wide as its footprint, give or take its shadow', () => {
+    const frames = atlasFrames('buildings')
+    for (const name of baseFrames('buildings').filter((n) => n.endsWith('/plain/built'))) {
+      const size = buildingStats(name.split('/')[0] as BuildingKind).size * 32
+      const w = frames.get(name)!.frame.w
+      expect(w, name).toBeGreaterThanOrEqual(size - 6)
+      // A tall building on a small footprint (the tower) casts the widest shadow beyond its footprint.
+      expect(w, name).toBeLessThanOrEqual(size + 24)
+    }
+  })
+})
+

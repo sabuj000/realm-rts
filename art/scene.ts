@@ -21,7 +21,7 @@ export const RENDER_SCALE = 2
 /** The camera's angle below the horizontal. */
 const PITCH = (55 * Math.PI) / 180
 /** The sun comes from the north-west, this high above the horizon. */
-const SUN_ELEVATION = (62 * Math.PI) / 180
+const SUN_ELEVATION = (58 * Math.PI) / 180
 
 /** A model the studio can photograph. Sizes are in tiles on screen; `anchor` is where the origin lands, as 0–1 of the frame. */
 export type Model = {
@@ -86,8 +86,9 @@ export class Studio {
     this.renderer.setClearColor(0x000000, 0)
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
-    this.scene.add(new THREE.HemisphereLight(0xdfefff, 0x4a5a3a, 1.3))
-    const sunDir = new THREE.Vector3(-Math.cos(SUN_ELEVATION) * Math.SQRT1_2, Math.sin(SUN_ELEVATION), -Math.cos(SUN_ELEVATION) * Math.SQRT1_2)
+    this.scene.add(new THREE.HemisphereLight(0xdfefff, 0x6a6a52, 1.6))
+    // From the west and a little south: walls facing the camera catch light, and shadows fall to the right, slightly back.
+    const sunDir = new THREE.Vector3(-Math.cos(SUN_ELEVATION) * 0.8, Math.sin(SUN_ELEVATION), Math.cos(SUN_ELEVATION) * 0.6)
     this.sun.position.copy(sunDir.multiplyScalar(20))
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(2048, 2048)
