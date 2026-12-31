@@ -7,6 +7,7 @@
  */
 import { footprint, type Building } from '../sim/buildings.ts'
 import { statsOf, type Unit } from '../sim/units.ts'
+import sprites from '../data/sprites.json' with { type: 'json' }
 
 /** A rectangle in tiles; the corners may be given in any order (any drag direction). */
 export type Rect = { x1: number; y1: number; x2: number; y2: number }
@@ -40,6 +41,35 @@ export function buildingAt(buildings: readonly Building[], player: number, point
     if (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return b.id
   }
   return null
+}
+
+/** How far below its foot a unit's picture reaches, in tiles: its boots and shadow. */
+const BELOW_FOOT = 0.15
+
+/**
+ * What a click at `point` (in tiles) selects among `player`'s things in
+ * Detailed graphics, where pictures rise above the tiles they stand on: the
+ * unit or building whose picture covers the point, judged by the visible
+ * boxes in `sprites.json`. Where pictures overlap, the one drawn in front
+ * wins: the lower foot on screen, then the higher id. Null on empty ground.
+ */
+export function pickAt(units: readonly Unit[], buildings: readonly Building[], player: number, point: { x: number; y: number }): { unit: number } | { building: number } | null {
+  let best: { foot: number; id: number; hit: { unit: number } | { building: number } } | null = null
+  const consider = (foot: number, id: number, hit: { unit: number } | { building: number }): void => {
+    if (!best || foot > best.foot || (foot === best.foot && id > best.id)) best = { foot, id, hit }
+  }
+  for (const u of units) {
+    if (u.owner !== player) continue
+    const [w, h] = sprites.unitBox[u.kind]
+    if (Math.abs(point.x - u.x) <= w / 2 && point.y <= u.y + BELOW_FOOT && point.y >= u.y - h) consider(u.y, u.id, { unit: u.id })
+  }
+  for (const b of buildings) {
+    if (b.owner !== player) continue
+    const r = footprint(b)
+    const top = r.y - sprites.buildingHeight[b.kind]
+    if (point.x >= r.x && point.x < r.x + r.w && point.y >= top && point.y < r.y + r.h) consider(r.y + r.h, b.id, { building: b.id })
+  }
+  return (best as { hit: { unit: number } | { building: number } } | null)?.hit ?? null
 }
 
 /** Returns the ids of `player`'s units whose centres lie inside `box`, sorted. */

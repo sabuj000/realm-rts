@@ -27,7 +27,7 @@ import { saveMerged, type Loaded, type Store } from '../save/progress.ts'
 import { chooseSound } from '../ui/rewards.ts'
 import { soundsBetween } from '../game/sounds.ts'
 import { SoundPlayer } from './audio.ts'
-import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
+import { buildingAt, isClick, pickAt, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../game/selection.ts'
 import { buildingStats, placementProblem, type BuildingKind } from '../sim/buildings.ts'
 import { canAfford } from '../sim/economy.ts'
 import type { ResearchId } from '../sim/research.ts'
@@ -433,9 +433,16 @@ export class MapScene extends Phaser.Scene {
     let building: number | null = null
     if (isClick(start, p)) {
       const point = this.tileAt(p.x, p.y)
-      const id = unitAt(world.units, HUMAN, point)
-      picked = id === null ? [] : [id]
-      if (id === null) building = buildingAt(world.buildings, HUMAN, point)
+      if (this.sprites) {
+        // Pictures rise above their tiles, so a click picks what is drawn there.
+        const hit = pickAt(world.units, world.buildings, HUMAN, point)
+        picked = hit && 'unit' in hit ? [hit.unit] : []
+        if (hit && 'building' in hit) building = hit.building
+      } else {
+        const id = unitAt(world.units, HUMAN, point)
+        picked = id === null ? [] : [id]
+        if (id === null) building = buildingAt(world.buildings, HUMAN, point)
+      }
     } else {
       const a = this.tileAt(start.x, start.y)
       const b = this.tileAt(p.x, p.y)

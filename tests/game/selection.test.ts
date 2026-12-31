@@ -1,6 +1,7 @@
 // Tests for picking units with clicks and boxes, and for control groups.
 import { describe, it, expect } from 'vitest'
-import { buildingAt, isClick, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../../src/game/selection.ts'
+import { buildingAt, isClick, pickAt, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../../src/game/selection.ts'
+import sprites from '../../src/data/sprites.json' with { type: 'json' }
 import type { Building } from '../../src/sim/buildings.ts'
 import type { Unit } from '../../src/sim/units.ts'
 
@@ -73,5 +74,32 @@ describe('buildingAt', () => {
   it("buildingAt ignores other players'", () => {
     expect(buildingAt(buildings, 0, { x: 20.5, y: 20.5 })).toBeNull()
     expect(buildingAt(buildings, 1, { x: 20.5, y: 20.5 })).toBe(8)
+  })
+})
+
+describe('pickAt', () => {
+  const soldier = (id: number, x: number, y: number, owner = 0): Unit => ({ ...u(id, x, y, owner), kind: 'swordsman', hp: 60 })
+  const tower: Building = { id: 20, owner: 0, kind: 'tower', x: 3, y: 3, progress: 9999, queue: [], hp: 100 }
+  const house: Building = { id: 21, owner: 0, kind: 'house', x: 8, y: 3, progress: 9999, queue: [], hp: 100 }
+
+  it('selects a soldier by clicking its head, above its foot tile', () => {
+    expect(pickAt([soldier(7, 5.5, 5.5)], [], 0, { x: 5.5, y: 4.9 })).toEqual({ unit: 7 })
+  })
+
+  it('selects a tower by its top, above its footprint', () => {
+    expect(sprites.buildingHeight.tower).toBeGreaterThanOrEqual(1)
+    expect(pickAt([], [tower], 0, { x: 3.5, y: 2.4 })).toEqual({ building: 20 })
+    expect(pickAt([], [tower], 0, { x: 3.5, y: 3.5 })).toEqual({ building: 20 })
+  })
+
+  it('prefers the sprite in front: the lower foot, then the higher id', () => {
+    expect(pickAt([soldier(1, 5.5, 5.6), soldier(2, 5.5, 5.4)], [], 0, { x: 5.5, y: 5.2 })).toEqual({ unit: 1 })
+    expect(pickAt([soldier(3, 5.5, 5.5), soldier(2, 5.5, 5.5)], [], 0, { x: 5.5, y: 5.2 })).toEqual({ unit: 3 })
+    expect(pickAt([soldier(4, 9, 5.3)], [house], 0, { x: 9, y: 4.9 })).toEqual({ unit: 4 })
+  })
+
+  it('ignores other players and empty ground', () => {
+    expect(pickAt([soldier(5, 5.5, 5.5, 1)], [{ ...tower, owner: 1 }], 0, { x: 5.5, y: 5.2 })).toBeNull()
+    expect(pickAt([soldier(5, 5.5, 5.5)], [tower], 0, { x: 30, y: 30 })).toBeNull()
   })
 })
