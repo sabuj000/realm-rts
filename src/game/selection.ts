@@ -60,7 +60,7 @@ export function pickAt(units: readonly Unit[], buildings: readonly Building[], p
   }
   for (const u of units) {
     if (u.owner !== player) continue
-    const [w, h] = sprites.unitBox[u.kind]
+    const [w = 0, h = 0] = sprites.unitBox[u.kind]
     if (Math.abs(point.x - u.x) <= w / 2 && point.y <= u.y + BELOW_FOOT && point.y >= u.y - h) consider(u.y, u.id, { unit: u.id })
   }
   for (const b of buildings) {
