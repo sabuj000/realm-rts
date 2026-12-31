@@ -15,7 +15,7 @@
  *   instead, as in Simple graphics.
  */
 import Phaser from 'phaser'
-import { canSee, hasExplored, shotShown, type Fog } from '../game/fog.ts'
+import { hasExplored, shotShown, type Fog } from '../game/fog.ts'
 import type { BuildingStyle } from '../game/unlocks.ts'
 import { buildingStats, footprint, isComplete, type Building, type BuildingKind } from '../sim/buildings.ts'
 import { Tile, type Terrain } from '../sim/terrain.ts'
@@ -25,7 +25,8 @@ import { colorOf } from './colors.ts'
 import { TILE_PX } from './coords.ts'
 import { BANDIT_KINDS, buildingFrame, GRASS_VARIANTS, teamFrame, unitFrame } from './frames.ts'
 import { drawHealthBar } from './healthBar.ts'
-import { buildingStage, facingOf, isBandit, poseFrame, resourceFrame, spriteVisible, stumpsAfter, unitPose } from './pose.ts'
+import { buildingStage, facingOf, footprintVisible, isBandit, poseFrame, resourceFrame, spriteVisible, stumpsAfter, unitPose } from './pose.ts'
+import type { Pickable } from '../game/selection.ts'
 
 /** How long a dying unit takes to fall, then to fade. */
 const DIE_MS = 600
@@ -55,7 +56,10 @@ type UnitSprite = { base: Phaser.GameObjects.Image; team: Phaser.GameObjects.Ima
 /** A unit still falling or fading after it died. */
 type Dying = UnitSprite & { readonly kind: string; readonly since: number }
 /** A building's two images. */
-type BuildingSprite = { base: Phaser.GameObjects.Image; team: Phaser.GameObjects.Image; kind: BuildingKind; style: BuildingStyle; owner: number }
+type BuildingSprite = { base: Phaser.GameObjects.Image; team: Phaser.GameObjects.Image; kind: BuildingKind; style: BuildingStyle; owner: number; rect: { x: number; y: number; w: number; h: number } }
+/** Below this alpha a pixel is shadow or empty, so a click there passes through to what is behind. */
+const SOLID_ALPHA = 128
+
 /** A resource image and the tile it stands on. */
 type ResourceSprite = { readonly image: Phaser.GameObjects.Image; readonly tile: number; readonly index: number; readonly x: number; readonly y: number }
 
@@ -65,6 +69,8 @@ export class SpriteLayer {
   resourceRebuilds = 0
   /** Times the ground was drawn, as for the Simple ground. */
   groundDraws = 0
+  /** The units and buildings drawn this frame, for clicks to pick from. */
+  pickables: Pickable[] = []
   /** Everything that stands on the map, sorted by depth; the minimap camera ignores it. */
   readonly layer: Phaser.GameObjects.Layer
   /** Health bars, progress bars and arrows; the minimap camera ignores it. */
@@ -86,7 +92,7 @@ export class SpriteLayer {
   private readonly units = new Map<number, UnitSprite>()
   private dying: Dying[] = []
   private readonly buildings = new Map<number, BuildingSprite>()
-  private rubble: { readonly image: Phaser.GameObjects.Image; readonly since: number; readonly x: number; readonly y: number; readonly owner: number }[] = []
+  private rubble: { readonly image: Phaser.GameObjects.Image; readonly since: number; readonly rect: { x: number; y: number; w: number; h: number }; readonly owner: number }[] = []
   private readonly unitFrames: Phaser.Textures.Texture
 
   /** Adds the layer to `scene`; `palette` colours each player and `style` is how the human's buildings look. */
@@ -116,6 +122,7 @@ export class SpriteLayer {
     this.selection.clear()
     this.overlay.clear()
     this.onMinimap.clear()
+    this.pickables = []
     this.drawBuildings(current, selectedBuilding, fog, timeMs)
     this.drawUnits(previous, current, alpha, selected, fog, timeMs)
     for (const shot of current.shots) {
@@ -199,8 +206,10 @@ export class SpriteLayer {
       const r = footprint(b)
       const cx = (r.x + r.w / 2) * TILE_PX
       const foot = (r.y + r.h) * TILE_PX
-      const shown = spriteVisible(world, fog, b.owner, r.x + r.w / 2, r.y + r.h / 2)
+      // Seen as soon as any of its tiles is: a scout at one edge sees the whole building.
+      const shown = footprintVisible(world, fog, b.owner, r)
       const sprite = this.buildingSprite(b)
+      sprite.rect = r
       const frame = buildingFrame(b.kind, sprite.style, buildingStage(b))
       if (sprite.base.frame.name !== frame) {
         sprite.base.setFrame(frame)
@@ -210,6 +219,7 @@ export class SpriteLayer {
       sprite.base.setDepth(foot + (b.id % 997) * 1e-4)
       sprite.team.setDepth(sprite.base.depth + TEAM_OFFSET)
       if (!shown) continue
+      this.pickables.push(this.pickable('building', b.id, b.owner, sprite.base))
       const w = r.w * TILE_PX
       const color = colorOf(b.owner, this.palette)
       this.onMinimap.fillStyle(color, isComplete(b) ? 1 : 0.5).fillRect(r.x * TILE_PX + 2, r.y * TILE_PX + 2, w - 4, r.h * TILE_PX - 4)
@@ -230,14 +240,14 @@ export class SpriteLayer {
       if (!(sprite.kind === 'farm' && sprite.base.frame.name.endsWith('built-low'))) {
         const image = this.scene.add.image(b.x, b.y, 'buildings', buildingFrame(sprite.kind, sprite.style, 'rubble')).setDepth(sprite.base.depth)
         this.layer.add(image)
-        this.rubble.push({ image, since: timeMs, x: b.x / TILE_PX, y: b.y / TILE_PX - 0.5, owner: sprite.owner })
+        this.rubble.push({ image, since: timeMs, rect: sprite.rect, owner: sprite.owner })
       }
       sprite.base.destroy()
       sprite.team.destroy()
     }
     this.rubble = this.rubble.filter((r) => {
       if (timeMs - r.since < RUBBLE_MS) {
-        r.image.setVisible(!fog || canSee(fog, r.x, r.y) || world.teams[r.owner] === world.teams[0])
+        r.image.setVisible(footprintVisible(world, fog, r.owner, r.rect))
         return true
       }
       r.image.destroy()
@@ -255,7 +265,7 @@ export class SpriteLayer {
       const base = this.scene.add.image(0, 0, 'buildings', frame)
       const team = this.scene.add.image(0, 0, 'buildings', teamFrame(frame)).setTint(colorOf(b.owner, this.palette))
       this.layer.add([base, team])
-      sprite = { base, team, kind: b.kind, style: b.kind === 'raiderCamp' ? 'plain' : style, owner: b.owner }
+      sprite = { base, team, kind: b.kind, style: b.kind === 'raiderCamp' ? 'plain' : style, owner: b.owner, rect: footprint(b) }
       this.buildings.set(b.id, sprite)
     }
     return sprite
@@ -307,6 +317,7 @@ export class SpriteLayer {
       const pose = this.unitFrames.has(unitFrame(kind, wanted, 0, 0)) ? wanted : 'idle'
       const frame = unitFrame(kind, pose, sprite.facing, poseFrame(pose, u, timeMs))
       this.place(sprite, frame, x, y, u.id)
+      this.pickables.push(this.pickable('unit', u.id, u.owner, sprite.base))
       const stats = statsOf(u.kind)
       const radius = stats.radius * TILE_PX
       const isSelected = selected.has(u.id)
@@ -338,6 +349,20 @@ export class SpriteLayer {
       d.team.setAlpha(1 - fade).setVisible(seen)
       return true
     })
+  }
+
+  /** `image` as a click target: its box in tiles, its draw depth, and opaque where its pixels are. */
+  private pickable(kind: 'unit' | 'building', id: number, owner: number, image: Phaser.GameObjects.Image): Pickable {
+    const left = image.x - image.displayWidth * image.originX
+    const top = image.y - image.displayHeight * image.originY
+    const textures = this.scene.textures
+    const key = image.texture.key
+    const frame = image.frame.name
+    return {
+      kind, id, owner, depth: image.depth,
+      left: left / TILE_PX, top: top / TILE_PX, right: (left + image.displayWidth) / TILE_PX, bottom: (top + image.displayHeight) / TILE_PX,
+      solid: (p) => (textures.getPixelAlpha(Math.floor(p.x * TILE_PX - left), Math.floor(p.y * TILE_PX - top), key, frame) ?? 0) >= SOLID_ALPHA,
+    }
   }
 
   /** The unit kind as drawn: raiders wear the bandit look where there is one. */

@@ -1,7 +1,6 @@
 // Tests for picking units with clicks and boxes, and for control groups.
 import { describe, it, expect } from 'vitest'
-import { buildingAt, isClick, pickAt, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups } from '../../src/game/selection.ts'
-import sprites from '../../src/data/sprites.json' with { type: 'json' }
+import { buildingAt, isClick, pickAt, recallGroup, saveGroup, unitAt, unitsInBox, type ControlGroups, type Pickable } from '../../src/game/selection.ts'
 import type { Building } from '../../src/sim/buildings.ts'
 import type { Unit } from '../../src/sim/units.ts'
 
@@ -78,28 +77,31 @@ describe('buildingAt', () => {
 })
 
 describe('pickAt', () => {
-  const soldier = (id: number, x: number, y: number, owner = 0): Unit => ({ ...u(id, x, y, owner), kind: 'swordsman', hp: 60 })
-  const tower: Building = { id: 20, owner: 0, kind: 'tower', x: 3, y: 3, progress: 9999, queue: [], hp: 100 }
-  const house: Building = { id: 21, owner: 0, kind: 'house', x: 8, y: 3, progress: 9999, queue: [], hp: 100 }
+  /** A picture drawn with its box (in tiles) and draw depth; `solid` says which points of it are opaque. */
+  const pic = (id: number, box: [number, number, number, number], depth: number, over: Partial<Pickable> = {}): Pickable =>
+    ({ id, kind: 'unit', owner: 0, left: box[0], top: box[1], right: box[2], bottom: box[3], depth, solid: () => true, ...over })
 
-  it('selects a soldier by clicking its head, above its foot tile', () => {
-    expect(pickAt([soldier(7, 5.5, 5.5)], [], 0, { x: 5.5, y: 4.9 })).toEqual({ unit: 7 })
+  it('selects whatever picture covers the point, such as a soldier by its head above its foot tile', () => {
+    expect(pickAt([pic(7, [5, 4.6, 6, 5.6], 5.5)], 0, { x: 5.5, y: 4.9 })).toEqual({ unit: 7 })
   })
 
-  it('selects a tower by its top, above its footprint', () => {
-    expect(sprites.buildingHeight.tower).toBeGreaterThanOrEqual(1)
-    expect(pickAt([], [tower], 0, { x: 3.5, y: 2.4 })).toEqual({ building: 20 })
-    expect(pickAt([], [tower], 0, { x: 3.5, y: 3.5 })).toEqual({ building: 20 })
+  it('selects a tower by its top, far above its footprint', () => {
+    expect(pickAt([pic(20, [3, 1, 4, 4], 4, { kind: 'building' })], 0, { x: 3.5, y: 1.4 })).toEqual({ building: 20 })
   })
 
-  it('prefers the sprite in front: the lower foot, then the higher id', () => {
-    expect(pickAt([soldier(1, 5.5, 5.6), soldier(2, 5.5, 5.4)], [], 0, { x: 5.5, y: 5.2 })).toEqual({ unit: 1 })
-    expect(pickAt([soldier(3, 5.5, 5.5), soldier(2, 5.5, 5.5)], [], 0, { x: 5.5, y: 5.2 })).toEqual({ unit: 3 })
-    expect(pickAt([soldier(4, 9, 5.3)], [house], 0, { x: 9, y: 4.9 })).toEqual({ unit: 4 })
+  it('picks the picture drawn in front, by draw depth, as for a fanned-out stack of workers', () => {
+    const stack = [pic(1, [5, 5, 6, 6], 5.9), pic(2, [5, 5, 6, 6], 5.6), pic(3, [5, 5, 6, 6], 5.3)]
+    expect(pickAt(stack, 0, { x: 5.5, y: 5.5 })).toEqual({ unit: 1 })
+    expect(pickAt([pic(4, [8, 4, 10, 5.4], 5.3), pic(21, [8, 2, 10, 5], 5, { kind: 'building' })], 0, { x: 9, y: 4.9 })).toEqual({ unit: 4 })
+  })
+
+  it('looks through transparent parts and shadows to the picture behind', () => {
+    const front = pic(1, [5, 5, 6, 6], 5.9, { solid: (p) => p.x < 5.5 })
+    expect(pickAt([front, pic(2, [5, 5, 6, 6], 5.5)], 0, { x: 5.8, y: 5.5 })).toEqual({ unit: 2 })
   })
 
   it('ignores other players and empty ground', () => {
-    expect(pickAt([soldier(5, 5.5, 5.5, 1)], [{ ...tower, owner: 1 }], 0, { x: 5.5, y: 5.2 })).toBeNull()
-    expect(pickAt([soldier(5, 5.5, 5.5)], [tower], 0, { x: 30, y: 30 })).toBeNull()
+    expect(pickAt([pic(5, [5, 5, 6, 6], 5.5, { owner: 1 })], 0, { x: 5.5, y: 5.5 })).toBeNull()
+    expect(pickAt([pic(5, [5, 5, 6, 6], 5.5)], 0, { x: 30, y: 30 })).toBeNull()
   })
 })

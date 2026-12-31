@@ -1,6 +1,6 @@
 // Tests for pose.ts: which frame of which sheet each unit, resource and building shows.
 import { describe, it, expect } from 'vitest'
-import { buildingStage, facingOf, fallbackGraphics, isBandit, poseFrame, resourceFrame, spriteVisible, stumpsAfter, unitPose } from '../../src/render/pose.ts'
+import { buildingStage, facingOf, fallbackGraphics, footprintVisible, isBandit, poseFrame, resourceFrame, spriteVisible, stumpsAfter, unitPose } from '../../src/render/pose.ts'
 import { createFog } from '../../src/game/fog.ts'
 import { buildingStats, type Building } from '../../src/sim/buildings.ts'
 import { TILE_AMOUNT } from '../../src/sim/economy.ts'
@@ -128,6 +128,11 @@ describe('resources and buildings', () => {
     expect(fallbackGraphics('detailed', false)).toBe('detailed')
     expect(fallbackGraphics('simple', false)).toBe('simple')
   })
+
+  it('falls back to simple graphics where the renderer cannot tint (no WebGL), since team colours would vanish', () => {
+    expect(fallbackGraphics('detailed', false, false)).toBe('simple')
+    expect(fallbackGraphics('detailed', false, true)).toBe('detailed')
+  })
 })
 
 describe('visibility', () => {
@@ -145,5 +150,17 @@ describe('visibility', () => {
     expect(spriteVisible(world, fog, enemy, 30.5, 30.5)).toBe(false)
     expect(spriteVisible(world, fog, enemy, 50.5, 50.5)).toBe(false)
     expect(spriteVisible(world, undefined, enemy, 50.5, 50.5)).toBe(true)
+  })
+  it('shows an enemy building when any tile of its footprint is seen', () => {
+    const fog = createFog(world)
+    fog.visible.fill(0)
+    const enemy = world.teams.findIndex((t) => t !== world.teams[0])
+    const rect = { x: 30, y: 30, w: 3, h: 3 }
+    expect(footprintVisible(world, fog, enemy, rect)).toBe(false)
+    fog.visible[32 * world.mapWidth + 30] = 1 // the near-left corner only
+    expect(footprintVisible(world, fog, enemy, rect)).toBe(true)
+    expect(footprintVisible(world, undefined, enemy, rect)).toBe(true)
+    fog.visible.fill(0)
+    expect(footprintVisible(world, fog, 0, rect)).toBe(true)
   })
 })

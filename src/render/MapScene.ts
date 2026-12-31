@@ -64,6 +64,8 @@ const GHOST_OK = 0x22c55e
 const GHOST_BAD = 0xef4444
 /** Said once when Detailed graphics was chosen but its sprite sheets didn't load. */
 export const FALLBACK_MESSAGE = "The detailed art couldn't load, so the game uses Simple graphics."
+/** Said once when Detailed graphics was chosen but the browser draws without WebGL, which can't show team colours on sprites. */
+export const NO_WEBGL_MESSAGE = "This browser draws without WebGL, so the game uses Simple graphics to show each side's colours."
 /** The loading bar, in screen pixels. */
 const LOAD_BAR = { width: 300, height: 8, back: 0x1f2937, fill: 0xeab308 } as const
 
@@ -124,9 +126,14 @@ export class MapScene extends Phaser.Scene {
     this.setup = setup
   }
 
+  /** True when the game draws with WebGL, the only renderer that can tint sprites with team colours. */
+  private canTint(): boolean {
+    return this.game.renderer.type === Phaser.WEBGL
+  }
+
   /** Loads the sprite sheets when Detailed graphics is chosen, with a loading bar meanwhile. */
   preload(): void {
-    if (this.setup.look.graphics !== 'detailed' || SHEETS.every((sheet) => this.textures.exists(sheet))) return
+    if (this.setup.look.graphics !== 'detailed' || !this.canTint() || SHEETS.every((sheet) => this.textures.exists(sheet))) return
     const { width, height } = this.scale
     const bar = this.add.graphics()
     const drawBar = (progress: number): void => {
@@ -153,7 +160,7 @@ export class MapScene extends Phaser.Scene {
     const terrain = this.session.world().terrain
     const palette = paletteFor(setup.look.banner)
     const chosen = setup.look.graphics
-    const graphics = fallbackGraphics(chosen, this.loadFailed || (chosen === 'detailed' && !buildSprites(this)))
+    const graphics = fallbackGraphics(chosen, this.loadFailed || (chosen === 'detailed' && this.canTint() && !buildSprites(this)), this.canTint())
     if (graphics === 'detailed') this.sprites = new SpriteLayer(this, palette, setup.look.buildingStyle)
     else {
       this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle) // seen by both the main camera and the minimap
@@ -207,7 +214,7 @@ export class MapScene extends Phaser.Scene {
     }, setup.kind === 'level' ? { headline: goalHeadline(setup.level.goal), hint: setup.level.hint, hints: settingsOf(setup.difficulty).hints } : null)
     // Why progress won't be saved (blocked storage, or a newer version's save), said once at the start.
     if (setup.kind === 'level' && setup.loaded.note) this.hud.showMessage(setup.loaded.note)
-    if (graphics !== chosen) this.hud.showMessage(FALLBACK_MESSAGE)
+    if (graphics !== chosen) this.hud.showMessage(this.canTint() ? FALLBACK_MESSAGE : NO_WEBGL_MESSAGE)
     this.loaded = setup.loaded
     this.effects = new SoundPlayer(setup.look.sound === 'on')
     this.hud.showSound(setup.look.sound === 'on')
@@ -435,7 +442,7 @@ export class MapScene extends Phaser.Scene {
       const point = this.tileAt(p.x, p.y)
       if (this.sprites) {
         // Pictures rise above their tiles, so a click picks what is drawn there.
-        const hit = pickAt(world.units, world.buildings, HUMAN, point)
+        const hit = pickAt(this.sprites.pickables, HUMAN, point)
         picked = hit && 'unit' in hit ? [hit.unit] : []
         if (hit && 'building' in hit) building = hit.building
       } else {

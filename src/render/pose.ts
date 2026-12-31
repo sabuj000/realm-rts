@@ -150,12 +150,23 @@ export function stumpsAfter(before: Terrain, after: Terrain, stumps: ReadonlySet
   return next
 }
 
-/** The graphics actually drawn: Simple when the sprite sheets failed to load, whatever was chosen. */
-export function fallbackGraphics(chosen: Graphics, loadFailed: boolean): Graphics {
-  return loadFailed ? 'simple' : chosen
+/**
+ * The graphics actually drawn: Simple when the sprite sheets failed to load,
+ * or when the renderer can't tint (Phaser's Canvas renderer, used without
+ * WebGL), where every side's team colour would vanish.
+ */
+export function fallbackGraphics(chosen: Graphics, loadFailed: boolean, canTint = true): Graphics {
+  return loadFailed || !canTint ? 'simple' : chosen
 }
 
 /** True when something of `owner`'s at (`x`, `y`) may be drawn: always for the human's team, otherwise only where the human side sees now. */
 export function spriteVisible(world: World, fog: Fog | undefined, owner: number, x: number, y: number): boolean {
   return !fog || world.teams[owner] === world.teams[0] || canSee(fog, x, y)
+}
+
+/** True when a building of `owner`'s covering `rect` (in tiles) may be drawn: always for the human's team, otherwise when any tile of it is seen now. */
+export function footprintVisible(world: World, fog: Fog | undefined, owner: number, rect: { x: number; y: number; w: number; h: number }): boolean {
+  if (!fog || world.teams[owner] === world.teams[0]) return true
+  for (let y = rect.y; y < rect.y + rect.h; y++) for (let x = rect.x; x < rect.x + rect.w; x++) if (canSee(fog, x + 0.5, y + 0.5)) return true
+  return false
 }
