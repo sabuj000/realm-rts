@@ -1183,9 +1183,162 @@
      }
     },
     {
-     "filename": "barracks/plain/built",
+     "filename": "workshop/rounded/built",
      "frame": {
       "x": 440,
+      "y": 98,
+      "w": 118,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 118,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 118,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.428,
+      "y": 1.1496
+     },
+     "teamPixels": 98
+    },
+    {
+     "filename": "workshop/rounded/built#team",
+     "frame": {
+      "x": 559,
+      "y": 98,
+      "w": 118,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 118,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 118,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.428,
+      "y": 1.1496
+     }
+    },
+    {
+     "filename": "workshop/plain/built",
+     "frame": {
+      "x": 678,
+      "y": 98,
+      "w": 116,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 116,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 116,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.4181,
+      "y": 1.1496
+     },
+     "teamPixels": 98
+    },
+    {
+     "filename": "workshop/plain/built#team",
+     "frame": {
+      "x": 795,
+      "y": 98,
+      "w": 116,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 116,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 116,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.4181,
+      "y": 1.1496
+     }
+    },
+    {
+     "filename": "workshop/timber/built",
+     "frame": {
+      "x": 912,
+      "y": 98,
+      "w": 116,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 116,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 116,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.4181,
+      "y": 1.1496
+     },
+     "teamPixels": 98
+    },
+    {
+     "filename": "workshop/timber/built#team",
+     "frame": {
+      "x": 1029,
+      "y": 98,
+      "w": 116,
+      "h": 85
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 116,
+      "h": 85
+     },
+     "sourceSize": {
+      "w": 116,
+      "h": 85
+     },
+     "anchor": {
+      "x": 0.4181,
+      "y": 1.1496
+     }
+    },
+    {
+     "filename": "barracks/plain/built",
+     "frame": {
+      "x": 1146,
       "y": 98,
       "w": 110,
       "h": 85
@@ -1211,7 +1364,7 @@
     {
      "filename": "barracks/plain/built#team",
      "frame": {
-      "x": 551,
+      "x": 1257,
       "y": 98,
       "w": 110,
       "h": 85
@@ -1236,7 +1389,7 @@
     {
      "filename": "barracks/timber/built",
      "frame": {
-      "x": 662,
+      "x": 1368,
       "y": 98,
       "w": 110,
       "h": 85
@@ -1262,7 +1415,7 @@
     {
      "filename": "barracks/timber/built#team",
      "frame": {
-      "x": 773,
+      "x": 1479,
       "y": 98,
       "w": 110,
       "h": 85
@@ -1287,7 +1440,7 @@
     {
      "filename": "raiderCamp/plain/built",
      "frame": {
-      "x": 884,
+      "x": 1590,
       "y": 98,
       "w": 100,
       "h": 82
@@ -1313,7 +1466,7 @@
     {
      "filename": "raiderCamp/plain/built#team",
      "frame": {
-      "x": 985,
+      "x": 1691,
       "y": 98,
       "w": 100,
       "h": 82
@@ -1333,159 +1486,6 @@
      "anchor": {
       "x": 0.455,
       "y": 1.0576
-     }
-    },
-    {
-     "filename": "workshop/rounded/built",
-     "frame": {
-      "x": 1086,
-      "y": 98,
-      "w": 118,
-      "h": 80
-     },
-     "rotated": false,
-     "trimmed": false,
-     "spriteSourceSize": {
-      "x": 0,
-      "y": 0,
-      "w": 118,
-      "h": 80
-     },
-     "sourceSize": {
-      "w": 118,
-      "h": 80
-     },
-     "anchor": {
-      "x": 0.428,
-      "y": 1.2215
-     },
-     "teamPixels": 98
-    },
-    {
-     "filename": "workshop/rounded/built#team",
-     "frame": {
-      "x": 1205,
-      "y": 98,
-      "w": 118,
-      "h": 80
-     },
-     "rotated": false,
-     "trimmed": false,
-     "spriteSourceSize": {
-      "x": 0,
-      "y": 0,
-      "w": 118,
-      "h": 80
-     },
-     "sourceSize": {
-      "w": 118,
-      "h": 80
-     },
-     "anchor": {
-      "x": 0.428,
-      "y": 1.2215
-     }
-    },
-    {
-     "filename": "workshop/plain/built",
-     "frame": {
-      "x": 1324,
-      "y": 98,
-      "w": 116,
-      "h": 80
-     },
-     "rotated": false,
-     "trimmed": false,
-     "spriteSourceSize": {
-      "x": 0,
-      "y": 0,
-      "w": 116,
-      "h": 80
-     },
-     "sourceSize": {
-      "w": 116,
-      "h": 80
-     },
-     "anchor": {
-      "x": 0.4181,
-      "y": 1.2215
-     },
-     "teamPixels": 98
-    },
-    {
-     "filename": "workshop/plain/built#team",
-     "frame": {
-      "x": 1441,
-      "y": 98,
-      "w": 116,
-      "h": 80
-     },
-     "rotated": false,
-     "trimmed": false,
-     "spriteSourceSize": {
-      "x": 0,
-      "y": 0,
-      "w": 116,
-      "h": 80
-     },
-     "sourceSize": {
-      "w": 116,
-      "h": 80
-     },
-     "anchor": {
-      "x": 0.4181,
-      "y": 1.2215
-     }
-    },
-    {
-     "filename": "workshop/timber/built",
-     "frame": {
-      "x": 1558,
-      "y": 98,
-      "w": 116,
-      "h": 80
-     },
-     "rotated": false,
-     "trimmed": false,
-     "spriteSourceSize": {
-      "x": 0,
-      "y": 0,
-      "w": 116,
-      "h": 80
-     },
-     "sourceSize": {
-      "w": 116,
-      "h": 80
-     },
-     "anchor": {
-      "x": 0.4181,
-      "y": 1.2215
-     },
-     "teamPixels": 98
-    },
-    {
-     "filename": "workshop/timber/built#team",
-     "frame": {
-      "x": 1675,
-      "y": 98,
-      "w": 116,
-      "h": 80
-     },
-     "rotated": false,
-     "trimmed": false,
-     "spriteSourceSize": {
-      "x": 0,
-      "y": 0,
-      "w": 116,
-      "h": 80
-     },
-     "sourceSize": {
-      "w": 116,
-      "h": 80
-     },
-     "anchor": {
-      "x": 0.4181,
-      "y": 1.2215
      }
     },
     {

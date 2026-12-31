@@ -4,7 +4,7 @@
    "image": "nature-0.webp",
    "format": "RGBA8888",
    "size": {
-    "w": 1310,
+    "w": 1321,
     "h": 51
    },
    "scale": 1,
@@ -860,9 +860,34 @@
      }
     },
     {
-     "filename": "gold/2",
+     "filename": "stump",
      "frame": {
       "x": 1251,
+      "y": 0,
+      "w": 24,
+      "h": 23
+     },
+     "rotated": false,
+     "trimmed": false,
+     "spriteSourceSize": {
+      "x": 0,
+      "y": 0,
+      "w": 24,
+      "h": 23
+     },
+     "sourceSize": {
+      "w": 24,
+      "h": 23
+     },
+     "anchor": {
+      "x": 0.3958,
+      "y": 0.4565
+     }
+    },
+    {
+     "filename": "gold/2",
+     "frame": {
+      "x": 1276,
       "y": 0,
       "w": 22,
       "h": 19
@@ -887,7 +912,7 @@
     {
      "filename": "stone/2",
      "frame": {
-      "x": 1274,
+      "x": 1299,
       "y": 0,
       "w": 21,
       "h": 18
@@ -907,31 +932,6 @@
      "anchor": {
       "x": 0.5,
       "y": 0.5278
-     }
-    },
-    {
-     "filename": "stump",
-     "frame": {
-      "x": 1296,
-      "y": 0,
-      "w": 13,
-      "h": 13
-     },
-     "rotated": false,
-     "trimmed": false,
-     "spriteSourceSize": {
-      "x": 0,
-      "y": 0,
-      "w": 13,
-      "h": 13
-     },
-     "sourceSize": {
-      "w": 13,
-      "h": 13
-     },
-     "anchor": {
-      "x": 0.4231,
-      "y": 0.5769
      }
     }
    ]

@@ -307,11 +307,16 @@ function body(kind: BuildingKind, style: BuildingStyle, size: number, stage: str
       return group(
         walls(style, 1.2, 0.9, 0.7, -0.8, z - 0.7),
         gable(1.2, 0.9, 0.45, roof, -0.8, 0.7, z - 0.7),
-        // An open-sided shed on posts sheltering a half-built ram frame, with spare wheels.
+        // An open-sided shed on posts sheltering a half-built siege ram (a log with an iron head on big wheels).
         ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dz]) => post(0.04, 0.85, WOOD, 0.75 + dx! * 0.6, 0, z + 0.2 + dz! * 0.5)),
         gable(1.3, 1.1, 0.35, roof, 0.75, 0.85, z + 0.2),
-        box(0.9, 0.06, 0.06, WOOD_LIGHT, 0.75, 0.3, z + 0.05), box(0.06, 0.5, 0.06, WOOD_LIGHT, 0.4, 0, z + 0.05), box(0.06, 0.5, 0.06, WOOD_LIGHT, 1.1, 0, z + 0.05),
-        ...[0, 1].map((i) => at(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 14), mat(WOOD)).rotateX(Math.PI / 2), -0.2 + i * 0.2, 0.15, z + 0.75)),
+        ...[-1, 1].flatMap((side) => [-1, 1].map((end) => at(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 14), mat(WOOD)).rotateZ(Math.PI / 2), 0.75 + side * 0.32, 0.2, z + 0.2 + end * 0.3))),
+        box(0.56, 0.05, 0.8, WOOD_LIGHT, 0.75, 0.2, z + 0.2),
+        at(mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.2, 8), mat(WOOD_LIGHT)).rotateX(Math.PI / 2), 0.75, 0.42, z + 0.35),
+        at(mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.18, 8), mat(STONE_DARK)).rotateX(Math.PI / 2), 0.75, 0.42, z + 1.0),
+        // An anvil and a stack of planks by the hall.
+        box(0.2, 0.12, 0.1, STONE_DARK, -0.4, 0, z + 0.55), box(0.28, 0.05, 0.12, DARK, -0.4, 0.12, z + 0.55),
+        box(0.5, 0.12, 0.25, WOOD_LIGHT, -1.05, 0, z + 0.5),
       )
     case 'raiderCamp': {
       const g = group(tent(0.4, 0.65, -0.65, z - 0.4), tent(0.35, 0.55, 0.6, z - 0.55), tent(0.3, 0.5, 0.1, z - 0.95))

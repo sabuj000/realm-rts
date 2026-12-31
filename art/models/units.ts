@@ -62,8 +62,8 @@ function spear(length: number): THREE.Group {
 /** A sword: blade up its +y from the hand, with a crossguard. */
 function sword(): THREE.Group {
   return group(
-    at(mesh(new THREE.BoxGeometry(0.05, 0.5, 0.015), mat(IRON)), 0, 0.3, 0),
-    at(mesh(new THREE.BoxGeometry(0.16, 0.03, 0.03), mat(IRON_DARK)), 0, 0.05, 0),
+    at(mesh(new THREE.BoxGeometry(0.08, 0.62, 0.02), mat(IRON)), 0, 0.36, 0),
+    at(mesh(new THREE.BoxGeometry(0.22, 0.04, 0.04), mat(IRON_DARK)), 0, 0.05, 0),
     at(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.1, 5), mat(LEATHER)), 0, -0.02, 0),
   )
 }
@@ -376,15 +376,17 @@ function ram(pose: string, t: number): THREE.Object3D {
   g.add(at(mesh(new THREE.BoxGeometry(0.58, 0.06, 1.05), mat(WOOD_DARK)), 0, 0.3, 0))
   for (const [x, z] of [[-0.25, 0.45], [0.25, 0.45], [-0.25, -0.45], [0.25, -0.45]] as const) g.add(at(mesh(new THREE.BoxGeometry(0.06, 0.55, 0.06), mat(WOOD)), x, 0.6, z))
   // A hide roof in the team's colour.
-  const roof = new THREE.CylinderGeometry(0.42, 0.42, 1.15, 3, 1)
+  const roof = new THREE.CylinderGeometry(0.36, 0.36, 1.0, 3, 1)
   roof.rotateX(Math.PI / 2)
   roof.rotateZ(Math.PI / 2)
-  g.add(at(teamPart(mesh(roof, mat(TEAM_GREY))), 0, 0.98, 0))
+  g.add(at(teamPart(mesh(roof, mat(TEAM_GREY))), 0, 0.98, -0.08))
   const swingOut = pose === 'attack' ? [0, -0.15, 0.1, 0.32][f]! : 0
-  const log = mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.3, 8), mat(WOOD))
+  // The ram's log sticks well out of the front, capped with a big iron head: the part that says what it is.
+  const log = mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.7, 10), mat(WOOD))
   log.rotation.x = Math.PI / 2
-  g.add(at(log, 0, 0.55, 0.15 + swingOut))
-  g.add(at(mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.12, 8), mat(IRON_DARK)).rotateX(Math.PI / 2), 0, 0.55, 0.85 + swingOut))
+  g.add(at(log, 0, 0.55, 0.35 + swingOut))
+  g.add(at(mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.24, 10), mat(IRON)).rotateX(Math.PI / 2), 0, 0.55, 1.25 + swingOut))
+  g.add(at(mesh(new THREE.ConeGeometry(0.15, 0.18, 10), mat(IRON)).rotateX(Math.PI / 2), 0, 0.55, 1.45 + swingOut))
   return pose === 'die' ? fallenOver(g, t) : g
 }
 

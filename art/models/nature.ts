@@ -76,10 +76,20 @@ function pine(variant: number): THREE.Object3D {
 
 /** What is left of a felled tree: a low trunk with a pale cut top. */
 function stump(): THREE.Object3D {
-  return group(
-    at(mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.16, 8), mat(BARK)), 0, 0.08, 0),
-    at(mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.012, 8), mat(BARK_LIGHT)), 0, 0.166, 0),
+  // Wide and pale-topped, with roots and wood chips, so it reads as a cut tree at 1×.
+  const g = group(
+    at(mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.24, 10), mat(BARK)), 0, 0.12, 0),
+    at(mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 10), mat(0xe2c48e)), 0, 0.25, 0),
+    at(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.021, 10), mat(BARK_LIGHT)), 0, 0.252, 0),
   )
+  for (let i = 0; i < 4; i++) {
+    const root = mesh(new THREE.ConeGeometry(0.06, 0.24, 5), mat(BARK))
+    root.rotation.set(Math.PI / 2, 0, 0)
+    root.rotation.y = (i / 4) * Math.PI * 2 + 0.4
+    g.add(at(group(at(root, 0, 0, 0.12)), Math.cos(i * 1.57 + 0.4) * 0.22, 0.03, Math.sin(i * 1.57 + 0.4) * 0.22))
+  }
+  for (let i = 0; i < 6; i++) g.add(at(mesh(new THREE.BoxGeometry(0.06, 0.015, 0.03), mat(0xe2c48e)), Math.cos(i * 2.1) * 0.38, 0.01, Math.sin(i * 2.1) * 0.34))
+  return g
 }
 
 /** A berry bush with `berries` berries: low leafy lumps dotted with red. */

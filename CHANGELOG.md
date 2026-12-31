@@ -2,6 +2,10 @@
 
 Changes that players notice, newest first.
 
+## Unreleased
+
+- Real-looking art: every unit, building, tree and deposit is a lit 3D model rendered to sprites; units face 8 ways and animate; clicking a unit's picture selects it. Simple graphics is unchanged.
+
 ## 1.0.0 (2026-12-30)
 
 The first public release: a complete ten-level campaign.

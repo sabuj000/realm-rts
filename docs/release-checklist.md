@@ -7,7 +7,7 @@ What has to be true before a version of Realm RTS is tagged and published. The l
 | Area | Rule | Status | Where it is shown |
 | --- | --- | --- | --- |
 | Name | No "Age of …", "Empires" or similar; trademark search on the final title before the first public release. | **To do (owner):** the trademark search below. | `tests/legal.test.ts` keeps other games' names out of player text. |
-| Art and audio | Only our own assets, or CC0 or CC-BY. | Done: all art is drawn in code (`src/render/art.ts`) and all sound is made in code (`src/data/sounds.json`, `src/render/audio.ts`). The only asset file is our own screenshot. | `CREDITS.md`, `npm run check:credits` |
+| Art and audio | Only our own assets, or CC0 or CC-BY. | Done: all art is made in code: 3D models in `art/models/` rendered to the sprite sheets in `assets/sprites/` by `npm run art` and all sound is made in code (`src/data/sounds.json`, `src/render/audio.ts`). The asset files are those sprite sheets and our own screenshot, each listed in `CREDITS.md`. | `CREDITS.md`, `npm run check:credits` |
 | Credits | `CREDITS.md` lists every file in `assets/`; CI fails otherwise. | Done. | `scripts/check-credits.ts`, run by `npm run check` |
 | Factions | Three invented civilizations. | Version 1.1; the game has no factions yet. | README, "Roadmap" |
 | Numbers | Costs, hit points and tech trees designed from scratch in our own data files. | Done. | `src/data/*.json` |
