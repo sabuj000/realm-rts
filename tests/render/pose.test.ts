@@ -1,6 +1,7 @@
 // Tests for pose.ts: which frame of which sheet each unit, resource and building shows.
 import { describe, it, expect } from 'vitest'
-import { buildingStage, facingOf, fallbackGraphics, isBandit, poseFrame, resourceFrame, stumpsAfter, unitPose } from '../../src/render/pose.ts'
+import { buildingStage, facingOf, fallbackGraphics, isBandit, poseFrame, resourceFrame, spriteVisible, stumpsAfter, unitPose } from '../../src/render/pose.ts'
+import { createFog } from '../../src/game/fog.ts'
 import { buildingStats, type Building } from '../../src/sim/buildings.ts'
 import { TILE_AMOUNT } from '../../src/sim/economy.ts'
 import { Tile, type Terrain } from '../../src/sim/terrain.ts'
@@ -126,5 +127,23 @@ describe('resources and buildings', () => {
     expect(fallbackGraphics('detailed', true)).toBe('simple')
     expect(fallbackGraphics('detailed', false)).toBe('detailed')
     expect(fallbackGraphics('simple', false)).toBe('simple')
+  })
+})
+
+describe('visibility', () => {
+  it('shows other teams only where the player sees now', () => {
+    const fog = createFog(world)
+    fog.visible.fill(0)
+    fog.explored.fill(0)
+    const at = (x: number, y: number) => y * world.mapWidth + x
+    fog.visible[at(20, 20)] = 1
+    fog.explored[at(20, 20)] = 1
+    fog.explored[at(30, 30)] = 1
+    const enemy = world.teams.findIndex((t) => t !== world.teams[0])
+    expect(spriteVisible(world, fog, 0, 50.5, 50.5)).toBe(true)
+    expect(spriteVisible(world, fog, enemy, 20.5, 20.5)).toBe(true)
+    expect(spriteVisible(world, fog, enemy, 30.5, 30.5)).toBe(false)
+    expect(spriteVisible(world, fog, enemy, 50.5, 50.5)).toBe(false)
+    expect(spriteVisible(world, undefined, enemy, 50.5, 50.5)).toBe(true)
   })
 })

@@ -10,6 +10,7 @@ import { Tile, type Terrain } from '../sim/terrain.ts'
 import { statsOf, type Unit } from '../sim/units.ts'
 import type { World } from '../sim/world.ts'
 import type { Graphics } from '../save/progress.ts'
+import { canSee, type Fog } from '../game/fog.ts'
 import { TREE_VARIANTS } from './frames.ts'
 
 /** Below this a movement is treated as none. */
@@ -152,4 +153,9 @@ export function stumpsAfter(before: Terrain, after: Terrain, stumps: ReadonlySet
 /** The graphics actually drawn: Simple when the sprite sheets failed to load, whatever was chosen. */
 export function fallbackGraphics(chosen: Graphics, loadFailed: boolean): Graphics {
   return loadFailed ? 'simple' : chosen
+}
+
+/** True when something of `owner`'s at (`x`, `y`) may be drawn: always for the human's team, otherwise only where the human side sees now. */
+export function spriteVisible(world: World, fog: Fog | undefined, owner: number, x: number, y: number): boolean {
+  return !fog || world.teams[owner] === world.teams[0] || canSee(fog, x, y)
 }
