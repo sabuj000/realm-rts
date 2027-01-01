@@ -132,9 +132,10 @@ const OFFLINE_TEXT = 'Can\'t reach the save service. Check your connection, or u
  * it stands when the player leaves (choices and imports change it). Each
  * change is saved to `store`, unless `loaded.canSave` is false. With a
  * `panel`, the player's save code and its actions come first, and Export and
- * Import carry the game in progress too.
+ * Import carry the game in progress too. `onChange` hears each change as
+ * it happens, so the menu theme can stop the moment Sound is turned off.
  */
-export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | null, panel?: PlayerPanel): Promise<Loaded> {
+export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | null, panel?: PlayerPanel, onChange?: (progress: Progress) => void): Promise<Loaded> {
   return new Promise((resolve) => {
     let current = loaded
     const backdrop = el('div', '', 'level-screen')
@@ -167,6 +168,7 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
     const update = (progress: Progress, status: string, replace = false, focusId = 'back'): void => {
       const written = !current.canSave ? null : replace ? (saveProgress(store, progress) ? progress : null) : saveMerged(store, progress)
       current = { ...current, progress: written ?? progress }
+      onChange?.(current.progress)
       const saved = written !== null
       render(saved || !current.canSave ? status : `${status} It could not be saved in this browser.`, focusId)
     }

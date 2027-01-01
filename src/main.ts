@@ -28,6 +28,7 @@ import { showRewards, type PlayerPanel } from './ui/rewards.ts'
 import { difficultyFromUrl, showStartMenu } from './ui/startMenu.ts'
 import { createBackdrop, shouldAnimate } from './ui/backdrop.ts'
 import { showStory } from './ui/story.ts'
+import { MenuMusic } from './render/music.ts'
 import { shouldPlayStory } from './game/story.ts'
 
 /**
@@ -109,6 +110,8 @@ await pickPlayer(seed === null && startScreen(device.save) === 'pick')
 let loaded = loadProgress(store)
 /** A note about a saved game that couldn't be carried on, shown once on the menu. */
 let droppedNote: string | null = null
+// The menu theme, from the first click or key until the map appears.
+const music = new MenuMusic(loaded.progress.settings.sound)
 
 /** The current player's game in progress, or null; one that can't be carried on is cleared, with a note. */
 function savedGame(): SavedGame | null {
@@ -225,6 +228,8 @@ if (!setup) {
     }
   }
   while (!level && !setup) {
+    // Whoever is playing now (after a switch or the rewards screen) decides whether the theme plays.
+    music.setSound(loaded.progress.settings.sound)
     const game = savedGame()
     const menuLoaded = droppedNote ? { ...loaded, note: droppedNote } : loaded
     droppedNote = null
@@ -233,7 +238,7 @@ if (!setup) {
       await pickPlayer(true)
       loaded = loadProgress(store)
     } else if (choice.kind === 'rewards') {
-      loaded = await showRewards(gameElement, loaded, store, playerPanel())
+      loaded = await showRewards(gameElement, loaded, store, playerPanel(), (progress) => music.setSound(progress.settings.sound))
       if (!currentPlayer(device)) {
         // Removed from this device: someone else plays now.
         await pickPlayer(true)
@@ -259,6 +264,8 @@ if (!setup) {
   }
 }
 
+await music.fadeOut(800)
+music.destroy()
 backdrop.remove()
 new Phaser.Game({
   type: Phaser.AUTO,
