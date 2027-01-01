@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { levelByNumber } from '../../src/levels/index.ts'
 import { formatTime } from '../../src/game/objectives.ts'
-import { briefingText, continueEntry, freePlayAllowed, launchButtons, levelForKey, levelFromUrl, levelOpen, menuAction, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
+import { briefingText, continueEntry, freePlayAllowed, heldKey, launchButtons, levelForKey, levelFromUrl, levelOpen, menuAction, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
 import { emptyProgress, type Progress } from '../../src/save/progress.ts'
 import type { SavedGame } from '../../src/save/game.ts'
 import { TICK_RATE } from '../../src/sim/constants.ts'
@@ -122,5 +122,10 @@ describe('level menu', () => {
   it('launch buttons carry the keys the menu answers to', () => {
     const keys = Object.fromEntries(launchButtons(emptyProgress(), false, saved({ kind: 'free', seed: 1, difficulty: 'beginner' }, 1), true).map((b) => [b.id, b.key]))
     expect(keys).toEqual({ continue: 'C', campaign: '', freePlay: 'F', rewards: 'R', switchPlayer: 'P', story: 'S' })
+  })
+
+  it('a key held down is ignored by the menus, so one held past the story can\'t press on through them', () => {
+    expect(heldKey({ repeat: true })).toBe(true)
+    expect(heldKey({ repeat: false })).toBe(false)
   })
 })

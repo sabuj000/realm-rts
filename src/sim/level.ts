@@ -181,7 +181,6 @@ const advancesTo = (age: Age) => RESEARCH_IDS.filter((id) => {
   return to !== undefined && to <= age
 })
 
-/** The world at tick 0 for `level`, with computer players at `difficulty`. Throws if the level is faulty or something placed is blocked. */
 /** The ground of `level`, generated from `rng` as a fresh game does. */
 function terrainFrom(level: Level, rng: Rng): Terrain {
   const [width, height] = level.size
@@ -194,6 +193,7 @@ export function levelTerrain(level: Level): Terrain {
   return terrainFrom(level, createRng(level.seed))
 }
 
+/** The world at tick 0 for `level`, with computer players at `difficulty`. Throws if the level is faulty or something placed is blocked. */
 export function createLevelWorld(level: Level, difficulty: Difficulty): World {
   checkLevel(level)
   const settings = settingsOf(difficulty)

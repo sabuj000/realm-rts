@@ -53,8 +53,13 @@ export function createBackdrop(parent: HTMLElement, animate: boolean): Backdrop 
     // A picture that fails to load is dropped, and the gradient stays.
     img.addEventListener('error', () => img.remove())
     img.addEventListener('load', () => {
+      // A picture that finishes after a newer one was asked for is not shown, and clears nothing.
+      if (img !== root.lastElementChild) {
+        img.remove()
+        return
+      }
       img.classList.add('loaded')
-      // The picture before it goes once this one has faded in.
+      // The pictures before it go once this one has faded in.
       for (const old of root.querySelectorAll('img')) if (old !== img) setTimeout(() => old.remove(), 900)
     })
     img.src = sceneUrl(id)

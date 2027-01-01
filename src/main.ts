@@ -219,15 +219,20 @@ if (seed !== null && freePlayAllowed(loaded.progress, !loaded.canSave)) {
 if (!setup) {
   let level = levelByNumber(startLevel(loaded.progress, levelFromUrl(search), !loaded.canSave) ?? 0)
   if (level && !(await mayReplace(savedGame()))) level = undefined
-  // A new player sees the opening story once, before the launch page; not when the address picked the game.
-  if (!level && shouldPlayStory(loaded.progress, loaded.canSave, level !== undefined)) {
-    await playStory()
-    if (saveMerged(store, markStorySeen(loaded.progress))) {
-      loaded = loadProgress(store)
-      void sync.push(device.save.current!, 'progress')
-    }
-  }
+  /** The player the story last played for by itself, so a save that fails can't make it repeat. */
+  let storyPlayedFor: string | null = null
   while (!level && !setup) {
+    // Each new player sees the opening story once before the launch page, a player added with Switch player too.
+    // The loop only runs when the address didn't pick the game.
+    const me = device.save.current
+    if (me && me !== storyPlayedFor && shouldPlayStory(loaded.progress, loaded.canSave, false)) {
+      storyPlayedFor = me
+      await playStory()
+      if (saveMerged(store, markStorySeen(loaded.progress))) {
+        loaded = loadProgress(store)
+        void sync.push(me, 'progress')
+      }
+    }
     // Whoever is playing now (after a switch or the rewards screen) decides whether the theme plays.
     music.setSound(loaded.progress.settings.sound)
     const game = savedGame()

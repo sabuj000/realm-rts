@@ -278,5 +278,8 @@
 }
 @media (max-width: 520px) {
   .campaign-strip { width: 96px; height: 29px; }
+}
+/* On a small screen either way round, the footer follows the buttons instead of sitting over them. */
+@media (max-width: 520px), (max-height: 520px) {
   .launch-foot { position: static; }
 }

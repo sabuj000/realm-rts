@@ -93,6 +93,16 @@ export function freePlayAllowed(progress: Progress, allOpen: boolean): boolean {
   return allOpen || freePlayOpen(progress)
 }
 
+/**
+ * True for a key being held down (the browser's auto-repeat). The menus
+ * ignore those, and stop them pressing the focused button, so a key held
+ * past the end of the story can't carry on through the launch page and the
+ * campaign list into a level.
+ */
+export function heldKey(e: { readonly repeat: boolean }): boolean {
+  return e.repeat
+}
+
 /** What a key does on the menus, by `KeyboardEvent.code`: digits pick open levels, R the rewards, F free play, P switches player, S plays the story, C continues a saved game (when `canContinue`); null for anything else. */
 export function menuAction(code: string, progress: Progress, allOpen = false, canContinue = false): MenuChoice | null {
   const n = levelForKey(code)
@@ -217,6 +227,10 @@ export function showLevelMenu(parent: HTMLElement, loaded: Loaded, playerName: s
       resolve(choice)
     }
     const onKey = (e: KeyboardEvent): void => {
+      if (heldKey(e)) {
+        e.preventDefault()
+        return
+      }
       if (e.code === 'Escape' && view === 'campaign') showLaunch()
       else choose(menuAction(e.code, progress, allOpen, game !== null))
     }
