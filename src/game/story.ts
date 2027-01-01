@@ -17,7 +17,7 @@ export type SceneId = (typeof SCENE_IDS)[number]
 export type StoryPanel = { readonly scene: SceneId; readonly lines: readonly [string, string] }
 
 /** The story's panels, in order. */
-export const STORY = data.panels as readonly StoryPanel[]
+export const STORY = data.panels as unknown as readonly StoryPanel[]
 
 /** The line under the title on the launch page. */
 export const TAGLINE: string = data.tagline
