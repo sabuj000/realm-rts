@@ -45,6 +45,9 @@ import { buildingFrame } from './frames.ts'
 import { MissionLayer } from './MissionLayer.ts'
 import { goalHeadline } from '../game/objectives.ts'
 import { settingsOf } from '../sim/difficulty.ts'
+import { fogFrom, type SavedGame } from '../save/game.ts'
+import { GAME_RULES_VERSION } from '../save/rules.ts'
+import { createAutosave, type SaveReason } from '../game/autosave.ts'
 
 /** Map size in tiles for the prototype. */
 const MAP_TILES = 64
@@ -53,11 +56,18 @@ const SCROLL_PX_PER_S = 600
 /** The human player's number. */
 const HUMAN = 0
 
+/**
+ * How the game in progress is kept: `save` is given it during play and on
+ * leaving, and null when the level ends; it returns a line to show the
+ * player (storage full), or null. `resume` is a saved game to carry on.
+ */
+export type GameSaving = { readonly save?: (game: SavedGame | null, reason: SaveReason) => string | null; readonly resume?: SavedGame }
+
 /** What a game plays: free play on a generated map, or a campaign level; either at a difficulty. */
-export type GameSetup =
+export type GameSetup = GameSaving & (
   /** `loaded` is the saved progress a result or a settings change is recorded into, and `store` where it is saved (null when the browser has none). */
   | { readonly kind: 'free'; readonly seed: number; readonly difficulty: Difficulty; readonly loaded: Loaded; readonly store: Store | null; readonly look: Look }
-  | { readonly kind: 'level'; readonly level: Level; readonly difficulty: Difficulty; readonly loaded: Loaded; readonly store: Store | null; readonly look: Look }
+  | { readonly kind: 'level'; readonly level: Level; readonly difficulty: Difficulty; readonly loaded: Loaded; readonly store: Store | null; readonly look: Look })
 const DRAG_BOX_COLOR = 0xffffff
 /** Placement ghost colours: allowed and not allowed. */
 const GHOST_OK = 0x22c55e
@@ -82,6 +92,8 @@ export class MapScene extends Phaser.Scene {
   private missionMarks!: MissionLayer
   /** True once the result screen is up, so it is shown only once. */
   private resultShown = false
+  /** Saves the game in progress when it is time; null when the setup keeps no saves. */
+  private autosave: ReturnType<typeof createAutosave> | null = null
   private session!: Session
   private hud!: Hud
   private keys!: ScrollKeys
@@ -154,9 +166,9 @@ export class MapScene extends Phaser.Scene {
   /** Builds the session and everything on screen, and wires up input. */
   create(): void {
     const setup = this.setup
-    this.session = createSession(setup.kind === 'level'
+    this.session = createSession(setup.resume?.world ?? (setup.kind === 'level'
       ? createLevelWorld(setup.level, setup.difficulty)
-      : createWorld({ seed: setup.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: setup.difficulty }))
+      : createWorld({ seed: setup.seed, mapWidth: MAP_TILES, mapHeight: MAP_TILES, difficulty: setup.difficulty })))
     const terrain = this.session.world().terrain
     const palette = paletteFor(setup.look.banner)
     const chosen = setup.look.graphics
@@ -167,7 +179,7 @@ export class MapScene extends Phaser.Scene {
       this.units = new UnitLayer(this, palette)
     }
     this.missionMarks = new MissionLayer(this, palette) // seen by both cameras, like the ground
-    this.fog = createFog(this.session.world())
+    this.fog = setup.resume ? fogFrom(setup.resume) : createFog(this.session.world())
     this.fogLayer = new FogLayer(this) // seen by both cameras, so the minimap is fogged too
     this.fogLayer.draw(this.fog)
     this.ghost = this.add.graphics().setDepth(4)
@@ -178,7 +190,8 @@ export class MapScene extends Phaser.Scene {
     main.setBounds(0, 0, terrain.width * TILE_PX, terrain.height * TILE_PX)
     // A level can put the player anywhere; start the view on their first building.
     const home = this.session.world().buildings.find((b) => b.owner === HUMAN)
-    if (setup.kind === 'level' && home) main.centerOn((home.x + 1.5) * TILE_PX, (home.y + 1.5) * TILE_PX)
+    if (setup.resume) main.centerOn(setup.resume.camera.x, setup.resume.camera.y)
+    else if (setup.kind === 'level' && home) main.centerOn((home.x + 1.5) * TILE_PX, (home.y + 1.5) * TILE_PX)
     this.minimap = new Minimap(this, terrain)
     // Each camera draws only its own overlays.
     main.ignore([this.minimap.viewOutline])
@@ -218,6 +231,7 @@ export class MapScene extends Phaser.Scene {
     this.loaded = setup.loaded
     this.effects = new SoundPlayer(setup.look.sound === 'on')
     this.hud.showSound(setup.look.sound === 'on')
+    this.startAutosave()
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.hud.destroy()
       this.effects.destroy()
@@ -256,6 +270,7 @@ export class MapScene extends Phaser.Scene {
     const world = this.session.world()
     const previous = this.lastWorld
     this.showResultOnce(world)
+    this.autosave?.tick(Date.now())
     if (this.lastWorld) for (const text of ageMessages(this.lastWorld, world)) this.hud.showMessage(text)
     this.lastWorld = world
     // Units and buildings can disappear (a farm runs out); keep only what still exists.
@@ -577,12 +592,55 @@ export class MapScene extends Phaser.Scene {
     this.cheatConsole.close() // the result screen takes the keyboard; a console left open would sit on top of it
     const record = recordOf(world, setup.level.number, setup.difficulty)
     const done = finishGame(this.loaded, setup.store, setup.level, record)
+    this.autosave?.end() // after the result is recorded, so the upload carries it
     // Only a save that should have worked is worth a line; a read-only or blocked save was explained at the start.
     const saveFailed = !done.saved && this.loaded.canSave && done.loaded.progress !== this.loaded.progress
     this.loaded = done.loaded
     const parent = this.game.canvas.parentElement
     const nextOpen = levelOpen(done.loaded.progress, setup.level.number + 1, !done.loaded.canSave)
     if (parent) showResult(parent, setup.level, setup.difficulty, mission, TICK_RATE, resultView(record, done.stars, done.news, saveFailed), nextOpen)
+  }
+
+  /** The game as it stands, to carry on later. */
+  private snapshot(): SavedGame {
+    const setup = this.setup
+    const centre = this.cameras.main.midPoint
+    return {
+      rules: GAME_RULES_VERSION,
+      start: setup.kind === 'level' ? { kind: 'level', level: setup.level.number, difficulty: setup.difficulty } : { kind: 'free', seed: setup.seed, difficulty: setup.difficulty },
+      world: this.session.world(),
+      explored: this.fog.explored,
+      visible: this.fog.visible,
+      clearSkies: this.fog.clear,
+      camera: { x: centre.x, y: centre.y },
+      savedAt: Date.now(),
+    }
+  }
+
+  /**
+   * Saves the game every 30 s, and at once when the page is hidden or
+   * closed (a phone can be put away mid-level), if the setup keeps saves.
+   */
+  private startAutosave(): void {
+    const save = this.setup.save
+    if (!save) return
+    let told = false
+    const autosave = createAutosave((game, reason) => {
+      const note = save(game, reason)
+      if (note && !told) this.hud.showMessage(note)
+      told ||= note !== null
+    }, () => this.snapshot(), Date.now)
+    this.autosave = autosave
+    const onHide = (): void => {
+      if (document.visibilityState === 'hidden') autosave.leave()
+    }
+    const onLeave = (): void => autosave.leave()
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', onLeave)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', onLeave)
+    })
   }
 
   /** Centres the main view on the map point under a pointer on the minimap. */

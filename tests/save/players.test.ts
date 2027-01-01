@@ -1,7 +1,7 @@
 /** Several players on one device: moving 1.x progress over, names, the adapter the old save code uses, and full storage. */
 import { describe, expect, it } from 'vitest'
 import { BACKUP_V1_KEY, SAVE_KEY, emptyProgress, loadProgress, saveMerged, type Progress, type Store } from '../../src/save/progress.ts'
-import { DEVICE_KEY, GAME_FULL_NOTE, addPlayer, choosePlayer, currentPlayer, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, type Device } from '../../src/save/players.ts'
+import { DEVICE_KEY, GAME_FULL_NOTE, addPlayer, freshDevice, choosePlayer, currentPlayer, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, type Device } from '../../src/save/players.ts'
 import { encodeGame, type SavedGame } from '../../src/save/game.ts'
 import { GAME_RULES_VERSION } from '../../src/save/rules.ts'
 import { createLevelWorld } from '../../src/sim/level.ts'
@@ -125,6 +125,21 @@ describe('players on a device', () => {
     const levels = loadDevice(store, 0).save.players[0]!.progress.levels
     expect(levels[2]).toEqual({ medium: 3 })
     expect(levels[4]).toEqual({ medium: 1 })
+  })
+
+  it('a game saved in one tab keeps the level another tab won', () => {
+    const store = fakeStore()
+    withPlayers(store, 'Asha')
+    const tab1 = { device: loadDevice(store, 0) }
+    const tab2 = { device: loadDevice(store, 0) }
+    saveMerged(adapter(store, tab1), { ...emptyProgress(), levels: { 2: { medium: 3 } } })
+    const id = tab2.device.save.current!
+    saveDevice(store, setGame(freshDevice(store, tab2.device), id, null, 9))
+    expect(loadDevice(store, 0).save.players[0]!.progress.levels[2]).toEqual({ medium: 3 })
+    // It stays this tab's choice of player even if another tab chose someone else.
+    const other = ok(addPlayer(loadDevice(store, 0), 'Ravi', 1))
+    saveDevice(store, other)
+    expect(freshDevice(store, tab2.device).save.current).toBe(id)
   })
 
   it('a full store drops the game in progress before the progress', () => {

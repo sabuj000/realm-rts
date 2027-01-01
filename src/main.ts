@@ -16,7 +16,10 @@ import { levelByNumber } from './levels/index.ts'
 import { MapScene, type GameSetup } from './render/MapScene.ts'
 import { freePlayAllowed, levelFromUrl, showBriefing, showLevelMenu, startLevel } from './ui/levelMenu.ts'
 import { loadProgress, type Store } from './save/progress.ts'
-import { addPlayer, choosePlayer, currentPlayer, loadDevice, playerStore, saveDevice, type Device } from './save/players.ts'
+import { addPlayer, choosePlayer, currentPlayer, freshDevice, GAME_FULL_NOTE, loadDevice, playerStore, saveDevice, setGame, type Device } from './save/players.ts'
+import { decodeGame, GAME_DROPPED_NOTE, type SavedGame } from './save/game.ts'
+import type { SaveReason } from './game/autosave.ts'
+import { confirmBox } from './ui/confirm.ts'
 import { createCloud, serviceUrl } from './save/cloud.ts'
 import { createSync } from './save/sync.ts'
 import { joinWithCode, showPlayers, startScreen } from './ui/players.ts'
@@ -52,7 +55,8 @@ const keep = (d: Device): void => {
   device = saveDevice(localStore, d)
 }
 const cloud = createCloud(serviceUrl())
-const sync = createSync(cloud, () => device, keep, Date.now)
+// Sync starts each change from the device as stored, so it keeps what another tab saved.
+const sync = createSync(cloud, () => freshDevice(localStore, device), keep, Date.now)
 // The rest of the game reads and writes the chosen player's progress through this, as it did the 1.x save.
 const store = playerStore(localStore, () => device, (d) => (device = d), Date.now)
 
@@ -91,31 +95,92 @@ async function pickPlayer(ask: boolean): Promise<void> {
 // A free-play reload keeps whoever chose it; otherwise a shared device asks each time.
 await pickPlayer(seed === null && startScreen(device.save) === 'pick')
 let loaded = loadProgress(store)
-let setup: GameSetup
+/** A note about a saved game that couldn't be carried on, shown once on the menu. */
+let droppedNote: string | null = null
+
+/** The current player's game in progress, or null; one that can't be carried on is cleared, with a note. */
+function savedGame(): SavedGame | null {
+  const me = currentPlayer(device)
+  if (!me?.game) return null
+  const game = decodeGame(me.game)
+  if (!('error' in game)) return game
+  keep(setGame(freshDevice(localStore, device), me.id, null, Date.now()))
+  droppedNote = GAME_DROPPED_NOTE
+  return null
+}
+
+/** True when nothing is saved, or the player agrees to replace what is (which clears it now). */
+async function mayReplace(game: SavedGame | null): Promise<boolean> {
+  if (!game) return true
+  const what = game.start.kind === 'level' ? `level ${game.start.level}` : 'free play game'
+  const replace = await confirmBox(gameElement, `Replace your saved ${what}?`, 'Replace', 'Keep it')
+  if (replace) saveGame(null, 'end')
+  return replace
+}
+
+/**
+ * Keeps the game in progress for the current player (or clears it), writes
+ * the device at once, and sends it to the save service when it is time.
+ * Returns the note to show when storage is full.
+ */
+function saveGame(game: SavedGame | null, reason: SaveReason): string | null {
+  const id = device.save.current
+  if (!id) return null
+  // A note from an earlier write is dropped, so only this write's problem is reported.
+  keep({ ...setGame(freshDevice(localStore, device), id, game, Date.now()), note: null })
+  void sync.push(id, reason)
+  return device.note === GAME_FULL_NOTE ? GAME_FULL_NOTE : null
+}
+
+/** The setup that carries on `game`, or null when its level no longer exists. */
+function resumeSetup(game: SavedGame): GameSetup | null {
+  const start = game.start
+  const common = { loaded, store, look: lookOf(loaded.progress), save: saveGame, resume: game, difficulty: start.difficulty }
+  if (start.kind === 'free') return { ...common, kind: 'free', seed: start.seed }
+  const level = levelByNumber(start.level)
+  return level ? { ...common, kind: 'level', level } : null
+}
+
+let setup: GameSetup | null = null
 if (seed !== null && freePlayAllowed(loaded.progress, !loaded.canSave)) {
-  // Free play on a generated map, as before the campaign existed, in the player's chosen look.
-  setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)), loaded, store, look: lookOf(loaded.progress) }
-} else {
+  // A reload of the free play being saved carries it on; any other saved game is replaced only if the player agrees.
+  const game = savedGame()
+  if (game?.start.kind === 'free' && game.start.seed === seed) setup = resumeSetup(game)
+  else if (await mayReplace(game)) {
+    // Free play on a generated map, as before the campaign existed, in the player's chosen look.
+    setup = { kind: 'free', seed, difficulty: difficultyFromUrl(search) ?? (await showStartMenu(gameElement)), loaded, store, look: lookOf(loaded.progress), save: saveGame }
+  }
+}
+if (!setup) {
   let level = levelByNumber(startLevel(loaded.progress, levelFromUrl(search), !loaded.canSave) ?? 0)
-  while (!level) {
-    const choice = await showLevelMenu(gameElement, loaded, currentPlayer(device)?.name ?? null)
+  if (level && !(await mayReplace(savedGame()))) level = undefined
+  while (!level && !setup) {
+    const game = savedGame()
+    const menuLoaded = droppedNote ? { ...loaded, note: droppedNote } : loaded
+    droppedNote = null
+    const choice = await showLevelMenu(gameElement, menuLoaded, currentPlayer(device)?.name ?? null, game)
     if (choice.kind === 'switchPlayer') {
       await pickPlayer(true)
       loaded = loadProgress(store)
-      continue
-    }
-    if (choice.kind === 'rewards') {
+    } else if (choice.kind === 'rewards') {
       loaded = await showRewards(gameElement, loaded, store)
       void sync.push(device.save.current!, 'progress')
+    } else if (choice.kind === 'continue') {
+      setup = game && resumeSetup(game)
+    } else if (await mayReplace(game)) {
+      if (choice.kind === 'level') level = choice.level
+      else {
+        // A new random map each time; the seed in the address lets the player share or replay it.
+        window.location.search = `?seed=${1 + Math.floor(Math.random() * 999_999)}`
+        await new Promise(() => {}) // the page is reloading
+      }
     }
-    // A new random map each time; the seed in the address lets the player share or replay it.
-    else if (choice.kind === 'freePlay') window.location.search = `?seed=${1 + Math.floor(Math.random() * 999_999)}`
-    else level = choice.level
-    if (choice.kind === 'freePlay') await new Promise(() => {}) // the page is reloading
   }
-  const difficulty = difficultyFromUrl(search) ?? (await showStartMenu(gameElement))
-  await showBriefing(gameElement, level, difficulty)
-  setup = { kind: 'level', level, difficulty, loaded, store, look: lookOf(loaded.progress) }
+  if (!setup && level) {
+    const difficulty = difficultyFromUrl(search) ?? (await showStartMenu(gameElement))
+    await showBriefing(gameElement, level, difficulty)
+    setup = { kind: 'level', level, difficulty, loaded, store, look: lookOf(loaded.progress), save: saveGame }
+  }
 }
 
 new Phaser.Game({
@@ -124,5 +189,5 @@ new Phaser.Game({
   backgroundColor: '#1b1b1b',
   // RESIZE makes the canvas fill the window and follow its size.
   scale: { mode: Phaser.Scale.RESIZE },
-  scene: [new MapScene(setup)],
+  scene: [new MapScene(setup!)],
 })

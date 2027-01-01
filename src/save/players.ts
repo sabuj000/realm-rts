@@ -213,6 +213,22 @@ export function setGame(device: Device, id: string, game: SavedGame | null, now:
 }
 
 /**
+ * The device as `store` holds it now (another tab may have written since
+ * `mine` was read), with `mine`'s choice of player; `mine` itself when the
+ * store can't be read. Start every change from this, so it keeps what
+ * other tabs saved.
+ */
+export function freshDevice(store: Store | null, mine: Device): Device {
+  try {
+    const text = store?.getItem(DEVICE_KEY)
+    const saved = text ? readSave(text) : null
+    return saved && saved !== 'newer' ? { ...mine, save: { ...saved, current: mine.save.current } } : mine
+  } catch {
+    return mine
+  }
+}
+
+/**
  * The chosen player's progress as a 1.x-style store, for the code that loads,
  * records and merges progress. Reading `SAVE_KEY` gives the player's progress
  * with this device's Graphics and Sound. Writing it merges with what the
@@ -222,17 +238,7 @@ export function setGame(device: Device, id: string, game: SavedGame | null, now:
  * localStorage would. Other keys go straight to `store`.
  */
 export function playerStore(store: Store | null, device: () => Device, update: (d: Device) => void, now: () => number): Store {
-  /** The device as the store holds it now, or as this tab has it when the store can't be read. */
-  const fresh = (): Device => {
-    const mine = device()
-    try {
-      const text = store?.getItem(DEVICE_KEY)
-      const saved = text ? readSave(text) : null
-      return saved && saved !== 'newer' ? { ...mine, save: { ...saved, current: mine.save.current } } : mine
-    } catch {
-      return mine
-    }
-  }
+  const fresh = (): Device => freshDevice(store, device())
   const withDevice = (progress: Progress, d: Device): Progress => ({ ...progress, settings: { ...progress.settings, ...d.save.device } })
   return {
     getItem(key) {

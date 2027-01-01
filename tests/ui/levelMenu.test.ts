@@ -2,8 +2,13 @@
 import { describe, it, expect } from 'vitest'
 import { levelByNumber } from '../../src/levels/index.ts'
 import { formatTime } from '../../src/game/objectives.ts'
-import { briefingText, freePlayAllowed, levelForKey, levelFromUrl, levelOpen, menuAction, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
+import { briefingText, continueEntry, freePlayAllowed, levelForKey, levelFromUrl, levelOpen, menuAction, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
 import { emptyProgress, type Progress } from '../../src/save/progress.ts'
+import type { SavedGame } from '../../src/save/game.ts'
+import { TICK_RATE } from '../../src/sim/constants.ts'
+
+/** A saved game whose only parts that matter here are how it started and its tick. */
+const saved = (start: SavedGame['start'], seconds: number): SavedGame => ({ start, world: { tick: seconds * TICK_RATE } }) as unknown as SavedGame
 
 /** Progress with levels won as given. */
 const won = (levels: Progress['levels']): Progress => ({ ...emptyProgress(), levels })
@@ -73,6 +78,23 @@ describe('level menu', () => {
     expect(menuAction('KeyF', p)).toBeNull()
     expect(menuAction('KeyF', won({ 10: { beginner: 1 } }))).toEqual({ kind: 'freePlay' })
     expect(menuAction('KeyQ', p)).toBeNull()
+  })
+
+  it('Continue reads level, difficulty and time played', () => {
+    expect(continueEntry(saved({ kind: 'level', level: 6, difficulty: 'medium' }, 12 * 60 + 40))).toEqual({ label: 'Continue: Level 6, Medium — 12:40 played' })
+  })
+
+  it('free play shows its seed', () => {
+    expect(continueEntry(saved({ kind: 'free', seed: 2, difficulty: 'medium' }, 8 * 60 + 15))).toEqual({ label: 'Continue: Free play, seed 2, Medium — 08:15 played' })
+  })
+
+  it('no saved game, no Continue', () => {
+    expect(continueEntry(null)).toBeNull()
+  })
+
+  it('C continues only when there is a saved game', () => {
+    expect(menuAction('KeyC', emptyProgress())).toBeNull()
+    expect(menuAction('KeyC', emptyProgress(), false, true)).toEqual({ kind: 'continue' })
   })
 
   it('P switches player', () => {
