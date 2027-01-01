@@ -6,7 +6,7 @@ Every soldier, building, tree and rock is a small 3D model built in this reposit
 
 An original, open-source real-time strategy game for the web browser. Gather resources, grow a town through three ages, train an army and defeat computer opponents across 10 levels on Beginner, Medium or Hard.
 
-> **Status:** version 1.0.0 is being prepared; all ten levels are playable. "Realm RTS" is a working title until a trademark search is done. See the [changelog](CHANGELOG.md) and the [release checklist](docs/release-checklist.md).
+> **Status:** version 1.0.0 is released; all ten levels are playable. "Realm RTS" is a working title until a trademark search is done. See the [changelog](CHANGELOG.md) and the [release checklist](docs/release-checklist.md).
 
 ## Play locally
 
@@ -81,7 +81,7 @@ Using any code marks the game as cheated, and a "Cheats on" badge shows. You can
 | `npm run build` | Build the site into `dist/` |
 | `npm run saves:dev` | Run the save service on http://localhost:8787 with saves kept in memory; start the game with `VITE_SAVE_SERVICE_URL=http://localhost:8787 npm run dev` to use it |
 
-The game rules live in `src/sim/` and never touch the browser, so they are tested without one. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [design](docs/superpowers/specs/2026-12-20-realm-rts-design.md).
+The game rules live in `src/sim/` and never touch the browser, so they are tested without one. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [design](docs/superpowers/specs/2026-12-20-realm-rts-design.md). To build the game from scratch, or to see how each milestone was built, read [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Roadmap
 
