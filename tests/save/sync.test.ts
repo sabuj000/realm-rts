@@ -1,6 +1,6 @@
 /** Keeping a player's device copy and online copy in step. */
 import { describe, expect, it } from 'vitest'
-import { createSync, mergePlayers } from '../../src/save/sync.ts'
+import { createSync, deleteOnline, mergePlayers } from '../../src/save/sync.ts'
 import { toCloud, type Cloud, type CloudSave } from '../../src/save/cloud.ts'
 import { CODE_WORDS } from '../../src/save/code.ts'
 import { emptyProgress } from '../../src/save/progress.ts'
@@ -123,5 +123,35 @@ describe('sync', () => {
     }
     await h.sync.push(base.id, 'end')
     expect(h.me().dirty).toBe(true)
+  })
+})
+
+describe('deleting the online save', () => {
+  const next = `${CODE_WORDS[10]}-${CODE_WORDS[11]}-${CODE_WORDS[12]}-${CODE_WORDS[13]}-0001`
+
+  it('deleting online gives the player a new code that isn\'t uploaded until they play', async () => {
+    const cloud = fakeCloud()
+    const removed: string[] = []
+    cloud.remove = async (c) => {
+      removed.push(c)
+      return true
+    }
+    const h = harness({ ...base, dirty: true, sentAt: 5 }, cloud)
+    const result = await deleteOnline(cloud, h.holder.device, base.id, next)
+    if (typeof result === 'string') throw new Error(result)
+    h.holder.device = result
+    expect(removed).toEqual([code])
+    expect(h.me()).toMatchObject({ code: next, dirty: false, sentAt: null })
+    await h.sync.push(base.id, 'end')
+    expect(cloud.puts).toHaveLength(0)
+    expect(h.sync.status(base.id)).toBe('local')
+  })
+
+  it('a rejected delete keeps the old code', async () => {
+    const cloud = fakeCloud()
+    cloud.up = false
+    const h = harness(base, cloud)
+    expect(await deleteOnline(cloud, h.holder.device, base.id, next)).toBe('offline')
+    expect(h.me().code).toBe(code)
   })
 })

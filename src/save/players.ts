@@ -233,7 +233,7 @@ export function freshDevice(store: Store | null, mine: Device): Device {
  * records and merges progress. Reading `SAVE_KEY` gives the player's progress
  * with this device's Graphics and Sound. Writing it merges with what the
  * store holds now (so another tab's win isn't lost), keeps Graphics and Sound
- * on the device, marks the player as changed, writes, and passes the new
+ * on the device, marks the player as changed if anything but those changed, writes, and passes the new
  * device to `update`. A write that can't be kept throws, as a full
  * localStorage would. Other keys go straight to `store`.
  */
@@ -259,7 +259,12 @@ export function playerStore(store: Store | null, device: () => Device, update: (
       let base = fresh()
       // Removed in another tab meanwhile: keep playing as this tab's copy.
       if (!currentPlayer(base)) base = addExisting(base, me)
-      const merged = updatePlayer(base, me.id, (p) => ({ ...p, progress: mergeProgress(p.progress, progress), savedAt: now(), dirty: true }))
+      // Only a real change marks the player for upload: loading progress writes it back just to test the store.
+      const without = (p: Progress): string => JSON.stringify({ ...p, settings: { ...p.settings, graphics: null, sound: null } })
+      const merged = updatePlayer(base, me.id, (p) => {
+        const next = mergeProgress(p.progress, progress)
+        return without(next) === without(p.progress) ? p : { ...p, progress: next, savedAt: now(), dirty: true }
+      })
       const next = saveDevice(store, { ...merged, save: { ...merged.save, device: { graphics: progress.settings.graphics, sound: progress.settings.sound } } })
       if (!next.canSave) throw new Error('progress can\'t be saved')
       update(next)

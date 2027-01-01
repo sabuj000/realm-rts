@@ -15,16 +15,16 @@ import Phaser from 'phaser'
 import { levelByNumber } from './levels/index.ts'
 import { MapScene, type GameSetup } from './render/MapScene.ts'
 import { freePlayAllowed, levelFromUrl, showBriefing, showLevelMenu, startLevel } from './ui/levelMenu.ts'
-import { loadProgress, type Store } from './save/progress.ts'
-import { addPlayer, choosePlayer, currentPlayer, freshDevice, GAME_FULL_NOTE, loadDevice, playerStore, saveDevice, setGame, type Device } from './save/players.ts'
+import { exportPlayer, importPlayer, loadProgress, type Store } from './save/progress.ts'
+import { addPlayer, choosePlayer, currentPlayer, freshDevice, GAME_FULL_NOTE, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, updatePlayer, type Device, type Player } from './save/players.ts'
 import { decodeGame, GAME_DROPPED_NOTE, type SavedGame } from './save/game.ts'
 import type { SaveReason } from './game/autosave.ts'
 import { confirmBox } from './ui/confirm.ts'
 import { createCloud, serviceUrl } from './save/cloud.ts'
-import { createSync } from './save/sync.ts'
+import { createSync, deleteOnline } from './save/sync.ts'
 import { joinWithCode, showPlayers, startScreen } from './ui/players.ts'
 import { lookOf } from './game/unlocks.ts'
-import { showRewards } from './ui/rewards.ts'
+import { showRewards, type PlayerPanel } from './ui/rewards.ts'
 import { difficultyFromUrl, showStartMenu } from './ui/startMenu.ts'
 
 /**
@@ -132,6 +132,47 @@ function saveGame(game: SavedGame | null, reason: SaveReason): string | null {
   return device.note === GAME_FULL_NOTE ? GAME_FULL_NOTE : null
 }
 
+/** The current player's panel on the rewards screen. */
+function playerPanel(): PlayerPanel {
+  const me = (): Player => currentPlayer(device)!
+  const id = me().id
+  return {
+    get name() {
+      return me().name
+    },
+    get code() {
+      return me().code
+    },
+    status: () => sync.status(id),
+    rename: (name) => {
+      const result = renamePlayer(freshDevice(localStore, device), id, name, Date.now())
+      if ('error' in result) return result.error
+      keep(result)
+      void sync.push(id, 'progress')
+      return null
+    },
+    remove: async () => {
+      keep(removePlayer(freshDevice(localStore, device), id))
+      return true
+    },
+    deleteOnline: async () => {
+      const result = await deleteOnline(cloud, freshDevice(localStore, device), id)
+      if (result === 'offline') return 'offline'
+      keep(result)
+      return 'ok'
+    },
+    exportFile: () => exportPlayer(me()),
+    importFile: (text) => {
+      const file = importPlayer(text)
+      if ('error' in file) return file.error
+      // An import replaces, as the player confirmed; Graphics and Sound stay with the device.
+      keep(updatePlayer(freshDevice(localStore, device), id, (p) => ({ ...p, progress: { ...file.progress, settings: { ...file.progress.settings, ...device.save.device } }, game: file.game, savedAt: Date.now(), dirty: true })))
+      void sync.push(id, 'progress')
+      return device.canSave ? null : 'It could not be saved in this browser.'
+    },
+  }
+}
+
 /** The setup that carries on `game`, or null when its level no longer exists. */
 function resumeSetup(game: SavedGame): GameSetup | null {
   const start = game.start
@@ -163,8 +204,12 @@ if (!setup) {
       await pickPlayer(true)
       loaded = loadProgress(store)
     } else if (choice.kind === 'rewards') {
-      loaded = await showRewards(gameElement, loaded, store)
-      void sync.push(device.save.current!, 'progress')
+      loaded = await showRewards(gameElement, loaded, store, playerPanel())
+      if (!currentPlayer(device)) {
+        // Removed from this device: someone else plays now.
+        await pickPlayer(true)
+        loaded = loadProgress(store)
+      } else void sync.push(device.save.current!, 'progress')
     } else if (choice.kind === 'continue') {
       setup = game && resumeSetup(game)
     } else if (await mayReplace(game)) {

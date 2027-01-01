@@ -9,6 +9,7 @@ import { fromCloud, toCloud, type Cloud } from './cloud.ts'
 import { savedAtOf } from './game.ts'
 import { mergeProgress } from './progress.ts'
 import { updatePlayer, type Device, type Player } from './players.ts'
+import { newCode } from './code.ts'
 
 /** Whether the service has a player's latest save ('saved') or only this device does ('local'). */
 export type SyncStatus = 'saved' | 'local'
@@ -68,4 +69,16 @@ export function createSync(cloud: Cloud, device: () => Device, update: (d: Devic
       return me && !me.dirty && me.sentAt !== null ? 'saved' : 'local'
     },
   }
+}
+
+/**
+ * Erases player `id`'s online save, then gives them `code` in its place
+ * (their old code stops working everywhere). The new code isn't sent until
+ * their progress changes again. 'offline' when the service couldn't be
+ * reached; the old code is kept then.
+ */
+export async function deleteOnline(cloud: Cloud, device: Device, id: string, code: string = newCode()): Promise<Device | 'offline'> {
+  const me = device.save.players.find((p) => p.id === id)
+  if (!me || !(await cloud.remove(me.code))) return 'offline'
+  return updatePlayer(device, id, (p) => ({ ...p, code, dirty: false, sentAt: null }))
 }

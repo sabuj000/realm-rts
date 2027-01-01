@@ -232,3 +232,30 @@ export function exportProgress(progress: Progress): string {
 export function importProgress(text: string): Progress | { error: string } {
   return parseProgress(text)
 }
+
+/** What a player's export file holds: their name, progress and game in progress, never their save code. */
+type PlayerFile = { kind: 'realm-rts-player'; name: string; progress: Progress; game: string | null }
+
+/** A player's progress and game in progress as a file to keep or move by hand. The save code stays out: the file may be shared. */
+export function exportPlayer(player: { readonly name: string; readonly progress: Progress; readonly game: string | null }): string {
+  const file: PlayerFile = { kind: 'realm-rts-player', name: player.name, progress: player.progress, game: player.game }
+  return JSON.stringify(file, null, 2)
+}
+
+/** Progress and any game in progress from a file the player chose (a player file, or a 1.x progress file), or why it can't be used. */
+export function importPlayer(text: string): { progress: Progress; game: string | null } | { error: string } {
+  let data: unknown
+  try {
+    data = JSON.parse(text)
+  } catch {
+    return parseProgress(text) as { error: string }
+  }
+  if (typeof data !== 'object' || data === null || (data as { kind?: unknown }).kind !== 'realm-rts-player') {
+    const progress = parseProgress(text)
+    return 'error' in progress ? progress : { progress, game: null }
+  }
+  const file = data as Partial<PlayerFile>
+  const progress = parseProgress(JSON.stringify(file.progress ?? null))
+  if ('error' in progress) return progress
+  return { progress, game: typeof file.game === 'string' ? file.game : null }
+}

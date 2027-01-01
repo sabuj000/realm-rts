@@ -1,7 +1,7 @@
 /** Several players on one device: moving 1.x progress over, names, the adapter the old save code uses, and full storage. */
 import { describe, expect, it } from 'vitest'
 import { BACKUP_V1_KEY, SAVE_KEY, emptyProgress, loadProgress, saveMerged, type Progress, type Store } from '../../src/save/progress.ts'
-import { DEVICE_KEY, GAME_FULL_NOTE, addPlayer, freshDevice, choosePlayer, currentPlayer, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, type Device } from '../../src/save/players.ts'
+import { DEVICE_KEY, GAME_FULL_NOTE, addPlayer, freshDevice, choosePlayer, currentPlayer, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, updatePlayer, type Device } from '../../src/save/players.ts'
 import { encodeGame, type SavedGame } from '../../src/save/game.ts'
 import { GAME_RULES_VERSION } from '../../src/save/rules.ts'
 import { createLevelWorld } from '../../src/sim/level.ts'
@@ -98,6 +98,15 @@ describe('players on a device', () => {
     expect(asha!.progress.levels).toEqual({})
     // What was written is on the store, not only in memory.
     expect(loadDevice(store, 0).save.players[1]!.progress.levels[2]).toEqual({ hard: 3 })
+  })
+
+  it('loading progress writes it back without marking the player as changed', () => {
+    const store = fakeStore()
+    const holder = { device: withPlayers(store, 'Asha') }
+    const id = holder.device.save.current!
+    holder.device = saveDevice(store, updatePlayer(holder.device, id, (p) => ({ ...p, dirty: false, sentAt: 3, savedAt: 2 })))
+    expect(loadProgress(adapter(store, holder)).canSave).toBe(true)
+    expect(currentPlayer(holder.device)).toMatchObject({ dirty: false, savedAt: 2 })
   })
 
   it('graphics and sound stay with the device', () => {
