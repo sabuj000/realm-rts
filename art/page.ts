@@ -10,6 +10,8 @@ import { groundTile } from './ground.ts'
 import { natureModel } from './models/nature.ts'
 import { buildingModel } from './models/buildings.ts'
 import { unitModel } from './models/units.ts'
+import { renderScene as drawScene } from './scenes.ts'
+import type { SceneId } from '../src/game/story.ts'
 import { baseFrames, BANDIT_KINDS, BUILDING_KINDS, hasTeam, POSE_FRAMES, teamFrame, UNIT_KINDS, type SheetName } from '../src/render/frames.ts'
 
 /** How one frame is made: a model in a pose, or a flat ground painting. */
@@ -193,8 +195,14 @@ function contactSheet(): string {
   return c.toDataURL('image/png')
 }
 
+/** Renders backdrop scene `id` at `width`×`height` as a WebP data URL at `quality` (0–1), for `npm run scenes`. */
+function renderScene(id: SceneId, width: number, height: number, quality: number): string {
+  return drawScene(id, width, height).toDataURL('image/webp', quality)
+}
+
 declare global {
   interface Window {
+    renderScene: typeof renderScene
     availableSheets: typeof availableSheets
     renderSheet: typeof renderSheet
     contactSheet: typeof contactSheet
@@ -203,3 +211,4 @@ declare global {
 window.availableSheets = availableSheets
 window.renderSheet = renderSheet
 window.contactSheet = contactSheet
+window.renderScene = renderScene

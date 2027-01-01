@@ -11,3 +11,8 @@ Every file in `assets/` must be listed here, with its author, where it came from
 | `sprites/units-0.webp` | Bannerwake contributors | rendered by `npm run art` from `art/models/` | CC-BY-4.0 |
 | `sprites/buildings.json` | Bannerwake contributors | rendered by `npm run art` from `art/models/` | CC-BY-4.0 |
 | `sprites/buildings-0.webp` | Bannerwake contributors | rendered by `npm run art` from `art/models/` | CC-BY-4.0 |
+| `scenes/valley.webp` | Bannerwake contributors | rendered by `npm run scenes` from `art/scenes.ts` | CC-BY-4.0 |
+| `scenes/burning.webp` | Bannerwake contributors | rendered by `npm run scenes` from `art/scenes.ts` | CC-BY-4.0 |
+| `scenes/silence.webp` | Bannerwake contributors | rendered by `npm run scenes` from `art/scenes.ts` | CC-BY-4.0 |
+| `scenes/return.webp` | Bannerwake contributors | rendered by `npm run scenes` from `art/scenes.ts` | CC-BY-4.0 |
+| `scenes/rising.webp` | Bannerwake contributors | rendered by `npm run scenes` from `art/scenes.ts` | CC-BY-4.0 |
