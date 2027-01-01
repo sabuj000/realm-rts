@@ -19,6 +19,7 @@
     "check:build": "node scripts/check-build.ts",
     "art": "node scripts/art.ts",
     "scenes": "node scripts/scenes.ts",
+    "grounds": "node scripts/grounds.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run check:credits",
     "fingerprint": "node scripts/rules-fingerprint.ts",
     "saves:dev": "node server/dev.ts"

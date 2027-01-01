@@ -8,7 +8,7 @@
  * highlights. The model is sampled on a 2 px grid and each sample fills a
  * 2×2 block, a quarter of the work, which keeps a 64×64 map within budget.
  */
-import { sampleColor, sampleHeight, SUN, type GroundField } from './model.ts'
+import { RELIEF, sampleColor, sampleHeight, SUN, type GroundField } from './model.ts'
 
 /** Base colour of painted water, linear RGB (sRGB #1d3f4f). */
 export const WATER_RGB: readonly [number, number, number] = [0.0123, 0.0497, 0.0782]
@@ -28,9 +28,6 @@ for (let i = 0; i <= TABLE_SIZE; i++) {
   TO_SRGB[i] = Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055))
 }
 const srgb = (v: number): number => TO_SRGB[Math.round(Math.min(1, Math.max(0, v)) * TABLE_SIZE)]!
-
-/** How much slopes are steepened when shading, so gentle hills read from straight above. */
-const RELIEF = 3
 
 /** Sample step in pixels. */
 const STEP = 2
@@ -74,7 +71,7 @@ export function paintGround(f: GroundField, pxPerTile: number): Uint8ClampedArra
         // Normal from height differences across one sample; heights are in tile units like x and y.
         const dx = (at(gx + 1, gy) - at(gx - 1, gy)) / (2 * tilesPerSample)
         const dz = (at(gx, gy + 1) - at(gx, gy - 1)) / (2 * tilesPerSample)
-        // Slopes exaggerated threefold for shading only: seen from straight above, true slopes barely register.
+        // Slopes steepened by RELIEF for shading only (see model.ts).
         const light = shadeOf(-dx * RELIEF, 1, -dz * RELIEF)
         const around = (at(gx - reach, gy) + at(gx + reach, gy) + at(gx, gy - reach) + at(gx, gy + reach)) / 4
         const cavity = Math.min(0.45, Math.max(0, (around - h) * 3.5))

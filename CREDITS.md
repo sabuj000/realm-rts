@@ -17,3 +17,13 @@ Every file in `assets/` must be listed here, with its author, where it came from
 | `scenes/silence.webp` | Bannerwake contributors | rendered by `npm run scenes` from `art/scenes.ts` | CC-BY-4.0 |
 | `scenes/return.webp` | Bannerwake contributors | rendered by `npm run scenes` from `art/scenes.ts` | CC-BY-4.0 |
 | `scenes/rising.webp` | Bannerwake contributors | rendered by `npm run scenes` from `art/scenes.ts` | CC-BY-4.0 |
+| `grounds/level-01.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+| `grounds/level-02.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+| `grounds/level-03.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+| `grounds/level-04.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+| `grounds/level-05.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+| `grounds/level-06.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+| `grounds/level-07.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+| `grounds/level-08.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+| `grounds/level-09.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+| `grounds/level-10.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |

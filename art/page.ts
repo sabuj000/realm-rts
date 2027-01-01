@@ -11,6 +11,8 @@ import { natureModel } from './models/nature.ts'
 import { buildingModel } from './models/buildings.ts'
 import { unitModel } from './models/units.ts'
 import { renderScene as drawScene } from './scenes.ts'
+import { bakeGround } from './groundBake.ts'
+import { levelByNumber } from '../src/levels/index.ts'
 import type { SceneId } from '../src/game/story.ts'
 import { baseFrames, BANDIT_KINDS, BUILDING_KINDS, hasTeam, POSE_FRAMES, teamFrame, UNIT_KINDS, type SheetName } from '../src/render/frames.ts'
 
@@ -200,9 +202,17 @@ function renderScene(id: SceneId, width: number, height: number, quality: number
   return drawScene(id, width, height).toDataURL('image/webp', quality)
 }
 
+/** Bakes level `n`'s ground as a WebP data URL at `quality` (0–1), for `npm run grounds`. */
+function renderGround(n: number, quality: number): string {
+  const level = levelByNumber(n)
+  if (!level) throw new Error(`no level ${n}`)
+  return bakeGround(level, quality)
+}
+
 declare global {
   interface Window {
     renderScene: typeof renderScene
+    renderGround: typeof renderGround
     availableSheets: typeof availableSheets
     renderSheet: typeof renderSheet
     contactSheet: typeof contactSheet
@@ -212,3 +222,4 @@ window.availableSheets = availableSheets
 window.renderSheet = renderSheet
 window.contactSheet = contactSheet
 window.renderScene = renderScene
+window.renderGround = renderGround

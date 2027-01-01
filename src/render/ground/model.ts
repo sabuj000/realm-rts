@@ -26,6 +26,13 @@ export const SUN: { readonly x: number; readonly y: number; readonly z: number }
   z: 0.6 * Math.cos(SUN_ELEVATION),
 }
 
+/**
+ * How much slopes are steepened when lighting the ground. Seen from straight
+ * above under a 40° sun, the true gentle hills barely register; both
+ * renderers light them three times as steep, so the land reads as rolling.
+ */
+export const RELIEF = 3
+
 /** What the model knows about a map, one value per tile; `shore` is the distance in tiles to the nearest water. */
 export type GroundField = {
   readonly width: number
