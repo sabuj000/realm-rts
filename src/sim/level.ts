@@ -15,8 +15,8 @@ import { settingsOf, type Difficulty } from './difficulty.ts'
 import { RESOURCE_KINDS, STARTING_STOCK, type Stock } from './economy.ts'
 import { newMission, type Goal } from './mission.ts'
 import { RESEARCH_IDS, researchStats, type Age } from './research.ts'
-import { createRng } from './rng.ts'
-import { generateTerrain, isWalkable, type TilePoint } from './terrain.ts'
+import { createRng, type Rng } from './rng.ts'
+import { generateTerrain, isWalkable, type Terrain, type TilePoint } from './terrain.ts'
 import { formationTiles, statsOf, type Unit, type UnitKind } from './units.ts'
 import { NOTHING, type Opponent, type PlayerState, type World } from './world.ts'
 
@@ -182,13 +182,26 @@ const advancesTo = (age: Age) => RESEARCH_IDS.filter((id) => {
 })
 
 /** The world at tick 0 for `level`, with computer players at `difficulty`. Throws if the level is faulty or something placed is blocked. */
+/** The ground of `level`, generated from `rng` as a fresh game does. */
+function terrainFrom(level: Level, rng: Rng): Terrain {
+  const [width, height] = level.size
+  const point = (p: Point): TilePoint => ({ x: p[0], y: p[1] })
+  return generateTerrain(width, height, rng, point(level.players[0]!.start), level.players.slice(1).map((p) => point(p.start)), keepPoints(level))
+}
+
+/** The ground of `level` before any building stands on it: what its map looks like, for the menu's map strip. */
+export function levelTerrain(level: Level): Terrain {
+  return terrainFrom(level, createRng(level.seed))
+}
+
 export function createLevelWorld(level: Level, difficulty: Difficulty): World {
   checkLevel(level)
   const settings = settingsOf(difficulty)
   const [width, height] = level.size
   const point = (p: Point): TilePoint => ({ x: p[0], y: p[1] })
   const rng = createRng(level.seed)
-  let terrain = generateTerrain(width, height, rng, point(level.players[0]!.start), level.players.slice(1).map((p) => point(p.start)), keepPoints(level))
+  // The world keeps the random state the terrain leaves, so the ground comes from this same source.
+  let terrain = terrainFrom(level, rng)
 
   // Every building gets its id before any unit, so both lists come out sorted by id.
   let nextId = 1
