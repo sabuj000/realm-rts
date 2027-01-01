@@ -113,20 +113,30 @@ export function groundField(terrain: Terrain, seed: number): GroundField {
   return { width: w, height: h, shore, water, forest, seed }
 }
 
-/** Bilinear sample of a per-tile field at (x, y) in tiles, clamped at the map's edge. */
-function bilinear(f: GroundField, values: Float32Array, x: number, y: number): number {
+/** Water, forest and shore at the last point `fieldsAt` read; reused so sampling allocates nothing. */
+const scratch = { water: 0, forest: 0, shore: 0 }
+
+/** Bilinear samples of the three per-tile fields at (x, y) in tiles, clamped at the map's edge, into `scratch`. */
+function fieldsAt(f: GroundField, x: number, y: number): typeof scratch {
   const fx = x - 0.5, fy = y - 0.5
   const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0
-  const at = (a: number, b: number): number => values[Math.min(f.height - 1, Math.max(0, b)) * f.width + Math.min(f.width - 1, Math.max(0, a))]!
-  const top = at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx
-  const bottom = at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx
-  return top * (1 - ty) + bottom * ty
+  const maxX = f.width - 1, maxY = f.height - 1
+  const ax = x0 < 0 ? 0 : x0 > maxX ? maxX : x0
+  const bx = x0 + 1 < 0 ? 0 : x0 + 1 > maxX ? maxX : x0 + 1
+  const ay = (y0 < 0 ? 0 : y0 > maxY ? maxY : y0) * f.width
+  const by = (y0 + 1 < 0 ? 0 : y0 + 1 > maxY ? maxY : y0 + 1) * f.width
+  const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty
+  const blend = (v: Float32Array): number => v[ay + ax]! * w00 + v[ay + bx]! * w10 + v[by + ax]! * w01 + v[by + bx]! * w11
+  scratch.water = blend(f.water)
+  scratch.forest = blend(f.forest)
+  scratch.shore = blend(f.shore)
+  return scratch
 }
 
 /** Height at (x, y): land above 0, the water bed below -0.1. One tile is one unit across. */
 export function sampleHeight(f: GroundField, x: number, y: number): number {
   const [n1, n2, n3] = noisesOf(f.seed)
-  const w = bilinear(f, f.water, x, y), fo = bilinear(f, f.forest, x, y), d = bilinear(f, f.shore, x, y)
+  const { water: w, forest: fo, shore: d } = fieldsAt(f, x, y)
   const inland = smoothstep(d, 0.3, 3)
   let land = 0.02 + inland * (0.15 + fbm(n1, x / 11, y / 11, 5) * 2.2) + fo * 0.2
   land += (fbm(n2, x * 1.5, y * 1.5, 3) - 0.5) * 0.1 * (0.3 + inland)
@@ -137,7 +147,7 @@ export function sampleHeight(f: GroundField, x: number, y: number): number {
 
 /** How wet the ground is at (x, y): 1 at the water's edge, 0 from about two tiles inland. */
 export function sampleWetness(f: GroundField, x: number, y: number): number {
-  return smoothstep(2 - bilinear(f, f.shore, x, y), 0, 1.6)
+  return smoothstep(2 - fieldsAt(f, x, y).shore, 0, 1.6)
 }
 
 /** Linear RGB of an sRGB hex colour. */
@@ -159,7 +169,7 @@ const WET_GRASS = linear(0x34552a)
 /** Ground colour at (x, y), linear RGB, before light and shade. */
 export function sampleColor(f: GroundField, x: number, y: number): readonly [number, number, number] {
   const [n1, n2, n3] = noisesOf(f.seed)
-  const w = bilinear(f, f.water, x, y), fo = bilinear(f, f.forest, x, y), d = bilinear(f, f.shore, x, y)
+  const { water: w, forest: fo, shore: d } = fieldsAt(f, x, y)
   let r = LUSH[0], g = LUSH[1], b = LUSH[2]
   const mix = (c: readonly [number, number, number], t: number): void => {
     r += (c[0] - r) * t
