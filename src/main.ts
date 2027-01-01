@@ -26,6 +26,7 @@ import { joinWithCode, showPlayers, startScreen } from './ui/players.ts'
 import { lookOf } from './game/unlocks.ts'
 import { showRewards, type PlayerPanel } from './ui/rewards.ts'
 import { difficultyFromUrl, showStartMenu } from './ui/startMenu.ts'
+import { createBackdrop, shouldAnimate } from './ui/backdrop.ts'
 
 /**
  * The seed in the page address (`?seed=123`), if any: the same map again, for
@@ -50,6 +51,10 @@ const search = window.location.search
 const seed = seedFromUrl()
 const localStore = safeLocalStorage()
 let device = loadDevice(localStore, Date.now())
+/** True when the menus may move: Detailed graphics on this device, and no request for reduced motion. */
+const animate = shouldAnimate(device.save.device.graphics, window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+// The painted scene behind every screen before the game, until the map appears.
+const backdrop = createBackdrop(gameElement, animate)
 /** Keeps `d` as the device and writes it; `d` must be built from a fresh read (`freshDevice`). */
 const keep = (d: Device): void => {
   device = saveDevice(localStore, d)
@@ -235,6 +240,7 @@ if (!setup) {
   }
 }
 
+backdrop.remove()
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
