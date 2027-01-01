@@ -96,7 +96,6 @@ describe('players on a device', () => {
     expect(ravi!.progress.levels[2]).toEqual({ hard: 3 })
     expect(ravi!.dirty).toBe(true)
     expect(asha!.progress.levels).toEqual({})
-    expect(asha!.dirty).toBe(false)
     // What was written is on the store, not only in memory.
     expect(loadDevice(store, 0).save.players[1]!.progress.levels[2]).toEqual({ hard: 3 })
   })
@@ -140,5 +139,14 @@ describe('players on a device', () => {
     expect(device.note).toBe(GAME_FULL_NOTE)
     expect(currentPlayer(device)!.game).toBeNull()
     expect(loadDevice(store, 0).save.players[0]!.name).toBe('Asha')
+  })
+})
+
+describe('new players', () => {
+  it('a new or moved-over player starts unsent, so their code works elsewhere once the first upload lands', () => {
+    expect(currentPlayer(ok(addPlayer(loadDevice(fakeStore(), 0), 'Asha', 1)))!.dirty).toBe(true)
+    const store = fakeStore()
+    store.setItem(SAVE_KEY, v1({ 1: { medium: 1 } }))
+    expect(loadDevice(store, 0).save.players[0]!.dirty).toBe(true)
   })
 })

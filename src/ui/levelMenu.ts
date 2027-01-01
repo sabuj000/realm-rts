@@ -68,8 +68,8 @@ export function menuEntries(progress: Progress, allOpen = false): MenuEntry[] {
   })
 }
 
-/** What the level menu leads to: an open level, the rewards screen, or free play (once unlocked). */
-export type MenuChoice = { readonly kind: 'level'; readonly number: number } | { readonly kind: 'rewards' } | { readonly kind: 'freePlay' }
+/** What the level menu leads to: an open level, the rewards screen, free play (once unlocked), or the player list. */
+export type MenuChoice = { readonly kind: 'level'; readonly number: number } | { readonly kind: 'rewards' } | { readonly kind: 'freePlay' } | { readonly kind: 'switchPlayer' }
 
 /** True once the free-play map is unlocked. */
 const freePlayOpen = (progress: Progress) => unlocked(progress).some((u) => u.kind === 'freePlay')
@@ -79,11 +79,12 @@ export function freePlayAllowed(progress: Progress, allOpen: boolean): boolean {
   return allOpen || freePlayOpen(progress)
 }
 
-/** What a key does on the level menu, by `KeyboardEvent.code`: digits pick open levels, R the rewards, F free play; null for anything else. */
+/** What a key does on the level menu, by `KeyboardEvent.code`: digits pick open levels, R the rewards, F free play, P switches player; null for anything else. */
 export function menuAction(code: string, progress: Progress, allOpen = false): MenuChoice | null {
   const n = levelForKey(code)
   if (n !== null) return levelOpen(progress, n, allOpen) ? { kind: 'level', number: n } : null
   if (code === 'KeyR') return { kind: 'rewards' }
+  if (code === 'KeyP') return { kind: 'switchPlayer' }
   if (code === 'KeyF' && freePlayOpen(progress)) return { kind: 'freePlay' }
   return null
 }
@@ -107,7 +108,7 @@ export function briefingText(level: Level, difficulty: Difficulty): Briefing {
 }
 
 /** A full-window screen holding one card; `close` removes it and its key handler. */
-function screen(parent: HTMLElement, onKey: (e: KeyboardEvent) => void): { card: HTMLElement; close: () => void } {
+export function screen(parent: HTMLElement, onKey: (e: KeyboardEvent) => void): { card: HTMLElement; close: () => void } {
   const backdrop = document.createElement('div')
   backdrop.className = 'level-screen'
   const card = document.createElement('div')
@@ -125,7 +126,7 @@ function screen(parent: HTMLElement, onKey: (e: KeyboardEvent) => void): { card:
 }
 
 /** An element of `tag` holding `text`, with an optional class. */
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, className?: string): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, className?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag)
   node.textContent = text
   if (className) node.className = className
@@ -134,11 +135,11 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, classNa
 
 /**
  * Shows the level menu over `parent` and resolves with what the player
- * picked: an open level, the rewards screen (R) or free play (F, once
- * unlocked). The menu removes itself then. `loaded.note`, if any, is shown
+ * picked: an open level, the rewards screen (R), free play (F, once
+ * unlocked) or Switch player (P). The menu removes itself then. `loaded.note`, if any, is shown
  * at the top; when progress can't be saved, every level is open.
  */
-export function showLevelMenu(parent: HTMLElement, loaded: Loaded): Promise<{ kind: 'level'; level: Level } | { kind: 'rewards' } | { kind: 'freePlay' }> {
+export function showLevelMenu(parent: HTMLElement, loaded: Loaded, playerName: string | null = null): Promise<{ kind: 'level'; level: Level } | { kind: 'rewards' } | { kind: 'freePlay' } | { kind: 'switchPlayer' }> {
   const progress = loaded.progress
   const allOpen = !loaded.canSave
   return new Promise((resolve) => {
@@ -156,7 +157,7 @@ export function showLevelMenu(parent: HTMLElement, loaded: Loaded): Promise<{ ki
     }
     const pick = (n: number) => choose({ kind: 'level', number: n })
     const view = screen(parent, (e) => choose(menuAction(e.code, progress, allOpen)))
-    view.card.append(el('h1', 'Campaign'), el('p', `Pick a level (1–9, 0 for 10) · ${starTotal(progress)} of 30 stars`, 'level-note'))
+    view.card.append(el('h1', playerName ? `Campaign · ${playerName}` : 'Campaign'), el('p', `Pick a level (1–9, 0 for 10) · ${starTotal(progress)} of 30 stars`, 'level-note'))
     const list = el('div', '', 'level-list')
     if (loaded.note) view.card.append(el('p', loaded.note, 'level-hint'))
     for (const entry of menuEntries(progress, allOpen)) {
@@ -181,6 +182,10 @@ export function showLevelMenu(parent: HTMLElement, loaded: Loaded): Promise<{ ki
       free.addEventListener('click', () => choose({ kind: 'freePlay' }))
       extras.append(free)
     }
+    const switcher = el('button', 'Switch player (P)', 'level-start')
+    switcher.type = 'button'
+    switcher.addEventListener('click', () => choose({ kind: 'switchPlayer' }))
+    extras.append(switcher)
     view.card.append(list, extras)
   })
 }

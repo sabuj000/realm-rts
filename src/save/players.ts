@@ -91,9 +91,9 @@ function readSave(text: string): DeviceSave | 'newer' | null {
   return { version: DEVICE_VERSION, current, players, device: { graphics: settings.graphics === 'simple' ? 'simple' : 'detailed', sound: settings.sound === 'off' ? 'off' : 'on' } }
 }
 
-/** A new player; their progress starts empty unless given. */
+/** A new player; their progress starts empty unless given. They start unsent, so the first upload makes their code work on other devices. */
 function makePlayer(name: string, now: number, code: string, progress: Progress = emptyProgress()): Player {
-  return { id: crypto.randomUUID(), name, code, progress, game: null, savedAt: now, dirty: false, sentAt: null }
+  return { id: crypto.randomUUID(), name, code, progress, game: null, savedAt: now, dirty: true, sentAt: null }
 }
 
 /**

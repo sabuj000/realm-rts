@@ -75,6 +75,10 @@ describe('level menu', () => {
     expect(menuAction('KeyQ', p)).toBeNull()
   })
 
+  it('P switches player', () => {
+    expect(menuAction('KeyP', emptyProgress())).toEqual({ kind: 'switchPlayer' })
+  })
+
   it('free play needs its unlock', () => {
     expect(freePlayAllowed(emptyProgress(), false)).toBe(false)
     expect(freePlayAllowed(emptyProgress(), true)).toBe(true)
