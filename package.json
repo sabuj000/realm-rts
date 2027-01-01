@@ -18,7 +18,9 @@
     "check:credits": "node scripts/check-credits.ts",
     "check:build": "node scripts/check-build.ts",
     "art": "node scripts/art.ts",
-    "check": "npm run typecheck && npm run lint && npm test && npm run check:credits"
+    "check": "npm run typecheck && npm run lint && npm test && npm run check:credits",
+    "fingerprint": "node scripts/rules-fingerprint.ts",
+    "saves:dev": "node server/dev.ts"
   },
   "dependencies": {
     "phaser": "3.90.0"
@@ -27,6 +29,7 @@
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.8",
     "@types/three": "0.188.0",
+    "@upstash/redis": "1.41.1",
     "eslint": "10.17.0",
     "playwright": "1.63.0",
     "three": "0.188.0",

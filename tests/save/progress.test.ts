@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import type { GameRecord } from '../../src/game/rewards.ts'
 import {
-  BACKUP_KEY, PROBE_KEY, SAVE_KEY, bestMedal, mergeProgress, emptyProgress, exportProgress, importProgress, loadProgress, parseProgress, recordResult, saveProgress, starTotal,
+  BACKUP_KEY, PROBE_KEY, SAVE_KEY, bestMedal, mergeProgress, emptyProgress, exportPlayer, exportProgress, importPlayer, importProgress, loadProgress, parseProgress, recordResult, saveProgress, starTotal,
   type Progress, type Store,
 } from '../../src/save/progress.ts'
 
@@ -170,5 +170,30 @@ describe('progress', () => {
     expect('error' in off ? null : off.settings.sound).toBe('off')
     const loud = parseProgress('{"version":1,"levels":{},"achievements":[],"settings":{"sound":"loud"}}')
     expect('error' in loud ? null : loud.settings.sound).toBe('on')
+  })
+})
+
+describe('player files', () => {
+  const player = {
+    id: 'p', name: 'Asha', code: 'x', progress: { ...emptyProgress(), levels: { 3: { hard: 2 } } } as Progress,
+    game: '{"rules":1,"savedAt":5}', savedAt: 1, dirty: false, sentAt: null,
+  }
+
+  it('export includes the game in progress, and import brings it back', () => {
+    const text = exportPlayer(player)
+    expect(JSON.parse(text)).toMatchObject({ kind: 'realm-rts-player', name: 'Asha', game: player.game })
+    expect(text).not.toContain('"code"')
+    const back = importPlayer(text)
+    if ('error' in back) throw new Error(back.error)
+    expect(back.progress.levels).toEqual({ 3: { hard: 2 } })
+    expect(back.game).toBe(player.game)
+  })
+
+  it('import still reads a 1.x progress file', () => {
+    const back = importPlayer(exportProgress({ ...emptyProgress(), levels: { 1: { medium: 1 } } }))
+    if ('error' in back) throw new Error(back.error)
+    expect(back).toEqual({ progress: { ...emptyProgress(), levels: { 1: { medium: 1 } } }, game: null })
+    expect('error' in importPlayer('{"kind":"realm-rts-player","progress":5}')).toBe(true)
+    expect('error' in importPlayer('not json')).toBe(true)
   })
 })

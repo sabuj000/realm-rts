@@ -9,8 +9,10 @@ import { ACHIEVEMENTS } from '../game/achievements.ts'
 import type { Medal } from '../game/rewards.ts'
 import { UNLOCKS, unlocked, type Unlock } from '../game/unlocks.ts'
 import { LEVELS } from '../levels/index.ts'
+import { confirmBox } from './confirm.ts'
+import type { SyncStatus } from '../save/sync.ts'
 import {
-  bestMedal, exportProgress, importProgress, saveMerged, saveProgress, starTotal, type Graphics, type Loaded, type Progress, type Settings, type Store,
+  bestMedal, exportProgress, importPlayer, importProgress, saveMerged, saveProgress, starTotal, type Graphics, type Loaded, type Progress, type Settings, type Store,
 } from '../save/progress.ts'
 
 /** One line of the screen's unlock list. `needs` says what opens a locked one. */
@@ -101,11 +103,38 @@ function download(name: string, text: string): void {
 }
 
 /**
+ * The player's part of the rewards screen: their save code and whether the
+ * save service has their latest save, and what they can do with both. A
+ * returned string is a problem to show.
+ */
+export type PlayerPanel = {
+  readonly name: string
+  readonly code: string
+  status(): SyncStatus
+  rename(name: string): string | null
+  /** Removes the player from this device (after asking); true when they were removed. */
+  remove(): Promise<boolean>
+  deleteOnline(): Promise<'ok' | 'offline'>
+  exportFile(): string
+  /** Replaces the player's progress and game in progress with those in `text`. */
+  importFile(text: string): string | null
+}
+
+/** Said while a confirm box is asking, or after the online save was erased. */
+export const DELETE_ONLINE_TEXT = 'This erases your game from the save service. Your code will stop working on other devices.'
+const REMOVE_TEXT = 'Remove this player from this device? Your game stays online and your code still works.'
+/** When the save service doesn't have the latest save, removing loses it. */
+const REMOVE_UNSENT_TEXT = 'Remove this player from this device? Their latest progress isn\'t saved online yet, so it will be lost. Export progress first to keep it.'
+const OFFLINE_TEXT = 'Can\'t reach the save service. Check your connection, or use Import progress.'
+
+/**
  * Shows the rewards screen over `parent` and resolves with the progress as
  * it stands when the player leaves (choices and imports change it). Each
- * change is saved to `store`, unless `loaded.canSave` is false.
+ * change is saved to `store`, unless `loaded.canSave` is false. With a
+ * `panel`, the player's save code and its actions come first, and Export and
+ * Import carry the game in progress too.
  */
-export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | null): Promise<Loaded> {
+export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | null, panel?: PlayerPanel): Promise<Loaded> {
   return new Promise((resolve) => {
     let current = loaded
     const backdrop = el('div', '', 'level-screen')
@@ -117,8 +146,16 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
       backdrop.remove()
       resolve(current)
     }
+    /** True while a confirm box is open over the screen, so its Escape doesn't also close this. */
+    let asking = false
+    const ask = async (text: string, yes: string): Promise<boolean> => {
+      asking = true
+      const answer = await confirmBox(parent, text, yes, 'Cancel')
+      asking = false
+      return answer
+    }
     const onKey = (e: KeyboardEvent): void => {
-      if (e.code === 'Escape') close()
+      if (e.code === 'Escape' && !asking) close()
     }
     window.addEventListener('keydown', onKey)
 
@@ -138,6 +175,7 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
     const render = (status = '', focusId = 'back'): void => {
       const view = rewardsView(current.progress)
       card.replaceChildren(el('h1', 'Rewards'), el('p', view.total, 'level-note'))
+      if (panel) card.append(...playerRows())
       if (current.note) card.append(el('p', current.note, 'level-note'))
 
       const levels = el('div', '', 'rewards-levels')
@@ -196,7 +234,19 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
       file.addEventListener('change', async () => {
         const chosen = file.files?.[0]
         if (!chosen) return
-        const result = importProgress(await chosen.text())
+        const text = await chosen.text()
+        file.value = '' // choosing the same file again still fires
+        if (panel) {
+          const checked = importPlayer(text)
+          if ('error' in checked) render(checked.error)
+          else if (await ask('Replace your current progress?', 'Replace')) {
+            const problem = panel.importFile(text)
+            if (!problem) current = { ...current, progress: checked.progress }
+            render(problem ?? 'Progress imported.')
+          }
+          return
+        }
+        const result = importProgress(text)
         if ('error' in result) render(result.error)
         else if (window.confirm('Replace your current progress?')) update(result, 'Progress imported.', true)
       })
@@ -204,7 +254,7 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
       const back = button('Back (Esc)', close)
       back.dataset.id = 'back'
       actions.append(
-        button('Export progress', () => download('realm-rts-progress.json', exportProgress(current.progress))),
+        button('Export progress', () => (panel ? download('realm-rts-player.json', panel.exportFile()) : download('realm-rts-progress.json', exportProgress(current.progress)))),
         button('Import progress', () => file.click()),
         back,
         file,
@@ -212,6 +262,36 @@ export function showRewards(parent: HTMLElement, loaded: Loaded, store: Store | 
       card.append(actions)
       if (status) card.append(el('p', status, 'rewards-status'))
       card.querySelector<HTMLButtonElement>(`button[data-id="${focusId}"]`)?.focus()
+    }
+    /** The player's rows: name, code with Copy, whether it is saved online, and what they can do. */
+    const playerRows = (): HTMLElement[] => {
+      const p = panel!
+      const code = el('p', p.code, 'players-code')
+      const copy = button('Copy', () => void navigator.clipboard?.writeText(p.code).then(() => (copy.textContent = 'Copied')), 'rewards-choice')
+      const status = p.status() === 'saved' ? 'Saved' : 'Saved on this device only'
+      const rename = el('form', '', 'players-form')
+      const name = el('input', '', 'players-input')
+      name.value = p.name
+      name.setAttribute('aria-label', 'Your name')
+      rename.append(name, button('Rename', () => rename.requestSubmit(), 'rewards-choice'))
+      rename.addEventListener('submit', (e) => {
+        e.preventDefault()
+        render(p.rename(name.value) ?? 'Renamed.')
+      })
+      const actions = el('div', '', 'level-links')
+      actions.append(
+        button('Remove from this device', async () => {
+          if (await ask(p.status() === 'saved' ? REMOVE_TEXT : REMOVE_UNSENT_TEXT, 'Remove') && (await p.remove())) close()
+        }, 'rewards-choice'),
+        button('Delete my online save', async () => {
+          if (!(await ask(DELETE_ONLINE_TEXT, 'Delete'))) return
+          render(await p.deleteOnline() === 'ok' ? 'Your online save was deleted. This is your new code; it starts working once you play again.' : OFFLINE_TEXT)
+        }, 'rewards-choice'),
+      )
+      const copyRow = el('div', '', 'level-links')
+      copyRow.append(copy, el('span', status, 'level-note'))
+      rename.classList.add('players-row')
+      return [el('h2', `Player: ${p.name}`), el('p', 'Your save code:'), code, copyRow, rename, actions]
     }
     render()
   })

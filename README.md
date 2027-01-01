@@ -34,7 +34,26 @@ The game has sound effects, made in the browser as it plays. Switch them off wit
 
 Winning a level earns one to three stars: one for the win, one for finishing in time, and one for that level's bonus goal (shown on the briefing). The difficulty you won on earns a medal: bronze for Beginner, silver for Medium, gold for Hard. Stars add up to 30 and unlock banner colours for your side and new building styles; winning level 10 unlocks free play. There are also 15 achievements to earn. Press R on the level menu to see them all and to choose your banner, building style, graphics and sound.
 
-Progress is saved automatically in this browser's local storage, on this device only. Clearing your browser data deletes it, so use **Export progress** on the rewards screen to keep a copy in a file, and **Import progress** to bring it back, on this or another browser. If a save can't be read, the game starts fresh and keeps a copy of the old one under `realm-rts.progress.backup`.
+### Players, autosave and save codes
+
+The game first asks **Who's playing?** Each player on a device picks a name and gets a private **save code** of four words and four digits, such as `oak-river-falcon-lamp-7342`. Write it down: typing it under **I have a code** on another device (a phone, a school computer) brings that player's stars, rewards and game in progress there. Codes ignore capital letters, spaces and hyphens. A device with one player skips the question; **Switch player (P)** on the level menu brings it back.
+
+A level in progress is saved every 30 seconds, when you switch away from the page, and when you close it. **Continue (C)** on the level menu carries it on where you left it. Free play is saved the same way. Starting a different level asks first, because each player keeps one game in progress.
+
+The rewards screen (R) shows your code and whether the save service has your latest save ("Saved") or only this device does ("Saved on this device only", for example when you are offline; it is sent at the next chance). There you can also rename yourself, remove yourself from this device, or delete your online save. **Export progress** saves your progress and game in progress in a file, and **Import progress** brings it back, on this or another browser; older progress files still import. Graphics and Sound are settings of each device, not of the player.
+
+If the saved players can't be read, the game starts fresh and keeps a copy under `realm-rts.device.backup`. Progress from version 1.x becomes "Player 1" with a new code; the old save is copied to `realm-rts.progress.v1` first.
+
+### Saves and privacy
+
+- **What is stored:** the name you choose, your progress (stars, medals, achievements, banner and building style) and your game in progress. No email, password, account or tracking. Use a nickname, not your full name.
+- **Where:** in this browser's local storage, and on a small save service of this project's own, hosted on Vercel. The service keeps each save under a fingerprint (SHA-256) of your code, worked out in your browser; it never receives the code itself, and it doesn't log what saves contain. Vercel's own platform logs see your IP address, as for any website.
+- **Anyone with your code can open your save,** so share it only with devices you use.
+- **Delete my online save** on the rewards screen erases it from the service at once. This device keeps your progress under a new code, which starts working once you play again, and the old code stops working. Another device that still has you as a player keeps the old code and would save you online again under it, so remove yourself from those devices first.
+- Saves that haven't been saved again for **12 months** may be deleted from the service (playing saves them again; only opening them doesn't). Saves on your device stay until you clear your browser data.
+- The game works without the service: if it can't be reached, everything is saved on the device and sent later.
+
+The service runs on Vercel's free Hobby plan, which is for personal, non-commercial projects like this one. Its code is in [`server/`](server/README.md).
 
 ### Cheats
 
@@ -60,6 +79,7 @@ Using any code marks the game as cheated, and a "Cheats on" badge shows. You can
 | `npm test` | Run the tests |
 | `npm run check` | Type check, lint, tests and the asset-credits check; run before every pull request |
 | `npm run build` | Build the site into `dist/` |
+| `npm run saves:dev` | Run the save service on http://localhost:8787 with saves kept in memory; start the game with `VITE_SAVE_SERVICE_URL=http://localhost:8787 npm run dev` to use it |
 
 The game rules live in `src/sim/` and never touch the browser, so they are tested without one. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [design](docs/superpowers/specs/2026-12-20-realm-rts-design.md).
 

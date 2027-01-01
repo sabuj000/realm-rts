@@ -4,6 +4,7 @@ Changes that players notice, newest first.
 
 ## Unreleased
 
+- Several players on one device, autosave with Continue, and save codes that bring a player's game to another device. The saves are kept by a small service of the game's own on Vercel, under a fingerprint of the code; there are no accounts. See "Saves and privacy" in the README.
 - Real-looking art: every unit, building, tree and deposit is a lit 3D model rendered to sprites; units face 8 ways and animate; clicking a unit's picture selects it. Simple graphics is unchanged.
 
 ## 1.0.0 (2026-12-30)

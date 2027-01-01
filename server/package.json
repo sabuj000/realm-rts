@@ -1,0 +1,10 @@
+{
+  "name": "realm-rts-saves",
+  "private": true,
+  "type": "module",
+  "description": "The realm-rts save service (a Vercel Function). See README.md.",
+  "license": "MIT",
+  "dependencies": {
+    "@upstash/redis": "1.41.1"
+  }
+}

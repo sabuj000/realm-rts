@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/api/saves/:hash", "destination": "/api/saves?hash=:hash" }]
+}
