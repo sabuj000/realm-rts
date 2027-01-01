@@ -28,7 +28,7 @@ export function showStartMenu(parent: HTMLElement): Promise<Difficulty> {
     const card = document.createElement('div')
     card.className = 'start-card'
     const title = document.createElement('h1')
-    title.textContent = 'Realm RTS'
+    title.textContent = 'Bannerwake'
     const note = document.createElement('p')
     note.className = 'start-note'
     note.textContent = 'Pick a difficulty (1, 2 or 3)'

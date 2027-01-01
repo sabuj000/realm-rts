@@ -1,6 +1,6 @@
-# Building Realm RTS from scratch
+# Building Bannerwake from scratch
 
-This guide explains how Realm RTS was built, in the order it was built, so that anyone can build it again or build something like it. It ties together the documents that already exist:
+This guide explains how Bannerwake (first called Realm RTS) was built, in the order it was built, so that anyone can build it again or build something like it. It ties together the documents that already exist:
 
 - **3 design documents** in [`docs/superpowers/specs/`](superpowers/specs/) say *what* to build and *why*.
 - **12 plans** in [`docs/superpowers/plans/`](superpowers/plans/), one for each milestone, say *how*: every file, function, test and command, step by step.
@@ -100,7 +100,7 @@ Every milestone went through the same steps. This method, more than any single p
 6. **One fix pass.** Fix every Critical and Important finding, each with a test that fails first. Minor findings become "Deferred items" in the pull request.
 7. **Pull request.** The description lists what changed, how it was tested, the decisions for the owner to confirm and the deferred items. The owner reviews and merges. Nobody merges their own pull request.
 
-Realm RTS was built with Claude (Claude Code). The owner set the goals, chose between the designs and approved every milestone. Claude wrote the designs, plans, code and tests, and a separate Claude session did each independent review. The method works just as well for a person working alone or in a team.
+Bannerwake was built with Claude (Claude Code). The owner set the goals, chose between the designs and approved every milestone. Claude wrote the designs, plans, code and tests, and a separate Claude session did each independent review. The method works just as well for a person working alone or in a team.
 
 ## 5. The 12 milestones, in order
 
@@ -314,7 +314,7 @@ These came first, before any feature, and they apply to every change:
 - **Art and sound made in the project,** in code, so their origin is never in doubt. Any file added to `assets/` needs a `CREDITS.md` row with author, source address and license (CC0-1.0, CC-BY-3.0 or CC-BY-4.0). `npm run check:credits` enforces this. `tests/legal.test.ts` checks that no other game's names or cheat words appear in what players read, and that the license files are in place.
 - **Licenses:** code under MIT (`LICENSE`), art and sound under CC BY 4.0 (`ASSETS-LICENSE`).
 - **A disclaimer** in the README says the game isn't affiliated with any other game or company.
-- **"Realm RTS" is a working title** until the owner's trademark search is done. Don't call the name cleared before then.
+- **The title is "Bannerwake"**, which replaced the working title "Realm RTS". It still needs the owner's trademark search, so don't call the name cleared before then. The repository, web addresses and save keys keep `realm-rts`, so links and saves keep working.
 - **Privacy:** the game has no accounts or tracking. The save service keeps only the chosen name, progress and game in progress, under a hash of the code, and the README says so in plain language.
 
 ## 9. Command reference
