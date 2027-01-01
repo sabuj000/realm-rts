@@ -20,6 +20,8 @@ export const SAVE_KEY = 'realm-rts.progress'
 export const PROBE_KEY = 'realm-rts.probe'
 /** Where an unreadable save is copied before it is replaced. */
 export const BACKUP_KEY = 'realm-rts.progress.backup'
+/** Where a 1.x save is copied when it becomes a player on this device (the original is left in place). */
+export const BACKUP_V1_KEY = 'realm-rts.progress.v1'
 /** The save format this code reads and writes; raise it when the format changes. */
 export const SAVE_VERSION = 1
 
