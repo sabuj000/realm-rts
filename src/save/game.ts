@@ -37,13 +37,14 @@ export const GAME_DROPPED_NOTE = 'Your saved game was made by an older version o
 const DAMAGED = 'The saved game is damaged.'
 
 /** Bytes as base64, in chunks so a large map doesn't overflow the argument list. */
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
   let text = ''
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(text)
 }
 
-function fromBase64(text: string): Uint8Array {
+/** Bytes from base64 text. */
+export function fromBase64(text: string): Uint8Array {
   const raw = atob(text)
   const bytes = new Uint8Array(raw.length)
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
@@ -99,4 +100,14 @@ export function fogFrom(game: SavedGame): Fog {
   fog.visible.set(game.visible)
   fog.clear = game.clearSkies
   return fog
+}
+
+/** When the game in `text` was saved, read without rebuilding it; null when it can't be read. */
+export function savedAtOf(text: string): number | null {
+  try {
+    const value: unknown = JSON.parse(text)
+    return isRecord(value) && typeof value.savedAt === 'number' ? value.savedAt : null
+  } catch {
+    return null
+  }
 }
