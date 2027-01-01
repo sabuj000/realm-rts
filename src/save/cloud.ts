@@ -6,7 +6,7 @@
  * false and try again at the next chance.
  */
 import service from '../data/service.json' with { type: 'json' }
-import { codeHash } from './code.ts'
+import { storedCodeHash } from './code.ts'
 import { fromBase64, savedAtOf, toBase64 } from './game.ts'
 import { parseProgress, type Progress } from './progress.ts'
 import type { Player } from './players.ts'
@@ -37,6 +37,11 @@ export type Cloud = {
   put(code: string, save: CloudSave, keepalive?: boolean): Promise<boolean>
   /** Erases the save for `code`; true once it is gone (or was never there). */
   remove(code: string): Promise<boolean>
+  /**
+   * Sends an already-built save `body` to the save with hash `hash`. The
+   * request starts before this returns, so it can be called as the page closes.
+   */
+  putPrepared?(hash: string, body: string, keepalive: boolean): Promise<boolean>
 }
 
 /** The service's address: `VITE_SAVE_SERVICE_URL` when set (local testing), else the deployed one. */
@@ -47,47 +52,46 @@ export function serviceUrl(): string {
 
 /** A client for the service at `baseUrl`; each request gives up after `timeoutMs`. */
 export function createCloud(baseUrl: string, fetchFn: typeof fetch = fetch, timeoutMs = 8000): Cloud {
-  /** The response, or null when the service couldn't be reached in time. */
-  const send = async (code: string, init: RequestInit): Promise<Response | null> => {
-    const url = `${baseUrl}/api/saves/${await codeHash(code)}`
+  /**
+   * `read` of the response to `init` at the save with hash `hash`, or null
+   * when the service couldn't be reached, or didn't answer in full, in time.
+   * The request itself starts before the first await.
+   */
+  const request = <T>(hash: string, init: RequestInit, read: (r: Response) => Promise<T>): Promise<T | null> => {
     const abort = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
-    // A fetch that ignores the abort must not hold the caller either, so race a timer too.
+    // A fetch (or a body) that ignores the abort must not hold the caller either, so race a timer too.
     const late = new Promise<null>((resolve) => {
       timer = setTimeout(() => {
         abort.abort()
         resolve(null)
       }, timeoutMs)
     })
-    try {
-      return await Promise.race([fetchFn(url, { ...init, signal: abort.signal }), late])
-    } catch {
-      return null
-    } finally {
-      clearTimeout(timer)
-    }
+    const answer = (async () => read(await fetchFn(`${baseUrl}/api/saves/${hash}`, { ...init, signal: abort.signal })))()
+    return Promise.race([answer, late])
+      .catch(() => null)
+      .finally(() => clearTimeout(timer))
   }
+  const put = (hash: string, body: string, keepalive: boolean): Promise<boolean> =>
+    request(hash, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive }, async (r) => r.ok).then((ok) => ok ?? false)
   return {
     async get(code) {
-      const response = await send(code, { method: 'GET' })
-      if (!response) return 'offline'
-      if (response.status === 404) return 'missing'
-      if (!response.ok) return 'offline'
-      try {
-        const save = (await response.json()) as CloudSave
+      const result = await request(await storedCodeHash(code), { method: 'GET' }, async (r): Promise<CloudSave | 'missing' | 'offline'> => {
+        if (r.status === 404) return 'missing'
+        if (!r.ok) return 'offline'
+        const save = (await r.json()) as CloudSave
         return save && save.format === 1 ? save : 'offline'
-      } catch {
-        return 'offline'
-      }
+      })
+      return result ?? 'offline'
     },
     async put(code, save, keepalive = false) {
-      const response = await send(code, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(save), keepalive })
-      return response?.ok ?? false
+      return put(await storedCodeHash(code), JSON.stringify(save), keepalive)
     },
     async remove(code) {
-      const response = await send(code, { method: 'DELETE' })
-      return response !== null && (response.ok || response.status === 404)
+      const ok = await request(await storedCodeHash(code), { method: 'DELETE' }, async (r) => r.ok || r.status === 404)
+      return ok ?? false
     },
+    putPrepared: put,
   }
 }
 

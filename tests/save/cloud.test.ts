@@ -78,3 +78,17 @@ describe('the save service client', () => {
     expect(net.calls[0]!.init?.keepalive).toBe(true)
   })
 })
+
+describe('final review fixes: cloud', () => {
+  it('a response whose body never arrives times out', async () => {
+    const stalled = fakeFetch(() => ({ ok: true, status: 200, json: () => new Promise(() => {}) }) as unknown as Response)
+    expect(await createCloud('https://s', stalled.fetch, 50).get(code)).toBe('offline')
+  })
+
+  it('a stored code is sent by its hash even if one of its words left the list', async () => {
+    const net = fakeFetch(() => new Response(null, { status: 404 }))
+    const old = 'zzzold-oak-elm-ash-1234'
+    expect(await createCloud('https://s', net.fetch).get(old)).toBe('missing')
+    expect(net.calls[0]!.url).toMatch(/\/api\/saves\/[0-9a-f]{64}$/)
+  })
+})

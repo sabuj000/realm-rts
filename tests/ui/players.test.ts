@@ -46,7 +46,7 @@ describe('who is playing', () => {
 
   it('joining with a known code adds the player and makes them current', async () => {
     const online = await toCloud({ id: 'x', name: 'Asha', code, progress: { ...emptyProgress(), levels: { 4: { hard: 3 } } }, game: null, savedAt: 50, dirty: false, sentAt: 1 })
-    const joined = await joinWithCode(fresh(), ` ${code.toUpperCase()} `, cloudWith({ [code]: online }), 100)
+    const joined = await joinWithCode(() => fresh(), ` ${code.toUpperCase()} `, cloudWith({ [code]: online }), 100)
     if (typeof joined === 'string') throw new Error(joined)
     const me = currentPlayer(joined)!
     expect(me).toMatchObject({ name: 'Asha', code, dirty: false })
@@ -56,7 +56,7 @@ describe('who is playing', () => {
   it('joining with a code already on this device merges into that player', async () => {
     const d = ok(addPlayer(fresh(), 'Asha', 1, code))
     const online = await toCloud({ id: 'x', name: 'Asha', code, progress: { ...emptyProgress(), levels: { 4: { hard: 3 } } }, game: null, savedAt: 50, dirty: false, sentAt: 1 })
-    const joined = await joinWithCode(d, code, cloudWith({ [code]: online }), 100)
+    const joined = await joinWithCode(() => d, code, cloudWith({ [code]: online }), 100)
     if (typeof joined === 'string') throw new Error(joined)
     expect(joined.save.players).toHaveLength(1)
     expect(currentPlayer(joined)!.progress.levels[4]).toEqual({ hard: 3 })
@@ -65,19 +65,35 @@ describe('who is playing', () => {
   it('a joined player whose name is taken here gets a number', async () => {
     const d = ok(addPlayer(fresh(), 'Asha', 1))
     const online = await toCloud({ id: 'x', name: 'Asha', code, progress: emptyProgress(), game: null, savedAt: 50, dirty: false, sentAt: 1 })
-    const joined = await joinWithCode(d, code, cloudWith({ [code]: online }), 100)
+    const joined = await joinWithCode(() => d, code, cloudWith({ [code]: online }), 100)
     if (typeof joined === 'string') throw new Error(joined)
     expect(joined.save.players.map((p) => p.name)).toEqual(['Asha', 'Asha 2'])
   })
 
   it('joining with a code typed badly never calls the cloud', async () => {
     const cloud = cloudWith({})
-    expect(await joinWithCode(fresh(), 'oak river', cloud, 0)).toBe('bad')
+    expect(await joinWithCode(() => fresh(), 'oak river', cloud, 0)).toBe('bad')
     expect(cloud.gets).toBe(0)
   })
 
   it('an unknown code is missing; an unreachable service is offline', async () => {
-    expect(await joinWithCode(fresh(), code, cloudWith({}), 0)).toBe('missing')
-    expect(await joinWithCode(fresh(), code, cloudWith({}, false), 0)).toBe('offline')
+    expect(await joinWithCode(() => fresh(), code, cloudWith({}), 0)).toBe('missing')
+    expect(await joinWithCode(() => fresh(), code, cloudWith({}, false), 0)).toBe('offline')
+  })
+})
+
+describe('final review fixes: joining', () => {
+  it('joining keeps what another tab saved while it waited', async () => {
+    const online = await toCloud({ id: 'x', name: 'Asha', code, progress: emptyProgress(), game: null, savedAt: 50, dirty: false, sentAt: 1 })
+    let current = ok(addPlayer(fresh(), 'Ravi', 1))
+    const cloud = cloudWith({ [code]: online })
+    const get = cloud.get.bind(cloud)
+    cloud.get = async (k: string) => {
+      current = ok(addPlayer(current, 'Mina', 2))
+      return get(k)
+    }
+    const joined = await joinWithCode(() => current, code, cloud, 100)
+    if (typeof joined === 'string') throw new Error(joined)
+    expect(joined.save.players.map((p) => p.name)).toEqual(['Ravi', 'Mina', 'Asha'])
   })
 })

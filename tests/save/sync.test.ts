@@ -137,7 +137,7 @@ describe('deleting the online save', () => {
       return true
     }
     const h = harness({ ...base, dirty: true, sentAt: 5 }, cloud)
-    const result = await deleteOnline(cloud, h.holder.device, base.id, next)
+    const result = await deleteOnline(cloud, () => h.holder.device, base.id, next)
     if (typeof result === 'string') throw new Error(result)
     h.holder.device = result
     expect(removed).toEqual([code])
@@ -151,7 +151,72 @@ describe('deleting the online save', () => {
     const cloud = fakeCloud()
     cloud.up = false
     const h = harness(base, cloud)
-    expect(await deleteOnline(cloud, h.holder.device, base.id, next)).toBe('offline')
+    expect(await deleteOnline(cloud, () => h.holder.device, base.id, next)).toBe('offline')
     expect(h.me().code).toBe(code)
+  })
+})
+
+describe('final review fixes: sync', () => {
+  it('pull marks the player unsent when this device has what the online copy lacks', async () => {
+    const remote = await toCloud({ ...base, savedAt: 50, progress: { ...emptyProgress(), levels: { 5: { hard: 3 } } } })
+    const h = harness({ ...base, progress: { ...emptyProgress(), levels: { 2: { medium: 1 } } } }, fakeCloud(remote))
+    await h.sync.pull(base.id)
+    expect(h.me().progress.levels).toEqual({ 2: { medium: 1 }, 5: { hard: 3 } })
+    expect(h.me().dirty).toBe(true)
+  })
+
+  it('pull of an online copy that already has everything leaves the player sent', async () => {
+    const remote = await toCloud({ ...base, savedAt: 50, progress: { ...emptyProgress(), levels: { 5: { hard: 3 } } } })
+    const h = harness({ ...base, sentAt: 1 }, fakeCloud(remote))
+    await h.sync.pull(base.id)
+    expect(h.me().dirty).toBe(false)
+  })
+
+  it('an end upload merges the online copy first, so it never drops another device\'s stars', async () => {
+    const cloud = fakeCloud(await toCloud({ ...base, savedAt: 500, progress: { ...emptyProgress(), levels: { 5: { hard: 3 } } } }))
+    const h = harness({ ...base, dirty: true, progress: { ...emptyProgress(), levels: { 2: { medium: 1 } } } }, cloud)
+    await h.sync.push(base.id, 'end')
+    expect(cloud.puts.at(-1)!.save.progress.levels).toEqual({ 2: { medium: 1 }, 5: { hard: 3 } })
+  })
+
+  it('open pushes only after the pull has merged', async () => {
+    const cloud = fakeCloud(await toCloud({ ...base, savedAt: 500, progress: { ...emptyProgress(), levels: { 5: { hard: 3 } } } }))
+    const h = harness({ ...base, dirty: true }, cloud)
+    await h.sync.open(base.id)
+    expect(cloud.puts).toHaveLength(1)
+    expect(cloud.puts[0]!.save.progress.levels).toEqual({ 5: { hard: 3 } })
+  })
+
+  it('leave sends the prepared save before returning, with keepalive when it is small', async () => {
+    const sent: { hash: string; body: string; keepalive: boolean }[] = []
+    const cloud = { ...fakeCloud(), putPrepared: (hash: string, body: string, keepalive: boolean) => { sent.push({ hash, body, keepalive }); return Promise.resolve(true) } }
+    const h = harness({ ...base, dirty: true }, cloud)
+    await h.sync.prepare(base.id)
+    h.sync.leave(base.id)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]!.keepalive).toBe(true)
+    expect(JSON.parse(sent[0]!.body).name).toBe('Asha')
+  })
+
+  it('a prepared save over 60 KB leaves without keepalive', async () => {
+    const sent: boolean[] = []
+    const cloud = { ...fakeCloud(), putPrepared: (_h: string, _b: string, keepalive: boolean) => { sent.push(keepalive); return Promise.resolve(true) } }
+    const big = Array.from({ length: 40_000 }, (_, i) => (i * 2654435761) % 4294967296).join(',')
+    const h = harness({ ...base, dirty: true, game: JSON.stringify({ savedAt: 1, noise: big }) }, cloud)
+    await h.sync.prepare(base.id)
+    h.sync.leave(base.id)
+    expect(sent).toEqual([false])
+  })
+
+  it('deleting online keeps what another tab saved while it waited', async () => {
+    const cloud = fakeCloud()
+    const h = harness(base, cloud)
+    cloud.remove = async () => {
+      h.holder.device = updatePlayer(h.holder.device, base.id, (p) => ({ ...p, progress: { ...emptyProgress(), levels: { 7: { hard: 1 } } } }))
+      return true
+    }
+    const result = await deleteOnline(cloud, () => h.holder.device, base.id, `${CODE_WORDS[10]}-${CODE_WORDS[11]}-${CODE_WORDS[12]}-${CODE_WORDS[13]}-0001`)
+    if (typeof result === 'string') throw new Error(result)
+    expect(result.save.players[0]!.progress.levels[7]).toEqual({ hard: 1 })
   })
 })

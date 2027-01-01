@@ -45,6 +45,20 @@ export function normaliseCode(text: string): string | null {
 export async function codeHash(code: string): Promise<string> {
   const normal = normaliseCode(code)
   if (normal === null) throw new Error('not a save code')
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normal))
+  return sha256Hex(normal)
+}
+
+/**
+ * The hash of a code kept on this device, taken as it was stored (lowercased),
+ * so a code still works after one of its words leaves the list. For a code
+ * made by `newCode` this equals `codeHash`.
+ */
+export function storedCodeHash(code: string): Promise<string> {
+  return sha256Hex(code.trim().toLowerCase())
+}
+
+/** The SHA-256 of `text` as 64 hex digits. */
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }

@@ -11,7 +11,7 @@
  *
  * Edits (`addPlayer`, `setGame` and so on) are pure; `saveDevice` writes.
  */
-import { newCode, normaliseCode } from './code.ts'
+import { newCode } from './code.ts'
 import { encodeGame, type SavedGame } from './game.ts'
 import { BACKUP_V1_KEY, SAVE_KEY, emptyProgress, mergeProgress, parseProgress, type Graphics, type Progress, type Store } from './progress.ts'
 
@@ -65,7 +65,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 /** A player read from stored data, or null when it is damaged. */
 function readPlayer(v: unknown): Player | null {
-  if (!isRecord(v) || typeof v.id !== 'string' || typeof v.name !== 'string' || typeof v.code !== 'string' || normaliseCode(v.code) === null) return null
+  // A stored code is kept as it is, even if a word has since left the word list: it still names the player's online save.
+  if (!isRecord(v) || typeof v.id !== 'string' || typeof v.name !== 'string' || typeof v.code !== 'string' || v.code.trim() === '') return null
   const progress = parseProgress(JSON.stringify(v.progress))
   if ('error' in progress || (v.game !== null && typeof v.game !== 'string') || typeof v.savedAt !== 'number') return null
   return {
@@ -74,8 +75,8 @@ function readPlayer(v: unknown): Player | null {
   }
 }
 
-/** The device save in `text`; 'newer' for a later version's, null when damaged. */
-function readSave(text: string): DeviceSave | 'newer' | null {
+/** The device save in `text`; 'newer' for a later version's, null when damaged. `dropped` counts players that couldn't be read. */
+function readSave(text: string): (DeviceSave & { dropped?: number }) | 'newer' | null {
   let data: unknown
   try {
     data = JSON.parse(text)
@@ -86,9 +87,10 @@ function readSave(text: string): DeviceSave | 'newer' | null {
   if (data.version > DEVICE_VERSION) return 'newer'
   if (data.version !== DEVICE_VERSION || !Array.isArray(data.players)) return null
   const players = data.players.map(readPlayer).filter((p): p is Player => p !== null)
+  const dropped = data.players.length - players.length
   const settings = isRecord(data.device) ? data.device : {}
   const current = players.some((p) => p.id === data.current) ? (data.current as string) : null
-  return { version: DEVICE_VERSION, current, players, device: { graphics: settings.graphics === 'simple' ? 'simple' : 'detailed', sound: settings.sound === 'off' ? 'off' : 'on' } }
+  return { version: DEVICE_VERSION, current, players, device: { graphics: settings.graphics === 'simple' ? 'simple' : 'detailed', sound: settings.sound === 'off' ? 'off' : 'on' }, ...(dropped > 0 ? { dropped } : {}) }
 }
 
 /** A new player; their progress starts empty unless given. They start unsent, so the first upload makes their code work on other devices. */
@@ -116,7 +118,8 @@ export function loadDevice(store: Store | null, now: number): Device {
   if (save === 'newer') return { save: emptySave(), canSave: false, note: NEWER_NOTE }
   let note: string | null = null
   try {
-    if (text !== null && save === null) {
+    // A damaged save, or one with a damaged player, is copied before it is replaced.
+    if (text !== null && (save === null || save.dropped)) {
       store.setItem(DEVICE_BACKUP_KEY, text)
       note = UNREADABLE_NOTE
     }
@@ -129,6 +132,7 @@ export function loadDevice(store: Store | null, now: number): Device {
         save = { ...save, current: player.id, players: [player], device: { graphics: progress.settings.graphics, sound: progress.settings.sound } }
       }
     }
+    if (save.dropped) delete save.dropped
     // Writing it back now finds out at once whether this browser can save.
     store.setItem(DEVICE_KEY, JSON.stringify(save))
   } catch {
@@ -139,8 +143,8 @@ export function loadDevice(store: Store | null, now: number): Device {
 
 /**
  * Writes `device` to `store` and returns it as written. When the save is too
- * big for the store, it is written again without any game in progress, and
- * the player is told; when even that fails, the device is marked unsaveable.
+ * big for the store, it is written again without the current player's game
+ * in progress, then without anyone's, and the player is told; when even that fails, the device is marked unsaveable.
  */
 export function saveDevice(store: Store | null, device: Device): Device {
   if (!store || !device.canSave) return device
@@ -150,13 +154,19 @@ export function saveDevice(store: Store | null, device: Device): Device {
   } catch {
     // Probably full: games in progress are big and progress is small, so keep the progress.
   }
+  // First drop only the game of the player playing now (the one that just grew), then everyone's.
+  const current = device.save.current
+  const withoutMine: DeviceSave = { ...device.save, players: device.save.players.map((p) => (p.id === current ? { ...p, game: null } : p)) }
   const lighter: DeviceSave = { ...device.save, players: device.save.players.map((p) => ({ ...p, game: null })) }
-  try {
-    store.setItem(DEVICE_KEY, JSON.stringify(lighter))
-    return { save: lighter, canSave: true, note: GAME_FULL_NOTE }
-  } catch {
-    return { ...device, canSave: false, note: BLOCKED_NOTE }
+  for (const save of [withoutMine, lighter]) {
+    try {
+      store.setItem(DEVICE_KEY, JSON.stringify(save))
+      return { save, canSave: true, note: GAME_FULL_NOTE }
+    } catch {
+      // Still too big: try the lighter one.
+    }
   }
+  return { ...device, canSave: false, note: BLOCKED_NOTE }
 }
 
 /** The player playing now, or null. */
@@ -226,6 +236,15 @@ export function freshDevice(store: Store | null, mine: Device): Device {
   } catch {
     return mine
   }
+}
+
+/**
+ * Applies `change` to the device as `store` holds it now (with `mine`'s
+ * choice of player) and writes the result. Every change goes through this,
+ * so no tab writes back a stale copy over another tab's win.
+ */
+export function changeDevice(store: Store | null, mine: Device, change: (d: Device) => Device): Device {
+  return saveDevice(store, change(freshDevice(store, mine)))
 }
 
 /**

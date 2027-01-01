@@ -16,7 +16,7 @@ import { levelByNumber } from './levels/index.ts'
 import { MapScene, type GameSetup } from './render/MapScene.ts'
 import { freePlayAllowed, levelFromUrl, showBriefing, showLevelMenu, startLevel } from './ui/levelMenu.ts'
 import { exportPlayer, importPlayer, loadProgress, type Store } from './save/progress.ts'
-import { addPlayer, choosePlayer, currentPlayer, freshDevice, GAME_FULL_NOTE, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, updatePlayer, type Device, type Player } from './save/players.ts'
+import { addPlayer, changeDevice, choosePlayer, currentPlayer, freshDevice, GAME_FULL_NOTE, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, updatePlayer, type Device, type Player } from './save/players.ts'
 import { decodeGame, GAME_DROPPED_NOTE, type SavedGame } from './save/game.ts'
 import type { SaveReason } from './game/autosave.ts'
 import { confirmBox } from './ui/confirm.ts'
@@ -50,9 +50,13 @@ const search = window.location.search
 const seed = seedFromUrl()
 const localStore = safeLocalStorage()
 let device = loadDevice(localStore, Date.now())
-/** Keeps `d` as the device and writes it. */
+/** Keeps `d` as the device and writes it; `d` must be built from a fresh read (`freshDevice`). */
 const keep = (d: Device): void => {
   device = saveDevice(localStore, d)
+}
+/** Applies `f` to the device as stored now and keeps the result, so no stale copy is written back. */
+const change = (f: (d: Device) => Device): void => {
+  device = changeDevice(localStore, device, f)
 }
 const cloud = createCloud(serviceUrl())
 // Sync starts each change from the device as stored, so it keeps what another tab saved.
@@ -70,26 +74,27 @@ const PULL_WAIT_MS = 2000
  */
 async function pickPlayer(ask: boolean): Promise<void> {
   const screenNow = startScreen(device.save)
-  if (screenNow === 'skip' && !currentPlayer(device)) keep(choosePlayer(device, device.save.players[0]!.id))
+  if (screenNow === 'skip' && !currentPlayer(device)) change((d) => choosePlayer(d, d.save.players[0]!.id))
   if (ask || !currentPlayer(device)) {
     await showPlayers(gameElement, () => device, {
       add: (name) => {
-        const result = addPlayer(device, name, Date.now())
+        const result = addPlayer(freshDevice(localStore, device), name, Date.now())
         if (!('error' in result)) keep(result)
         return 'error' in result ? result : device
       },
       join: async (code) => {
-        const result = await joinWithCode(device, code, cloud, Date.now())
+        const result = await joinWithCode(() => freshDevice(localStore, device), code, cloud, Date.now())
         if (typeof result === 'string') return result
         keep(result)
         return 'ok'
       },
-      choose: (id) => keep(choosePlayer(device, id)),
+      choose: (id) => change((d) => choosePlayer(d, id)),
     })
   }
   const id = device.save.current!
-  await Promise.race([sync.pull(id), new Promise((resolve) => setTimeout(resolve, PULL_WAIT_MS))])
-  void sync.push(id, 'progress')
+  // Sending waits for the pull, so this device's copy never overwrites a newer online one unmerged.
+  const opened = sync.open(id).then(() => sync.prepare(id))
+  await Promise.race([opened, new Promise((resolve) => setTimeout(resolve, PULL_WAIT_MS))])
 }
 
 // A free-play reload keeps whoever chose it; otherwise a shared device asks each time.
@@ -128,7 +133,9 @@ function saveGame(game: SavedGame | null, reason: SaveReason): string | null {
   if (!id) return null
   // A note from an earlier write is dropped, so only this write's problem is reported.
   keep({ ...setGame(freshDevice(localStore, device), id, game, Date.now()), note: null })
-  void sync.push(id, reason)
+  // The page may be closing: send the save built at the last autosave, before returning.
+  if (reason === 'leave') sync.leave(id)
+  else void sync.push(id, reason).then(() => sync.prepare(id))
   return device.note === GAME_FULL_NOTE ? GAME_FULL_NOTE : null
 }
 
@@ -156,7 +163,7 @@ function playerPanel(): PlayerPanel {
       return true
     },
     deleteOnline: async () => {
-      const result = await deleteOnline(cloud, freshDevice(localStore, device), id)
+      const result = await deleteOnline(cloud, () => freshDevice(localStore, device), id)
       if (result === 'offline') return 'offline'
       keep(result)
       return 'ok'

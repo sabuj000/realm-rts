@@ -1,7 +1,7 @@
 /** Several players on one device: moving 1.x progress over, names, the adapter the old save code uses, and full storage. */
 import { describe, expect, it } from 'vitest'
 import { BACKUP_V1_KEY, SAVE_KEY, emptyProgress, loadProgress, saveMerged, type Progress, type Store } from '../../src/save/progress.ts'
-import { DEVICE_KEY, GAME_FULL_NOTE, addPlayer, freshDevice, choosePlayer, currentPlayer, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, updatePlayer, type Device } from '../../src/save/players.ts'
+import { DEVICE_BACKUP_KEY, DEVICE_KEY, GAME_FULL_NOTE, addPlayer, changeDevice, freshDevice, choosePlayer, currentPlayer, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, updatePlayer, type Device } from '../../src/save/players.ts'
 import { encodeGame, type SavedGame } from '../../src/save/game.ts'
 import { GAME_RULES_VERSION } from '../../src/save/rules.ts'
 import { createLevelWorld } from '../../src/sim/level.ts'
@@ -172,5 +172,55 @@ describe('new players', () => {
     const store = fakeStore()
     store.setItem(SAVE_KEY, v1({ 1: { medium: 1 } }))
     expect(loadDevice(store, 0).save.players[0]!.dirty).toBe(true)
+  })
+})
+
+describe('final review fixes: players', () => {
+  it('changeDevice applies a change to what the store holds now', () => {
+    const store = fakeStore()
+    const stale = withPlayers(store, 'Asha')
+    const other = { device: loadDevice(store, 0) }
+    saveMerged(adapter(store, other), { ...emptyProgress(), levels: { 5: { hard: 3 } } })
+    const next = changeDevice(store, stale, (d) => ok(addPlayer(d, 'Ravi', 2)))
+    expect(next.save.players.map((p) => p.name)).toEqual(['Asha', 'Ravi'])
+    expect(loadDevice(store, 0).save.players[0]!.progress.levels[5]).toEqual({ hard: 3 })
+  })
+
+  it('a full store drops only the current player\'s game first', () => {
+    const world = createLevelWorld(levelByNumber(6)!, 'medium')
+    const fog = createFog(world)
+    const game: SavedGame = { rules: GAME_RULES_VERSION, start: { kind: 'level', level: 6, difficulty: 'medium' }, world, explored: fog.explored, visible: fog.visible, clearSkies: false, camera: { x: 0, y: 0 }, savedAt: 9 }
+    const one = encodeGame(game).length
+    const store = fakeStore(Math.floor(one * 1.6))
+    let device = withPlayers(store, 'Asha', 'Ravi')
+    const [asha, ravi] = device.save.players.map((p) => p.id)
+    device = saveDevice(store, setGame(choosePlayer(device, asha!), asha!, game, 9))
+    expect(currentPlayer(device)!.game).not.toBeNull()
+    device = saveDevice(store, setGame(choosePlayer(device, ravi!), ravi!, game, 10))
+    expect(device.note).toBe(GAME_FULL_NOTE)
+    const stored = loadDevice(store, 0).save.players
+    expect(stored.find((p) => p.id === asha)!.game).not.toBeNull()
+    expect(stored.find((p) => p.id === ravi)!.game).toBeNull()
+  })
+
+  it('a player whose code has a word no longer on the list is kept', () => {
+    const store = fakeStore()
+    const device = withPlayers(store, 'Asha')
+    const text = store.getItem(DEVICE_KEY)!.replace(device.save.players[0]!.code, 'zzzold-oak-elm-ash-1234')
+    store.setItem(DEVICE_KEY, text)
+    expect(loadDevice(store, 0).save.players.map((p) => p.code)).toEqual(['zzzold-oak-elm-ash-1234'])
+  })
+
+  it('a damaged player is dropped only after a backup, with a note', () => {
+    const store = fakeStore()
+    withPlayers(store, 'Asha', 'Ravi')
+    const data = JSON.parse(store.getItem(DEVICE_KEY)!)
+    data.players[1].savedAt = 'yesterday'
+    const text = JSON.stringify(data)
+    store.setItem(DEVICE_KEY, text)
+    const device = loadDevice(store, 0)
+    expect(device.save.players.map((p) => p.name)).toEqual(['Asha'])
+    expect(store.getItem(DEVICE_BACKUP_KEY)).toBe(text)
+    expect(device.note).toMatch(/couldn't be read/)
   })
 })

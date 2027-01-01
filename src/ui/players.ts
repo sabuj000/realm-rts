@@ -37,20 +37,22 @@ function freeName(save: DeviceSave, name: string): string {
 }
 
 /**
- * `device` with the player saved online under `typed` added and chosen
+ * The device (read with `device()` once the service has answered, so
+ * nothing saved meanwhile is lost) with the player saved online under `typed` added and chosen
  * (merged into them if they are already here); 'bad' when `typed` isn't a
  * code (nothing is sent), 'missing' when no save has that code, 'offline'
  * when the service can't be reached.
  */
-export async function joinWithCode(device: Device, typed: string, cloud: Cloud, now: number): Promise<Device | 'bad' | 'missing' | 'offline'> {
+export async function joinWithCode(device: () => Device, typed: string, cloud: Cloud, now: number): Promise<Device | 'bad' | 'missing' | 'offline'> {
   const code = normaliseCode(typed)
   if (code === null) return 'bad'
   const online = await cloud.get(code)
   if (typeof online === 'string') return online
   const remote = await fromCloud(online, code, now)
-  const here = device.save.players.find((p) => p.code === code)
-  if (here) return choosePlayer(updatePlayer(device, here.id, (p) => mergePlayers(p, remote)), here.id)
-  return addExisting(device, { ...remote, name: freeName(device.save, remote.name) })
+  const current = device()
+  const here = current.save.players.find((p) => p.code === code)
+  if (here) return choosePlayer(updatePlayer(current, here.id, (p) => mergePlayers(p, remote)), here.id)
+  return addExisting(current, { ...remote, name: freeName(current.save, remote.name) })
 }
 
 /** What the page can do; each returns what happened so the page can say so. */

@@ -49,8 +49,8 @@ If the saved players can't be read, the game starts fresh and keeps a copy under
 - **What is stored:** the name you choose, your progress (stars, medals, achievements, banner and building style) and your game in progress. No email, password, account or tracking. Use a nickname, not your full name.
 - **Where:** in this browser's local storage, and on a small save service of this project's own, hosted on Vercel. The service keeps each save under a fingerprint (SHA-256) of your code, worked out in your browser; it never receives the code itself, and it doesn't log what saves contain. Vercel's own platform logs see your IP address, as for any website.
 - **Anyone with your code can open your save,** so share it only with devices you use.
-- **Delete my online save** on the rewards screen erases it from the service at once. This device keeps your progress under a new code, which starts working once you play again; the old code stops working everywhere.
-- Saves that no one has opened or changed for **12 months** may be deleted from the service. Saves on your device stay until you clear your browser data.
+- **Delete my online save** on the rewards screen erases it from the service at once. This device keeps your progress under a new code, which starts working once you play again, and the old code stops working. Another device that still has you as a player keeps the old code and would save you online again under it, so remove yourself from those devices first.
+- Saves that haven't been saved again for **12 months** may be deleted from the service (playing saves them again; only opening them doesn't). Saves on your device stay until you clear your browser data.
 - The game works without the service: if it can't be reached, everything is saved on the device and sent later.
 
 The service runs on Vercel's free Hobby plan, which is for personal, non-commercial projects like this one. Its code is in [`server/`](server/README.md).
