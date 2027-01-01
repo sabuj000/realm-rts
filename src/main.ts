@@ -222,6 +222,8 @@ if (!setup) {
         await pickPlayer(true)
         loaded = loadProgress(store)
       } else void sync.push(device.save.current!, 'progress')
+    } else if (choice.kind === 'story') {
+      // Played in full by the story screen (next change); until then the menu simply shows again.
     } else if (choice.kind === 'continue') {
       setup = game && resumeSetup(game)
     } else if (await mayReplace(game)) {

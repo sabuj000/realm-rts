@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { levelByNumber } from '../../src/levels/index.ts'
 import { formatTime } from '../../src/game/objectives.ts'
-import { briefingText, continueEntry, freePlayAllowed, levelForKey, levelFromUrl, levelOpen, menuAction, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
+import { briefingText, continueEntry, freePlayAllowed, launchButtons, levelForKey, levelFromUrl, levelOpen, menuAction, menuEntries, startLevel } from '../../src/ui/levelMenu.ts'
 import { emptyProgress, type Progress } from '../../src/save/progress.ts'
 import type { SavedGame } from '../../src/save/game.ts'
 import { TICK_RATE } from '../../src/sim/constants.ts'
@@ -106,5 +106,21 @@ describe('level menu', () => {
     expect(freePlayAllowed(emptyProgress(), true)).toBe(true)
     const all = won(Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, { medium: 1 }])) as Progress['levels'])
     expect(freePlayAllowed(all, false)).toBe(true)
+  })
+
+  it('S plays the story', () => expect(menuAction('KeyS', emptyProgress())).toEqual({ kind: 'story' }))
+
+  it('launch buttons: Continue only with a saved game, first; Free play only once allowed; Switch player only with a player', () => {
+    const someGame = saved({ kind: 'level', level: 2, difficulty: 'medium' }, 60)
+    expect(launchButtons(emptyProgress(), false, null, true).map((b) => b.id)).toEqual(['campaign', 'freePlay', 'rewards', 'switchPlayer', 'story'])
+    expect(launchButtons(emptyProgress(), false, someGame, true)[0]!.id).toBe('continue')
+    expect(launchButtons(emptyProgress(), false, null, true).find((b) => b.id === 'freePlay')!.enabled).toBe(false)
+    expect(launchButtons(emptyProgress(), true, null, true).find((b) => b.id === 'freePlay')!.enabled).toBe(true)
+    expect(launchButtons(emptyProgress(), true, null, false).map((b) => b.id)).not.toContain('switchPlayer')
+  })
+
+  it('launch buttons carry the keys the menu answers to', () => {
+    const keys = Object.fromEntries(launchButtons(emptyProgress(), false, saved({ kind: 'free', seed: 1, difficulty: 'beginner' }, 1), true).map((b) => [b.id, b.key]))
+    expect(keys).toEqual({ continue: 'C', campaign: '', freePlay: 'F', rewards: 'R', switchPlayer: 'P', story: 'S' })
   })
 })

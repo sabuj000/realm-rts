@@ -1,9 +1,12 @@
 /**
- * The campaign screens before a game: the level menu (pick one of ten, with a
- * click or keys 1–9 and 0), and the briefing (story, goal and, on Beginner,
- * a hint). `?level=` in the page address skips the menu, if that level is
- * open. Level 1 is always open; winning a level opens the next. The menu
- * shows each level's best stars and medal from saved progress.
+ * The screens before a game: the launch page (the title, the tagline and
+ * large buttons: Continue, Campaign, Free play, Rewards, Switch player and
+ * Watch the story), the campaign list it opens (pick one of ten levels, with
+ * a click or keys 1–9 and 0, each card in its level's banner colour with a
+ * strip of its map), and the briefing (story, goal and, on Beginner, a hint).
+ * `?level=` in the page address skips the menus, if that level is open.
+ * Level 1 is always open; winning a level opens the next. The list shows
+ * each level's best stars and medal from saved progress.
  */
 import { formatTime, goalHeadline } from '../game/objectives.ts'
 import { LEVELS, levelByNumber } from '../levels/index.ts'
@@ -15,6 +18,8 @@ import type { SavedGame } from '../save/game.ts'
 import { TICK_RATE } from '../sim/constants.ts'
 import { DIFFICULTY_TEXT } from './startMenu.ts'
 import { unlocked } from '../game/unlocks.ts'
+import { TAGLINE } from '../game/story.ts'
+import { bannerOf, drawMapStrip } from './levelLook.ts'
 
 /** The level number in a page address's query string (`?level=3`): a whole number 1–10, else null. */
 export function levelFromUrl(search: string): number | null {
@@ -71,8 +76,14 @@ export function menuEntries(progress: Progress, allOpen = false): MenuEntry[] {
   })
 }
 
-/** What the level menu leads to: an open level, the rewards screen, free play (once unlocked), or the player list. */
-export type MenuChoice = { readonly kind: 'level'; readonly number: number } | { readonly kind: 'rewards' } | { readonly kind: 'freePlay' } | { readonly kind: 'switchPlayer' } | { readonly kind: 'continue' }
+/** What the menus lead to: an open level, the rewards screen, free play (once unlocked), the player list, the saved game, or the opening story. */
+export type MenuChoice =
+  | { readonly kind: 'level'; readonly number: number }
+  | { readonly kind: 'rewards' }
+  | { readonly kind: 'freePlay' }
+  | { readonly kind: 'switchPlayer' }
+  | { readonly kind: 'continue' }
+  | { readonly kind: 'story' }
 
 /** True once the free-play map is unlocked. */
 const freePlayOpen = (progress: Progress) => unlocked(progress).some((u) => u.kind === 'freePlay')
@@ -82,15 +93,42 @@ export function freePlayAllowed(progress: Progress, allOpen: boolean): boolean {
   return allOpen || freePlayOpen(progress)
 }
 
-/** What a key does on the level menu, by `KeyboardEvent.code`: digits pick open levels, R the rewards, F free play, P switches player, C continues a saved game (when `canContinue`); null for anything else. */
+/** What a key does on the menus, by `KeyboardEvent.code`: digits pick open levels, R the rewards, F free play, P switches player, S plays the story, C continues a saved game (when `canContinue`); null for anything else. */
 export function menuAction(code: string, progress: Progress, allOpen = false, canContinue = false): MenuChoice | null {
   const n = levelForKey(code)
   if (n !== null) return levelOpen(progress, n, allOpen) ? { kind: 'level', number: n } : null
   if (code === 'KeyR') return { kind: 'rewards' }
   if (code === 'KeyP') return { kind: 'switchPlayer' }
+  if (code === 'KeyS') return { kind: 'story' }
   if (code === 'KeyC' && canContinue) return { kind: 'continue' }
   if (code === 'KeyF' && freePlayOpen(progress)) return { kind: 'freePlay' }
   return null
+}
+
+/** One of the launch page's large buttons: what it leads to, its words, the key that does the same (empty for none), and whether it can be pressed. */
+export type LaunchButton = {
+  readonly id: 'continue' | 'campaign' | 'freePlay' | 'rewards' | 'switchPlayer' | 'story'
+  readonly label: string
+  readonly key: string
+  readonly enabled: boolean
+}
+
+/**
+ * The launch page's buttons, top to bottom: Continue (only with a saved
+ * `game`, and then first), Campaign, Free play (pressable once allowed),
+ * Rewards, Switch player (only when someone is playing) and Watch the story.
+ */
+export function launchButtons(progress: Progress, allOpen: boolean, game: SavedGame | null, hasPlayer: boolean): LaunchButton[] {
+  const buttons: LaunchButton[] = []
+  if (game) buttons.push({ id: 'continue', label: 'Continue', key: 'C', enabled: true })
+  buttons.push(
+    { id: 'campaign', label: 'Campaign', key: '', enabled: true },
+    { id: 'freePlay', label: 'Free play', key: 'F', enabled: freePlayAllowed(progress, allOpen) },
+    { id: 'rewards', label: 'Rewards', key: 'R', enabled: true },
+  )
+  if (hasPlayer) buttons.push({ id: 'switchPlayer', label: 'Switch player', key: 'P', enabled: true })
+  buttons.push({ id: 'story', label: 'Watch the story', key: 'S', enabled: true })
+  return buttons
 }
 
 /** Seconds as mm:ss, always two digits for the minutes: "08:15". */
@@ -148,68 +186,115 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, 
   return node
 }
 
+/** What `showLevelMenu` resolves with: the choices, with a picked level as the level itself. */
+export type MenuResult = Exclude<MenuChoice, { kind: 'level' }> | { readonly kind: 'level'; readonly level: Level }
+
 /**
- * Shows the level menu over `parent` and resolves with what the player
+ * Shows the launch page over `parent` and resolves with what the player
  * picked: an open level, the rewards screen (R), free play (F, once
- * unlocked), Switch player (P) or Continue (C) when `game` is a saved game
- * in progress. The menu removes itself then. `loaded.note`, if any, is shown
- * at the top; when progress can't be saved, every level is open.
+ * allowed), Switch player (P), the story (S) or Continue (C) when `game` is
+ * a saved game in progress. Campaign switches the same screen to the level
+ * list, and Esc or Back returns; digit keys pick open levels from either.
+ * The menu removes itself once something is picked. `loaded.note`, if any,
+ * is shown on both views; when progress can't be saved, every level is open.
  */
-export function showLevelMenu(parent: HTMLElement, loaded: Loaded, playerName: string | null = null, game: SavedGame | null = null): Promise<{ kind: 'level'; level: Level } | { kind: 'rewards' } | { kind: 'freePlay' } | { kind: 'switchPlayer' } | { kind: 'continue' }> {
+export function showLevelMenu(parent: HTMLElement, loaded: Loaded, playerName: string | null = null, game: SavedGame | null = null): Promise<MenuResult> {
   const progress = loaded.progress
   const allOpen = !loaded.canSave
   return new Promise((resolve) => {
+    let view: 'launch' | 'campaign' = 'launch'
     const choose = (choice: MenuChoice | null): void => {
       if (!choice) return
-      if (choice.kind !== 'level') {
-        view.close()
-        resolve(choice)
+      if (choice.kind === 'level') {
+        const level = levelByNumber(choice.number)
+        if (!level || !levelOpen(progress, choice.number, allOpen)) return
+        close()
+        resolve({ kind: 'level', level })
         return
       }
-      const level = levelByNumber(choice.number)
-      if (!level || !levelOpen(progress, choice.number, allOpen)) return
-      view.close()
-      resolve({ kind: 'level', level })
+      if (choice.kind === 'freePlay' && !freePlayAllowed(progress, allOpen)) return
+      close()
+      resolve(choice)
     }
-    const pick = (n: number) => choose({ kind: 'level', number: n })
-    const view = screen(parent, (e) => choose(menuAction(e.code, progress, allOpen, game !== null)))
-    view.card.append(el('h1', playerName ? `Campaign · ${playerName}` : 'Campaign'), el('p', `Pick a level (1–9, 0 for 10) · ${starTotal(progress)} of 30 stars`, 'level-note'))
-    const list = el('div', '', 'level-list')
-    if (loaded.note) view.card.append(el('p', loaded.note, 'level-hint'))
-    const resume = continueEntry(game)
-    if (resume) {
-      const button = el('button', `${resume.label} (C)`, 'level-start level-continue')
-      button.type = 'button'
-      button.addEventListener('click', () => choose({ kind: 'continue' }))
-      view.card.append(button)
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.code === 'Escape' && view === 'campaign') showLaunch()
+      else choose(menuAction(e.code, progress, allOpen, game !== null))
     }
-    for (const entry of menuEntries(progress, allOpen)) {
-      const button = el('button', '', 'level-choice')
-      button.type = 'button'
-      button.disabled = !entry.open
-      const medal = entry.medal ? el('span', entry.medal, `level-medal ${entry.medal}`) : null
-      const status = entry.open ? el('span', starText(entry.stars), 'level-stars') : el('span', 'Locked', 'level-locked')
-      button.append(el('b', entry.label), el('span', entry.goal), status)
-      if (medal) button.append(medal)
-      button.addEventListener('click', () => pick(entry.number))
-      list.append(button)
+    window.addEventListener('keydown', onKey)
+    const root = el('div', '', 'level-screen launch-screen')
+    parent.append(root)
+    const close = (): void => {
+      window.removeEventListener('keydown', onKey)
+      root.remove()
     }
-    const extras = el('div', '', 'level-links')
-    const rewards = el('button', 'Rewards (R)', 'level-start')
-    rewards.type = 'button'
-    rewards.addEventListener('click', () => choose({ kind: 'rewards' }))
-    extras.append(rewards)
-    if (freePlayOpen(progress)) {
-      const free = el('button', 'Free play (F)', 'level-start')
-      free.type = 'button'
-      free.addEventListener('click', () => choose({ kind: 'freePlay' }))
-      extras.append(free)
+    const note = (): HTMLElement | null => (loaded.note ? el('p', loaded.note, 'level-hint launch-note') : null)
+
+    function showLaunch(): void {
+      view = 'launch'
+      root.replaceChildren()
+      const head = el('header', '', 'launch-head')
+      head.append(el('h1', 'Bannerwake', 'bw-title'), el('p', TAGLINE, 'bw-tagline'))
+      const buttons = el('nav', '', 'launch-buttons')
+      buttons.setAttribute('aria-label', 'Main menu')
+      const resume = continueEntry(game)
+      for (const b of launchButtons(progress, allOpen, game, playerName !== null)) {
+        const button = el('button', '', b.id === 'continue' ? 'bw-button primary' : 'bw-button')
+        button.type = 'button'
+        button.disabled = !b.enabled
+        const label = el('span', b.label)
+        // Continue says what it carries on, under its name.
+        if (b.id === 'continue' && resume) label.append(el('small', resume.label.replace(/^Continue: /, ''), 'launch-detail'))
+        button.append(label)
+        if (b.key) button.append(el('kbd', b.key))
+        button.addEventListener('click', () => (b.id === 'campaign' ? showCampaign() : choose({ kind: b.id })))
+        buttons.append(button)
+      }
+      const foot = el('footer', '', 'launch-foot')
+      if (playerName) foot.append(el('span', `Playing as: ${playerName}`))
+      foot.append(el('span', `${starTotal(progress)} of 30 stars`))
+      const n = note()
+      root.append(head, ...(n ? [n] : []), buttons, foot)
+      ;(buttons.querySelector('button:not(:disabled)') as HTMLButtonElement | null)?.focus()
     }
-    const switcher = el('button', 'Switch player (P)', 'level-start')
-    switcher.type = 'button'
-    switcher.addEventListener('click', () => choose({ kind: 'switchPlayer' }))
-    extras.append(switcher)
-    view.card.append(list, extras)
+
+    function showCampaign(): void {
+      view = 'campaign'
+      root.replaceChildren()
+      const card = el('div', '', 'level-card campaign-card')
+      const top = el('div', '', 'campaign-top')
+      const back = el('button', '← Back', 'level-start campaign-back')
+      back.type = 'button'
+      back.addEventListener('click', showLaunch)
+      top.append(el('h1', playerName ? `Campaign · ${playerName}` : 'Campaign'), back)
+      card.append(top, el('p', `Pick a level (1–9, 0 for 10) · ${starTotal(progress)} of 30 stars · Esc to go back`, 'level-note'))
+      const n = note()
+      if (n) card.append(n)
+      const list = el('div', '', 'level-list campaign-list')
+      for (const entry of menuEntries(progress, allOpen)) {
+        const level = levelByNumber(entry.number)!
+        const button = el('button', '', 'level-choice campaign-level')
+        button.type = 'button'
+        button.disabled = !entry.open
+        button.style.setProperty('--banner', bannerOf(level))
+        const strip = document.createElement('canvas')
+        strip.className = 'campaign-strip'
+        strip.setAttribute('aria-hidden', 'true')
+        drawMapStrip(strip, level)
+        const text = el('span', '', 'campaign-text')
+        const medal = entry.medal ? el('span', entry.medal, `level-medal ${entry.medal}`) : null
+        const status = entry.open ? el('span', starText(entry.stars), 'level-stars') : el('span', 'Locked', 'level-locked')
+        text.append(el('b', entry.label), el('span', entry.goal), status)
+        if (medal) text.append(medal)
+        button.append(strip, text)
+        button.addEventListener('click', () => choose({ kind: 'level', number: entry.number }))
+        list.append(button)
+      }
+      card.append(list)
+      root.append(card)
+      ;(list.querySelector('button:not(:disabled)') as HTMLButtonElement | null)?.focus()
+    }
+
+    showLaunch()
   })
 }
 
