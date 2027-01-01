@@ -33,6 +33,9 @@ If "Realm RTS" conflicts with anything, choose a new title and change it in `ind
 1. `npm run check`, `npm run build` and `npm run check:build` all pass on `main`.
 2. Play levels 1, 4 and 6 once on Medium in the deployed game.
 3. The CI and Deploy workflows are green for the last commit on `main`.
+4. The save service is deployed: the Vercel project `realm-rts-saves` shows a Ready production deployment of the last commit on `main`, with its Redis store connected.
+5. CORS is right: `curl -i -H 'Origin: https://sabuj000.github.io' https://realm-rts-saves.vercel.app/api/saves/` followed by 64 zeros gives `404` with `access-control-allow-origin: https://sabuj000.github.io`, and the same with `Origin: https://example.com` gives no such header.
+6. A code round-trip works on the live site: make a player, win a level, then in a private window use **I have a code** with that player's code; the stars come across. Delete the test player's online save afterwards.
 
 ## Tagging
 
