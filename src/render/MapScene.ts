@@ -41,7 +41,8 @@ import { UnitLayer } from './UnitLayer.ts'
 import { SpriteLayer } from './SpriteLayer.ts'
 import { buildSprites, loadSprites, SHEETS } from './spriteAssets.ts'
 import { GROUND_KEY, groundSource, type GroundSource } from './ground/source.ts'
-import { groundField } from './ground/model.ts'
+import { groundField, type GroundField } from './ground/model.ts'
+import { createEffects, type Effects } from './effects/index.ts'
 import { paintGround } from './ground/paint.ts'
 import type { Terrain } from '../sim/terrain.ts'
 import { fallbackGraphics } from './pose.ts'
@@ -119,6 +120,8 @@ export class MapScene extends Phaser.Scene {
   private ghostImage: Phaser.GameObjects.Image | null = null
   private cheatConsole!: CheatConsole
   private effects!: SoundPlayer
+  /** Tracks, particles, mist and grading under Detailed graphics; null otherwise. */
+  private battlefield: Effects | null = null
   /** Saved progress as it stands now: a result or a Sound change is recorded into it. */
   private loaded!: Loaded
   /** What the player has explored and sees; updated each frame, drawn only when it changes. */
@@ -188,16 +191,16 @@ export class MapScene extends Phaser.Scene {
 
   /**
    * The texture key of this match's ground: the level's baked picture if it
-   * loaded, otherwise a painting of `terrain` made now (free play, or a
-   * picture that failed), replacing the last match's painting.
+   * loaded, otherwise a painting of `terrain` (through its ground `field`)
+   * made now (free play, or a picture that failed), replacing the last
+   * match's painting.
    */
-  private groundTexture(terrain: Terrain): string {
+  private groundTexture(terrain: Terrain, field: GroundField): string {
     const source = this.groundSourceFor(this.groundFailed)
     if (source.kind === 'image' && this.textures.exists(groundKeyOf(source))) return groundKeyOf(source)
     const key = `${GROUND_KEY}:paint`
     if (this.textures.exists(key)) this.textures.remove(key)
-    const seed = this.setup.kind === 'level' ? this.setup.level.seed : this.setup.seed
-    const pixels = paintGround(groundField(terrain, seed), TILE_PX)
+    const pixels = paintGround(field, TILE_PX)
     const canvas = document.createElement('canvas')
     canvas.width = terrain.width * TILE_PX
     canvas.height = terrain.height * TILE_PX
@@ -216,7 +219,9 @@ export class MapScene extends Phaser.Scene {
     const palette = paletteFor(setup.look.banner)
     const chosen = setup.look.graphics
     const graphics = fallbackGraphics(chosen, this.loadFailed || (chosen === 'detailed' && this.canTint() && !buildSprites(this)), this.canTint())
-    if (graphics === 'detailed') this.sprites = new SpriteLayer(this, palette, setup.look.buildingStyle, this.groundTexture(terrain))
+    // The land's shape, colour and wetness, shared by the painted ground and the effects (mud, water glints).
+    const field = graphics === 'detailed' ? groundField(terrain, setup.kind === 'level' ? setup.level.seed : setup.seed) : null
+    if (field) this.sprites = new SpriteLayer(this, palette, setup.look.buildingStyle, this.groundTexture(terrain, field))
     else {
       this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle) // seen by both the main camera and the minimap
       this.units = new UnitLayer(this, palette)
@@ -254,7 +259,8 @@ export class MapScene extends Phaser.Scene {
     // With ?debug=1, browser checks can reach the scene and count ground redraws; nothing is exposed otherwise.
     if (new URLSearchParams(window.location.search).get('debug') === '1') {
       const layer = (): { groundDraws: number } => (this.sprites ?? this.ground)!
-      Object.assign(window, { __realm: { scene: this, sprites: this.sprites, get groundDraws() { return layer().groundDraws } } })
+      const effects = (): unknown => this.battlefield?.debug ?? null
+      Object.assign(window, { __realm: { scene: this, sprites: this.sprites, get groundDraws() { return layer().groundDraws }, get effects() { return effects() } } })
     }
 
     const parent = this.game.canvas.parentElement
@@ -275,7 +281,15 @@ export class MapScene extends Phaser.Scene {
     this.effects = new SoundPlayer(setup.look.sound === 'on')
     this.hud.showSound(setup.look.sound === 'on')
     this.startAutosave()
+    if (field && this.sprites) {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      this.battlefield = createEffects(this, { width: terrain.width * TILE_PX, height: terrain.height * TILE_PX, field, graphics, reducedMotion, minimap: this.minimap.camera })
+      const battlefield = this.battlefield
+      if (battlefield) this.sprites.onUnitPlaced = (id, x, y, visible) => battlefield.unitMoved(id, x, y, visible, this.time.now)
+    }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.battlefield?.destroy()
+      this.battlefield = null
       this.hud.destroy()
       this.effects.destroy()
       this.cheatConsole.destroy()
@@ -329,6 +343,7 @@ export class MapScene extends Phaser.Scene {
     if (previous && previous !== world) for (const id of soundsBetween(previous, world, this.fog)) this.effects.play(id)
     this.units?.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected, this.fog)
     this.sprites?.draw(this.session.previousWorld(), world, this.session.alpha(), this.selected, this.selectedBuilding, this.fog, this.time.now)
+    this.battlefield?.frame(previous ?? world, world, this.fog, delta, this.time.now)
     this.drawGhost()
     this.minimap.drawView(this.cameras.main)
     this.hud.update({ world, player: HUMAN, selectedUnits: this.selected, selectedBuilding: this.selectedBuilding, placing: this.placing, cheated: usedCheats(world, HUMAN).length > 0 })

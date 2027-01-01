@@ -69,6 +69,11 @@ export class SpriteLayer {
   resourceRebuilds = 0
   /** Times the ground was drawn, as for the Simple ground. */
   groundDraws = 0
+  /**
+   * Told where each unit is drawn every frame (its feet, in world pixels), or that it is hidden
+   * (`visible` false): the battlefield effects press tracks from it. Null when nothing listens.
+   */
+  onUnitPlaced: ((id: number, x: number, y: number, visible: boolean) => void) | null = null
   /** The units and buildings drawn this frame, for clicks to pick from. */
   pickables: Pickable[] = []
   /** Everything that stands on the map, sorted by depth; the minimap camera ignores it. */
@@ -341,6 +346,7 @@ export class SpriteLayer {
       if (visible.has(id)) continue
       sprite.base.setVisible(false)
       sprite.team.setVisible(false)
+      this.onUnitPlaced?.(id, 0, 0, false)
     }
     this.dying = this.dying.filter((d) => {
       const age = timeMs - d.since
@@ -404,5 +410,6 @@ export class SpriteLayer {
     }
     sprite.base.setPosition(x, y).setVisible(true).setDepth(y + (id % 997) * 1e-4)
     sprite.team.setPosition(x, y).setVisible(true).setDepth(sprite.base.depth + TEAM_OFFSET)
+    this.onUnitPlaced?.(id, x, y, true)
   }
 }
