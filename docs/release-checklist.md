@@ -1,6 +1,6 @@
 # Release checklist
 
-What has to be true before a version of Realm RTS is tagged and published. The legal part follows the design's legal checklist (`docs/superpowers/specs/2026-12-20-realm-rts-design.md`, section 3). It is not legal advice.
+What has to be true before a version of Bannerwake is tagged and published. The legal part follows the design's legal checklist (`docs/superpowers/specs/2026-12-20-realm-rts-design.md`, section 3). It is not legal advice.
 
 ## Legal
 
@@ -26,7 +26,7 @@ Search for the final title, in this order, and note what you find:
 3. WIPO Global Brand Database: <https://branddb.wipo.int/>, for marks registered elsewhere.
 4. Steam, itch.io, the Apple App Store and Google Play: search the title for games with the same or a confusingly similar name.
 
-If "Realm RTS" conflicts with anything, choose a new title and change it in `index.html` (the `<title>`), `README.md` (the heading and status line) and `package.json` (`name`), then search again.
+The title is **Bannerwake**, chosen on 2027-01-01 to replace the working title "Realm RTS". A web search then found no game with that name, which covers only part of step 4; steps 1–3 and the store searches are still to do. If it conflicts with anything, choose a new title and change it in `index.html` (the `<title>`), `src/ui/startMenu.ts` (the start screen), `README.md` (the heading, status line and disclaimer), `package.json` (`name`), the licence files and `CREDITS.md`, then search again. Keep `realm-rts` in the repository name, the web addresses and the save keys, so links and saves keep working.
 
 ## Before tagging
 

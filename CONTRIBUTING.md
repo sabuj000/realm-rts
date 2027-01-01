@@ -1,10 +1,10 @@
-# Contributing to Realm RTS
+# Contributing to Bannerwake
 
 Thank you for helping. By contributing, you agree that your code is licensed under the MIT License and your original art and audio under CC BY 4.0 (see `LICENSE` and `ASSETS-LICENSE`).
 
 ## Keep it original
 
-Realm RTS is inspired by the real-time strategy genre, not by any single game. Never add anything taken from another game:
+Bannerwake is inspired by the real-time strategy genre, not by any single game. Never add anything taken from another game:
 
 - names, titles, characters or campaign stories
 - art, icons, fonts, sounds or music, even as placeholders

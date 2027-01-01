@@ -1,4 +1,4 @@
-# Realm RTS
+# Bannerwake
 
 ![Level 1: a town centre, workers gathering at the berry bushes, trees and rocks, with the build panel and minimap](assets/screenshot.png)
 
@@ -6,7 +6,7 @@ Every soldier, building, tree and rock is a small 3D model built in this reposit
 
 An original, open-source real-time strategy game for the web browser. Gather resources, grow a town through three ages, train an army and defeat computer opponents across 10 levels on Beginner, Medium or Hard.
 
-> **Status:** version 1.0.0 is released; all ten levels are playable. "Realm RTS" is a working title until a trademark search is done. See the [changelog](CHANGELOG.md) and the [release checklist](docs/release-checklist.md).
+> **Status:** version 1.0.0 is released; all ten levels are playable. The title "Bannerwake" (formerly the working title "Realm RTS") still needs the owner's trademark search. See the [changelog](CHANGELOG.md) and the [release checklist](docs/release-checklist.md).
 
 ## Play locally
 
@@ -89,7 +89,7 @@ Version 1.1 is planned to add factions, each with its own look and bonuses, and 
 
 ## Disclaimer
 
-Realm RTS is a fan-inspired game in the real-time strategy genre. It is not affiliated with, endorsed by or connected to any other game, publisher or company. All names, art, audio, text and game data in this project are original or used under the licenses listed in [CREDITS.md](CREDITS.md).
+Bannerwake is a fan-inspired game in the real-time strategy genre. It is not affiliated with, endorsed by or connected to any other game, publisher or company. All names, art, audio, text and game data in this project are original or used under the licenses listed in [CREDITS.md](CREDITS.md).
 
 ## License
 
