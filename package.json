@@ -18,7 +18,8 @@
     "check:credits": "node scripts/check-credits.ts",
     "check:build": "node scripts/check-build.ts",
     "art": "node scripts/art.ts",
-    "check": "npm run typecheck && npm run lint && npm test && npm run check:credits"
+    "check": "npm run typecheck && npm run lint && npm test && npm run check:credits",
+    "fingerprint": "node scripts/rules-fingerprint.ts"
   },
   "dependencies": {
     "phaser": "3.90.0"
