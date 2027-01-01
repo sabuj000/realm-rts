@@ -1,6 +1,6 @@
 # Bannerwake
 
-![Level 1: a town centre, workers gathering at the berry bushes, trees and rocks, with the build panel and minimap](assets/screenshot.png)
+![The launch page: the Bannerwake title in gold over a painted valley at dusk, an army in blue under raised banners, and the menu buttons](assets/screenshot.png)
 
 Every soldier, building, tree and rock is a small 3D model built in this repository's code and rendered to sprites (`npm run art`). Units face eight ways and walk, work, fight and fall; the contact sheet in `docs/images/contact-sheet.png` shows them all.
 
@@ -21,10 +21,14 @@ Then open the address Vite prints (usually http://localhost:5173/realm-rts/).
 
 ## Play
 
-The game opens on the campaign: ten levels, each with a short story and one goal, from gathering your first resources to a final battle. Pick a level, then a difficulty (Beginner shows hints; Medium shows them when you press I; Hard shows none). Level 1 is open from the start, and winning a level opens the next.
+The game opens on its launch page. The first time, a short illustrated story sets the scene: the valley of Larkvale lost its banners to the Ashen Crown, and five homesteaders have come back to raise them. Skip it with Esc, or watch it again later with **Watch the story** (S). The game also plays a short theme of its own on the menus, which follows the Sound setting.
+
+**Campaign** opens ten levels, each with a short story and one goal, from gathering your first resources to a final battle. Pick a level, then a difficulty (Beginner shows hints; Medium shows them when you press I; Hard shows none). Level 1 is open from the start, and winning a level opens the next.
 
 - `?level=3&difficulty=hard` opens a level directly, once it is open.
 - `?seed=2&difficulty=medium` opens free play on a generated map instead, once free play is unlocked.
+
+![Level 1: a town centre, workers gathering at the berry bushes, trees and rocks, with the build panel and minimap](assets/screenshot-play.png)
 
 The map starts dark. Unexplored land is black, and land you have explored but can't see right now is greyed out; your units and buildings light up what is around them.
 
@@ -46,7 +50,7 @@ If the saved players can't be read, the game starts fresh and keeps a copy under
 
 ### Saves and privacy
 
-- **What is stored:** the name you choose, your progress (stars, medals, achievements, banner and building style) and your game in progress. No email, password, account or tracking. Use a nickname, not your full name.
+- **What is stored:** the name you choose, your progress (stars, medals, achievements, banner and building style, and whether you have seen the opening story) and your game in progress. No email, password, account or tracking. Use a nickname, not your full name.
 - **Where:** in this browser's local storage, and on a small save service of this project's own, hosted on Vercel. The service keeps each save under a fingerprint (SHA-256) of your code, worked out in your browser; it never receives the code itself, and it doesn't log what saves contain. Vercel's own platform logs see your IP address, as for any website.
 - **Anyone with your code can open your save,** so share it only with devices you use.
 - **Delete my online save** on the rewards screen erases it from the service at once. This device keeps your progress under a new code, which starts working once you play again, and the old code stops working. Another device that still has you as a player keeps the old code and would save you online again under it, so remove yourself from those devices first.

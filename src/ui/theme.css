@@ -161,3 +161,35 @@
 .level-start:focus-visible {
   background: linear-gradient(180deg, #ffe39a, #d9a63a);
 }
+
+/* The name above the player and difficulty cards: the launch page's title, smaller. */
+.bw-title.bw-title-small {
+  font-size: clamp(30px, 6vw, 48px);
+  letter-spacing: 0.1em;
+  margin: 0 0 4px;
+}
+.start-card .bw-title.bw-title-small {
+  font-size: clamp(26px, 5vw, 36px);
+}
+/* A title above a card stays just above it, not spread apart by the grid. */
+.level-screen {
+  align-content: center;
+  gap: 8px;
+}
+
+/* The briefing: a bar in the level's banner colour, the map strip beside the heading. */
+.level-card.briefing-card {
+  border-top: 6px solid var(--banner, var(--bw-gold));
+}
+.briefing-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.briefing-head h1 {
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .briefing-head { flex-direction: column-reverse; }
+}

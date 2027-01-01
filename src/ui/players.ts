@@ -74,6 +74,8 @@ function button(text: string, className: string, onClick: () => void): HTMLButto
 export function showPlayers(parent: HTMLElement, device: () => Device, actions: PlayerActions): Promise<void> {
   return new Promise((resolve) => {
     const view = screen(parent, () => {})
+    // The game's name above the card, as on the launch page.
+    view.card.before(el('p', 'Bannerwake', 'bw-title bw-title-small'))
     view.card.classList.add('players-card')
     const done = (): void => {
       view.close()
