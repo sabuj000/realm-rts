@@ -94,9 +94,16 @@ export class SpriteLayer {
   private readonly buildings = new Map<number, BuildingSprite>()
   private rubble: { readonly image: Phaser.GameObjects.Image; readonly since: number; readonly rect: { x: number; y: number; w: number; h: number }; readonly owner: number }[] = []
   private readonly unitFrames: Phaser.Textures.Texture
+  /** The whole map's ground texture, or null to stamp painted tiles. */
+  private readonly groundKey: string | null
 
-  /** Adds the layer to `scene`; `palette` colours each player and `style` is how the human's buildings look. */
-  constructor(scene: Phaser.Scene, palette: readonly number[], style: BuildingStyle) {
+  /**
+   * Adds the layer to `scene`; `palette` colours each player and `style` is how the human's buildings look.
+   * `groundKey` names a ready texture of the whole map's ground (see `ground/source.ts`); without one the
+   * ground is stamped from the painted tiles, as in 1.0.
+   */
+  constructor(scene: Phaser.Scene, palette: readonly number[], style: BuildingStyle, groundKey: string | null = null) {
+    this.groundKey = groundKey
     this.scene = scene
     this.palette = palette
     this.style = style
@@ -175,7 +182,10 @@ export class SpriteLayer {
     }
   }
 
-  /** Stamps every tile's ground into one texture, and the minimap's resource colours. */
+  /**
+   * Draws the ground into one texture, and the minimap's resource colours. With a ground texture it is
+   * drawn whole: it shows the starting land, and cleared forest keeps its floor under the stumps.
+   */
   private drawGround(terrain: Terrain): void {
     this.groundDraws++
     this.ground ??= this.scene.add.renderTexture(0, 0, terrain.width * TILE_PX, terrain.height * TILE_PX).setOrigin(0).setDepth(GROUND_DEPTH)
@@ -190,12 +200,13 @@ export class SpriteLayer {
         if (tile === Tile.Water) frame = `water/${Number(land(x, y - 1)) | (Number(land(x + 1, y)) << 1) | (Number(land(x, y + 1)) << 2) | (Number(land(x - 1, y)) << 3)}`
         else if (tile === Tile.Forest) frame = 'forest-floor'
         else frame = `grass/${(x * 7 + y * 13 + ((x * y) % 5)) % GRASS_VARIANTS}`
-        rt.batchDrawFrame('nature', frame, x * TILE_PX, y * TILE_PX)
+        if (!this.groundKey) rt.batchDrawFrame('nature', frame, x * TILE_PX, y * TILE_PX)
         const mark = MINIMAP_TILE[tile]
         if (mark !== undefined) g.fillStyle(mark).fillRect(x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX)
       }
     }
     rt.endDraw()
+    if (this.groundKey) rt.draw(this.groundKey, 0, 0)
   }
 
   /** Places each building's images, its bars and selection, rubble where one fell, and its minimap square. */

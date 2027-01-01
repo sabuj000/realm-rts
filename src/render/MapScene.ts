@@ -40,6 +40,10 @@ import { Minimap } from './Minimap.ts'
 import { UnitLayer } from './UnitLayer.ts'
 import { SpriteLayer } from './SpriteLayer.ts'
 import { buildSprites, loadSprites, SHEETS } from './spriteAssets.ts'
+import { GROUND_KEY, groundSource, type GroundSource } from './ground/source.ts'
+import { groundField } from './ground/model.ts'
+import { paintGround } from './ground/paint.ts'
+import type { Terrain } from '../sim/terrain.ts'
 import { fallbackGraphics } from './pose.ts'
 import { buildingFrame } from './frames.ts'
 import { MissionLayer } from './MissionLayer.ts'
@@ -51,6 +55,11 @@ import { createAutosave, type SaveReason } from '../game/autosave.ts'
 
 /** Map size in tiles for the prototype. */
 const MAP_TILES = 64
+
+/** The texture key of a level's baked ground picture: one per picture, so a new level never shows the last one's. */
+function groundKeyOf(source: { readonly url: string }): string {
+  return `${GROUND_KEY}:${source.url}`
+}
 /** Camera scroll speed in pixels per second. */
 const SCROLL_PX_PER_S = 600
 /** The human player's number. */
@@ -104,6 +113,8 @@ export class MapScene extends Phaser.Scene {
   private sprites: SpriteLayer | null = null
   /** True when a sprite file failed to load, so the game falls back to Simple graphics. */
   private loadFailed = false
+  /** True when the level's baked ground picture failed to load: the ground is painted instead. */
+  private groundFailed = false
   /** The building being placed, as a see-through sprite in Detailed graphics. */
   private ghostImage: Phaser.GameObjects.Image | null = null
   private cheatConsole!: CheatConsole
@@ -145,7 +156,17 @@ export class MapScene extends Phaser.Scene {
 
   /** Loads the sprite sheets when Detailed graphics is chosen, with a loading bar meanwhile. */
   preload(): void {
-    if (this.setup.look.graphics !== 'detailed' || !this.canTint() || SHEETS.every((sheet) => this.textures.exists(sheet))) return
+    if (this.setup.look.graphics !== 'detailed' || !this.canTint()) return
+    // The ground picture loads every match (each level has its own); sprite sheets only once.
+    const ground = this.groundSourceFor(false)
+    const groundKey = ground.kind === 'image' ? groundKeyOf(ground) : null
+    if (groundKey && !this.textures.exists(groundKey)) this.load.image(groundKey, ground.kind === 'image' ? ground.url : '')
+    // A failed ground picture only means painting the ground; anything else falls back to Simple graphics.
+    this.load.on('loaderror', (file: { key: string }) => {
+      if (file.key === groundKey) this.groundFailed = true
+      else this.loadFailed = true
+    })
+    if (SHEETS.every((sheet) => this.textures.exists(sheet))) return
     const { width, height } = this.scale
     const bar = this.add.graphics()
     const drawBar = (progress: number): void => {
@@ -156,11 +177,33 @@ export class MapScene extends Phaser.Scene {
     }
     drawBar(0)
     this.load.on('progress', drawBar)
-    this.load.on('loaderror', () => {
-      this.loadFailed = true
-    })
     this.load.once('complete', () => bar.destroy())
     loadSprites(this)
+  }
+
+  /** Where this match's ground comes from; `failed` means the level's picture did not load. */
+  private groundSourceFor(failed: boolean): GroundSource {
+    return groundSource(this.setup.kind === 'level' ? { kind: 'level', levelNumber: this.setup.level.number } : { kind: 'free' }, failed)
+  }
+
+  /**
+   * The texture key of this match's ground: the level's baked picture if it
+   * loaded, otherwise a painting of `terrain` made now (free play, or a
+   * picture that failed), replacing the last match's painting.
+   */
+  private groundTexture(terrain: Terrain): string {
+    const source = this.groundSourceFor(this.groundFailed)
+    if (source.kind === 'image' && this.textures.exists(groundKeyOf(source))) return groundKeyOf(source)
+    const key = `${GROUND_KEY}:paint`
+    if (this.textures.exists(key)) this.textures.remove(key)
+    const seed = this.setup.kind === 'level' ? this.setup.level.seed : this.setup.seed
+    const pixels = paintGround(groundField(terrain, seed), TILE_PX)
+    const canvas = document.createElement('canvas')
+    canvas.width = terrain.width * TILE_PX
+    canvas.height = terrain.height * TILE_PX
+    canvas.getContext('2d')!.putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0)
+    this.textures.addCanvas(key, canvas)
+    return key
   }
 
   /** Builds the session and everything on screen, and wires up input. */
@@ -173,7 +216,7 @@ export class MapScene extends Phaser.Scene {
     const palette = paletteFor(setup.look.banner)
     const chosen = setup.look.graphics
     const graphics = fallbackGraphics(chosen, this.loadFailed || (chosen === 'detailed' && this.canTint() && !buildSprites(this)), this.canTint())
-    if (graphics === 'detailed') this.sprites = new SpriteLayer(this, palette, setup.look.buildingStyle)
+    if (graphics === 'detailed') this.sprites = new SpriteLayer(this, palette, setup.look.buildingStyle, this.groundTexture(terrain))
     else {
       this.ground = new BuildingLayer(this, palette, setup.look.buildingStyle) // seen by both the main camera and the minimap
       this.units = new UnitLayer(this, palette)
