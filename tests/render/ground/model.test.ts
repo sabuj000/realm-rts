@@ -75,9 +75,9 @@ describe('ground model', () => {
     expect(forest / nf).toBeLessThan(grass / ng)
   })
 
-  it('SUN is a unit vector with elevation 40° ± 0.5°', () => {
+  it('SUN is a unit vector with elevation 48° ± 0.5°', () => {
     expect(Math.hypot(SUN.x, SUN.y, SUN.z)).toBeCloseTo(1, 6)
-    expect((Math.asin(SUN.y) * 180) / Math.PI).toBeCloseTo(40, 0)
+    expect((Math.asin(SUN.y) * 180) / Math.PI).toBeCloseTo(48, 0)
   })
 
   it('samples off the map edge clamp instead of returning NaN', () => {

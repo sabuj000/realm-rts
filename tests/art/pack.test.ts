@@ -1,6 +1,8 @@
 /** Tests for the sprite-sheet packer used by `npm run art`. */
 import { describe, expect, it } from 'vitest'
 import { packFrames } from '../../art/pack.ts'
+import { CAST_SHADOW_ALPHA, CONTACT_SHADOW_ALPHA, STUDIO_SUN } from '../../art/scene.ts'
+import { SUN } from '../../src/render/ground/model.ts'
 
 describe('packFrames', () => {
   it('places every frame once, inside its page, without overlaps', () => {
@@ -33,5 +35,24 @@ describe('packFrames', () => {
 
   it('rejects a frame larger than a page', () => {
     expect(() => packFrames([{ name: 'big', w: 600, h: 10 }], 512)).toThrow(/big/)
+  })
+})
+
+describe('the studio', () => {
+  it('the baked contact shadow stays below click alpha: CONTACT_SHADOW_ALPHA * 255 < 128', () => {
+    // SpriteLayer only answers clicks on pixels at alpha 128 or more, so the shadow pool is never clickable.
+    expect(CONTACT_SHADOW_ALPHA * 255).toBeLessThan(128)
+    expect(CONTACT_SHADOW_ALPHA).toBeGreaterThan(0)
+  })
+
+  it('where the contact shadow and a cast shadow overlap, they still stay below click alpha', () => {
+    const both = 1 - (1 - CONTACT_SHADOW_ALPHA) * (1 - CAST_SHADOW_ALPHA)
+    expect(both * 255).toBeLessThan(128)
+  })
+
+  it('studio sun matches SUN', () => {
+    expect(STUDIO_SUN.x).toBeCloseTo(SUN.x, 6)
+    expect(STUDIO_SUN.y).toBeCloseTo(SUN.y, 6)
+    expect(STUDIO_SUN.z).toBeCloseTo(SUN.z, 6)
   })
 })

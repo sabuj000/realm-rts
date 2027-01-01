@@ -10,7 +10,7 @@
  * camera looks straight down at one game pixel per pixel, north at the top.
  */
 import * as THREE from 'three'
-import { Sky } from 'three/examples/jsm/objects/Sky.js'
+import { skyAlong } from './sky.ts'
 import { groundField, RELIEF, sampleColor, sampleHeight, sampleWetness, SUN } from '../src/render/ground/model.ts'
 import { levelTerrain, type Level } from '../src/sim/level.ts'
 
@@ -136,17 +136,4 @@ export function bakeGround(level: Level, quality: number): string {
   renderer.dispose()
   renderer.forceContextLoss()
   return url
-}
-
-/** A physical sky whose sun sits along `dir`, for image-based light; shared with the sprite studio. */
-export function skyAlong(dir: { readonly x: number; readonly y: number; readonly z: number }): Sky {
-  const sky = new Sky()
-  sky.scale.setScalar(1000)
-  const u = sky.material.uniforms
-  u['turbidity']!.value = 4
-  u['rayleigh']!.value = 1.6
-  u['mieCoefficient']!.value = 0.005
-  u['mieDirectionalG']!.value = 0.8
-  u['sunPosition']!.value.set(dir.x, dir.y, dir.z)
-  return sky
 }

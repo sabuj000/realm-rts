@@ -12,13 +12,16 @@
  */
 import { Tile, type Terrain } from '../../sim/terrain.ts'
 
-/** Elevation of the sun above the horizon, shared by the ground and the sprites. */
-const SUN_ELEVATION = (40 * Math.PI) / 180
+/**
+ * Elevation of the sun above the horizon, shared by the ground and the sprites. 48°:
+ * any lower and the sprites' shadows run out of their frames.
+ */
+const SUN_ELEVATION = (48 * Math.PI) / 180
 
 /**
  * The one sun, as a unit vector towards it in three.js axes (x east, y up,
  * z south): from the west and a little south, as the sprite studio has
- * always lit its models, 40° above the horizon.
+ * always lit its models, 48° above the horizon.
  */
 export const SUN: { readonly x: number; readonly y: number; readonly z: number } = {
   x: -0.8 * Math.cos(SUN_ELEVATION),
@@ -28,7 +31,7 @@ export const SUN: { readonly x: number; readonly y: number; readonly z: number }
 
 /**
  * How much slopes are steepened when lighting the ground. Seen from straight
- * above under a 40° sun, the true gentle hills barely register; both
+ * above under a 48° sun, the true gentle hills barely register; both
  * renderers light them three times as steep, so the land reads as rolling.
  */
 export const RELIEF = 3

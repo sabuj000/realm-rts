@@ -15,7 +15,7 @@
  * π/2 forward), and is turned against its arm's swing to get there.
  */
 import * as THREE from 'three'
-import { mat, mesh, teamPart, TEAM_GREY, type Model } from '../scene.ts'
+import { mat, metal, mesh, teamPart, TEAM_GREY, type Model } from '../scene.ts'
 import { at, group, joint } from '../rig.ts'
 
 const SKIN = 0xe0b088
@@ -55,15 +55,15 @@ function held(item: THREE.Object3D, armAngle: number, alpha: number, handY: numb
 /** A spear `length` long, pointing up its +y from the hand, held a third of the way along. */
 function spear(length: number): THREE.Group {
   const shaft = at(mesh(new THREE.CylinderGeometry(0.016, 0.016, length, 5), mat(WOOD)), 0, length * 0.2, 0)
-  const tip = at(mesh(new THREE.ConeGeometry(0.04, 0.16, 5), mat(IRON)), 0, length * 0.7 + 0.08, 0)
+  const tip = at(mesh(new THREE.ConeGeometry(0.04, 0.16, 5), metal(IRON)), 0, length * 0.7 + 0.08, 0)
   return group(shaft, tip)
 }
 
 /** A sword: blade up its +y from the hand, with a crossguard. */
 function sword(): THREE.Group {
   return group(
-    at(mesh(new THREE.BoxGeometry(0.08, 0.62, 0.02), mat(IRON)), 0, 0.36, 0),
-    at(mesh(new THREE.BoxGeometry(0.22, 0.04, 0.04), mat(IRON_DARK)), 0, 0.05, 0),
+    at(mesh(new THREE.BoxGeometry(0.08, 0.62, 0.02), metal(IRON)), 0, 0.36, 0),
+    at(mesh(new THREE.BoxGeometry(0.22, 0.04, 0.04), metal(IRON_DARK)), 0, 0.05, 0),
     at(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.1, 5), mat(LEATHER)), 0, -0.02, 0),
   )
 }
@@ -80,12 +80,12 @@ function bow(drawn: number): THREE.Group {
 function tool(kind: 'axe' | 'pick' | 'hoe' | 'hammer'): THREE.Group {
   const handle = at(mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.45, 5), mat(WOOD)), 0, 0.18, 0)
   const head = kind === 'axe'
-    ? at(mesh(new THREE.BoxGeometry(0.025, 0.1, 0.12), mat(IRON)), 0, 0.36, 0.05)
+    ? at(mesh(new THREE.BoxGeometry(0.025, 0.1, 0.12), metal(IRON)), 0, 0.36, 0.05)
     : kind === 'pick'
-      ? at(mesh(new THREE.BoxGeometry(0.03, 0.03, 0.3), mat(IRON_DARK)), 0, 0.38, 0)
+      ? at(mesh(new THREE.BoxGeometry(0.03, 0.03, 0.3), metal(IRON_DARK)), 0, 0.38, 0)
       : kind === 'hoe'
-        ? at(mesh(new THREE.BoxGeometry(0.1, 0.02, 0.08), mat(IRON_DARK)), 0, 0.4, 0.04)
-        : at(mesh(new THREE.BoxGeometry(0.05, 0.06, 0.12), mat(IRON_DARK)), 0, 0.38, 0)
+        ? at(mesh(new THREE.BoxGeometry(0.1, 0.02, 0.08), metal(IRON_DARK)), 0, 0.4, 0.04)
+        : at(mesh(new THREE.BoxGeometry(0.05, 0.06, 0.12), metal(IRON_DARK)), 0, 0.38, 0)
   return group(handle, head)
 }
 
@@ -161,10 +161,10 @@ function figure(outfit: Outfit, stance: Stance): THREE.Group {
   body.add(at(mesh(new THREE.SphereGeometry(0.132, 10, 6, 0, TAU, 0, Math.PI * 0.5), mat(HAIR)), 0, headY + 0.005, -0.02))
   if (outfit.head === 'cap') body.add(at(mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.08, 9), mat(LEATHER)), 0, headY + 0.1, 0))
   if (outfit.head === 'helmet' || outfit.head === 'nasal') {
-    body.add(at(mesh(new THREE.SphereGeometry(0.145, 10, 6, 0, TAU, 0, Math.PI * 0.55), mat(IRON)), 0, headY + 0.01, 0))
+    body.add(at(mesh(new THREE.SphereGeometry(0.145, 10, 6, 0, TAU, 0, Math.PI * 0.55), metal(IRON)), 0, headY + 0.01, 0))
     if (outfit.head === 'nasal') {
-      body.add(at(mesh(new THREE.ConeGeometry(0.15, 0.16, 10), mat(IRON)), 0, headY + 0.17, 0))
-      body.add(at(mesh(new THREE.BoxGeometry(0.025, 0.11, 0.02), mat(IRON_DARK)), 0, headY - 0.02, 0.13))
+      body.add(at(mesh(new THREE.ConeGeometry(0.15, 0.16, 10), metal(IRON)), 0, headY + 0.17, 0))
+      body.add(at(mesh(new THREE.BoxGeometry(0.025, 0.11, 0.02), metal(IRON_DARK)), 0, headY - 0.02, 0.13))
     }
   }
   if (outfit.head === 'hood') {
@@ -202,9 +202,9 @@ function figure(outfit: Outfit, stance: Stance): THREE.Group {
 /** A shield worn on the left forearm, facing out: a round shield or a tall kite shield, with a team-coloured face. */
 function shieldOn(kind: 'round' | 'kite'): THREE.Object3D {
   if (kind === 'round') {
-    const rim = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 14), mat(IRON_DARK))
+    const rim = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 14), metal(IRON_DARK))
     const face = teamPart(mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.035, 14), mat(TEAM_GREY)))
-    const boss = mesh(new THREE.SphereGeometry(0.05, 8, 5), mat(IRON))
+    const boss = mesh(new THREE.SphereGeometry(0.05, 8, 5), metal(IRON))
     const g = group(rim, face, at(boss, 0, 0.02, 0))
     g.rotation.z = Math.PI / 2
     return at(g, -0.06, -ARM * 0.7, 0.02)
@@ -251,7 +251,7 @@ function horse(t: number, moving: boolean): THREE.Group {
 /** A wheel of radius `r` turned to the angle `spin`, its axle east–west. */
 function wheel(r: number, spin: number): THREE.Group {
   const rim = mesh(new THREE.TorusGeometry(r, 0.025, 5, 14), mat(WOOD_DARK))
-  const hub = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 6), mat(IRON_DARK))
+  const hub = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 6), metal(IRON_DARK))
   hub.rotation.x = Math.PI / 2
   const spokes = group(...[0, 1, 2].map((i) => {
     const s = mesh(new THREE.BoxGeometry(0.02, r * 2, 0.02), mat(WOOD))
@@ -385,8 +385,8 @@ function ram(pose: string, t: number): THREE.Object3D {
   const log = mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.7, 10), mat(WOOD))
   log.rotation.x = Math.PI / 2
   g.add(at(log, 0, 0.55, 0.35 + swingOut))
-  g.add(at(mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.24, 10), mat(IRON)).rotateX(Math.PI / 2), 0, 0.55, 1.25 + swingOut))
-  g.add(at(mesh(new THREE.ConeGeometry(0.15, 0.18, 10), mat(IRON)).rotateX(Math.PI / 2), 0, 0.55, 1.45 + swingOut))
+  g.add(at(mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.24, 10), metal(IRON)).rotateX(Math.PI / 2), 0, 0.55, 1.25 + swingOut))
+  g.add(at(mesh(new THREE.ConeGeometry(0.15, 0.18, 10), metal(IRON)).rotateX(Math.PI / 2), 0, 0.55, 1.45 + swingOut))
   return pose === 'die' ? fallenOver(g, t) : g
 }
 
