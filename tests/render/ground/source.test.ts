@@ -22,4 +22,10 @@ describe('groundSource', () => {
   it('an unknown level number paints', () => {
     expect(groundSource({ kind: 'level', levelNumber: 99 }, false)).toEqual({ kind: 'paint' })
   })
+
+  it('groundScaleOf fits a ground texture to the map: a baked picture at 32 px is 1, a painting at 16 px is 2', async () => {
+    const { groundScaleOf } = await import('../../../src/render/ground/source.ts')
+    expect(groundScaleOf(64 * 32, 64)).toBe(1)
+    expect(groundScaleOf(64 * 16, 64)).toBe(2)
+  })
 })

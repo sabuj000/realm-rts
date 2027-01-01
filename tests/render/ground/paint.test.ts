@@ -40,11 +40,27 @@ describe('paintGround', () => {
     }
   })
 
-  it('a 64×64 map at 32 px paints in under 1500 ms in Node', () => {
+  it('a 64×64 free-play map paints at PAINT_PX_PER_TILE in under 350 ms in Node (median of 3)', async () => {
+    const { PAINT_PX_PER_TILE } = await import('../../../src/render/ground/source.ts')
+    expect(PAINT_PX_PER_TILE).toBe(16)
     const f = groundField(map(64, 64, (x, y) => (x - 30) ** 2 + (y - 40) ** 2 < 30), 9)
-    const started = performance.now()
-    paintGround(f, 32)
-    expect(performance.now() - started).toBeLessThan(1500)
+    const times = [0, 1, 2].map(() => {
+      const started = performance.now()
+      paintGround(f, PAINT_PX_PER_TILE)
+      return performance.now() - started
+    }).sort((a, b) => a - b)
+    expect(times[1]).toBeLessThan(350)
+  })
+
+  it('paints a free-play map exactly as before the sampling was sped up', async () => {
+    const { createWorld } = await import('../../../src/sim/world.ts')
+    const { createHash } = await import('node:crypto')
+    const digest = (seed: number): string => {
+      const w = createWorld({ seed, mapWidth: 64, mapHeight: 64 })
+      return createHash('sha256').update(paintGround(groundField(w.terrain, seed), 32)).digest('hex').slice(0, 16)
+    }
+    expect(digest(7)).toBe('6f3435b6b485e5ff')
+    expect(digest(11)).toBe('5a5521c99d719c2f')
   })
 
   it('is deterministic for the same field', () => {

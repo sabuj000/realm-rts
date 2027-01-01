@@ -8,7 +8,7 @@
  * highlights. The model is sampled on a 2 px grid and each sample fills a
  * 2×2 block, a quarter of the work, which keeps a 64×64 map within budget.
  */
-import { RELIEF, sampleColor, sampleHeight, SUN, type GroundField } from './model.ts'
+import { colorInto, RELIEF, sampleHeight, SUN, type GroundField } from './model.ts'
 
 /** Base colour of painted water, linear RGB (sRGB #1d3f4f). */
 export const WATER_RGB: readonly [number, number, number] = [0.0123, 0.0497, 0.0782]
@@ -51,6 +51,7 @@ export function paintGround(f: GroundField, pxPerTile: number): Uint8ClampedArra
   const at = (gx: number, gy: number): number => heights[Math.min(gh - 1, Math.max(0, gy)) * gw + Math.min(gw - 1, Math.max(0, gx))]!
   // How far away, in samples, the cavity test looks: about a quarter of a tile.
   const reach = Math.max(1, Math.round(0.25 / tilesPerSample))
+  const c: [number, number, number] = [0, 0, 0]
   for (let gy = 0; gy < gh - 1; gy++) {
     for (let gx = 0; gx < gw - 1; gx++) {
       const tx = (gx + 0.5) * tilesPerSample, ty = (gy + 0.5) * tilesPerSample
@@ -67,7 +68,7 @@ export function paintGround(f: GroundField, pxPerTile: number): Uint8ClampedArra
         g = WATER_RGB[1] * dim + sheen * 0.9
         b = WATER_RGB[2] * dim + sheen * 1.2
       } else {
-        const c = sampleColor(f, tx, ty)
+        colorInto(f, tx, ty, c)
         // Normal from height differences across one sample; heights are in tile units like x and y.
         const dx = (at(gx + 1, gy) - at(gx - 1, gy)) / (2 * tilesPerSample)
         const dz = (at(gx, gy + 1) - at(gx, gy - 1)) / (2 * tilesPerSample)

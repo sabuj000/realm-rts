@@ -46,8 +46,17 @@ export type GroundField = {
   readonly seed: number
 }
 
-/** A smooth 2D value noise in 0..1, seeded. */
-type Noise = (x: number, y: number) => number
+/**
+ * A smooth 2D value noise in 0..1, seeded. `slot` names the caller's layer:
+ * each slot remembers the lattice cell it read last and that cell's four
+ * corner hashes, so samples taken in order across a map (most stay in the
+ * same cell as the one before) skip the hashing. The values are the same
+ * whichever slot is used.
+ */
+type Noise = (x: number, y: number, slot: number) => number
+
+/** Distinct noise layers (call site and octave) that keep their own cached cell. */
+const SLOTS = 64
 
 function noiseOf(seed: number): Noise {
   const hash = (x: number, y: number): number => {
@@ -56,19 +65,33 @@ function noiseOf(seed: number): Noise {
     return ((n ^ (n >>> 16)) >>> 0) / 4294967295
   }
   const ease = (t: number): number => t * t * (3 - 2 * t)
-  return (x, y) => {
+  // Per slot: the cell's x and y, then its corner hashes a, b, c, d. NaN never equals a cell, so the first read hashes.
+  const cells = new Float64Array(SLOTS * 6).fill(NaN)
+  return (x, y, slot) => {
     const xi = Math.floor(x), yi = Math.floor(y)
     const xf = ease(x - xi), yf = ease(y - yi)
-    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1)
+    const o = slot * 6
+    if (cells[o] !== xi || cells[o + 1] !== yi) {
+      cells[o] = xi
+      cells[o + 1] = yi
+      cells[o + 2] = hash(xi, yi)
+      cells[o + 3] = hash(xi + 1, yi)
+      cells[o + 4] = hash(xi, yi + 1)
+      cells[o + 5] = hash(xi + 1, yi + 1)
+    }
+    const a = cells[o + 2]!, b = cells[o + 3]!, c = cells[o + 4]!, d = cells[o + 5]!
     return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf
   }
 }
 
-/** Fractal noise: `octaves` layers, each twice as fine and half as strong. */
-function fbm(n: Noise, x: number, y: number, octaves: number): number {
+/** Octaves any one `fbm` call may ask for: each call site owns this many slots. */
+const MAX_OCTAVES = 5
+
+/** Fractal noise: `octaves` layers, each twice as fine and half as strong. `site` numbers the call site (slots site×5 …). */
+function fbm(n: Noise, x: number, y: number, octaves: number, site: number): number {
   let v = 0, amp = 0.5, freq = 1
   for (let i = 0; i < octaves; i++) {
-    v += amp * n(x * freq, y * freq)
+    v += amp * n(x * freq, y * freq, site * MAX_OCTAVES + i)
     amp *= 0.5
     freq *= 2
   }
@@ -148,9 +171,9 @@ export function sampleHeight(f: GroundField, x: number, y: number): number {
   const [n1, n2, n3] = noisesOf(f.seed)
   const { water: w, forest: fo, shore: d } = fieldsAt(f, x, y)
   const inland = smoothstep(d, 0.3, 3)
-  let land = 0.02 + inland * (0.15 + fbm(n1, x / 11, y / 11, 5) * 2.2) + fo * 0.2
-  land += (fbm(n2, x * 1.5, y * 1.5, 3) - 0.5) * 0.1 * (0.3 + inland)
-  land += inland * (fbm(n3, x * 6, y * 6, 3) - 0.5) * 0.05 // tussocks
+  let land = 0.02 + inland * (0.15 + fbm(n1, x / 11, y / 11, 5, 0) * 2.2) + fo * 0.2
+  land += (fbm(n2, x * 1.5, y * 1.5, 3, 1) - 0.5) * 0.1 * (0.3 + inland)
+  land += inland * (fbm(n3, x * 6, y * 6, 3, 2) - 0.5) * 0.05 // tussocks
   // Land never dips below the water line, or the water sheet would flood it.
   return Math.max(0.01, land) - w * 0.75
 }
@@ -178,21 +201,40 @@ const WET_GRASS = linear(0x34552a)
 
 /** Ground colour at (x, y), linear RGB, before light and shade. */
 export function sampleColor(f: GroundField, x: number, y: number): readonly [number, number, number] {
+  const out = colorInto(f, x, y, colorScratch)
+  return [out[0], out[1], out[2]]
+}
+
+/** Where `colorInto` writes when `sampleColor` calls it. */
+const colorScratch: [number, number, number] = [0, 0, 0]
+
+/** Moves `out` a share `t` of the way towards colour `c`. */
+function mixInto(out: [number, number, number], c: readonly [number, number, number], t: number): void {
+  out[0] += (c[0] - out[0]) * t
+  out[1] += (c[1] - out[1]) * t
+  out[2] += (c[2] - out[2]) * t
+}
+
+/**
+ * `sampleColor` without allocating: writes the colour at (x, y) into `out`
+ * and returns it. The painter calls it a million times per map.
+ */
+export function colorInto(f: GroundField, x: number, y: number, out: [number, number, number]): [number, number, number] {
   const [n1, n2, n3] = noisesOf(f.seed)
   const { water: w, forest: fo, shore: d } = fieldsAt(f, x, y)
-  let r = LUSH[0], g = LUSH[1], b = LUSH[2]
-  const mix = (c: readonly [number, number, number], t: number): void => {
-    r += (c[0] - r) * t
-    g += (c[1] - g) * t
-    b += (c[2] - b) * t
-  }
-  mix(DRY, smoothstep(fbm(n3, x / 10, y / 10, 4), 0.4, 0.75) * smoothstep(d, 1.5, 4) * 0.6)
-  mix(EARTH, smoothstep(fbm(n2, x / 3, y / 3, 4), 0.62, 0.75) * 0.45)
-  mix(WET_GRASS, smoothstep(2.2 - d, 0, 1.5) * 0.8)
-  mix(EARTH, smoothstep(1.1 - d, 0, 0.6) * 0.7) // the bank at the water's edge
-  mix(FOREST_FLOOR, fo * 0.85)
-  mix(MUD, Math.max(w, smoothstep(1 - d, 0, 1)))
+  out[0] = LUSH[0]
+  out[1] = LUSH[1]
+  out[2] = LUSH[2]
+  mixInto(out, DRY, smoothstep(fbm(n3, x / 10, y / 10, 4, 3), 0.4, 0.75) * smoothstep(d, 1.5, 4) * 0.6)
+  mixInto(out, EARTH, smoothstep(fbm(n2, x / 3, y / 3, 4, 4), 0.62, 0.75) * 0.45)
+  mixInto(out, WET_GRASS, smoothstep(2.2 - d, 0, 1.5) * 0.8)
+  mixInto(out, EARTH, smoothstep(1.1 - d, 0, 0.6) * 0.7) // the bank at the water's edge
+  mixInto(out, FOREST_FLOOR, fo * 0.85)
+  mixInto(out, MUD, Math.max(w, smoothstep(1 - d, 0, 1)))
   // Blade-level speckle, as a brightness change so it never shifts the hue.
-  const speck = 1 + (fbm(n1, x * 14, y * 14, 2) - 0.5) * 0.5 + (fbm(n3, x * 40, y * 40, 1) - 0.5) * 0.25
-  return [r * speck, g * speck, b * speck]
+  const speck = 1 + (fbm(n1, x * 14, y * 14, 2, 5) - 0.5) * 0.5 + (fbm(n3, x * 40, y * 40, 1, 6) - 0.5) * 0.25
+  out[0] *= speck
+  out[1] *= speck
+  out[2] *= speck
+  return out
 }

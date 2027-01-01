@@ -40,7 +40,7 @@ import { Minimap } from './Minimap.ts'
 import { UnitLayer } from './UnitLayer.ts'
 import { SpriteLayer } from './SpriteLayer.ts'
 import { buildSprites, loadSprites, SHEETS } from './spriteAssets.ts'
-import { GROUND_KEY, groundSource, type GroundSource } from './ground/source.ts'
+import { GROUND_KEY, groundSource, PAINT_PX_PER_TILE, type GroundSource } from './ground/source.ts'
 import { groundField, type GroundField } from './ground/model.ts'
 import { createEffects, type Effects } from './effects/index.ts'
 import { paintGround } from './ground/paint.ts'
@@ -200,10 +200,11 @@ export class MapScene extends Phaser.Scene {
     if (source.kind === 'image' && this.textures.exists(groundKeyOf(source))) return groundKeyOf(source)
     const key = `${GROUND_KEY}:paint`
     if (this.textures.exists(key)) this.textures.remove(key)
-    const pixels = paintGround(field, TILE_PX)
+    // Painted at half a picture's resolution; the sprite layer stretches it over the map (see PAINT_PX_PER_TILE).
+    const pixels = paintGround(field, PAINT_PX_PER_TILE)
     const canvas = document.createElement('canvas')
-    canvas.width = terrain.width * TILE_PX
-    canvas.height = terrain.height * TILE_PX
+    canvas.width = terrain.width * PAINT_PX_PER_TILE
+    canvas.height = terrain.height * PAINT_PX_PER_TILE
     canvas.getContext('2d')!.putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0)
     this.textures.addCanvas(key, canvas)
     return key
@@ -282,10 +283,17 @@ export class MapScene extends Phaser.Scene {
     this.hud.showSound(setup.look.sound === 'on')
     this.startAutosave()
     if (field && this.sprites) {
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      this.battlefield = createEffects(this, { width: terrain.width * TILE_PX, height: terrain.height * TILE_PX, field, graphics, reducedMotion, minimap: this.minimap.camera })
-      const battlefield = this.battlefield
-      if (battlefield) this.sprites.onUnitPlaced = (id, x, y, visible) => battlefield.unitMoved(id, x, y, visible, this.time.now)
+      // The effects start once the map has been drawn, so the first frame (and the ground in it) comes sooner.
+      const sprites = this.sprites
+      const startEffects = (): void => {
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        const battlefield = createEffects(this, { width: terrain.width * TILE_PX, height: terrain.height * TILE_PX, field, graphics, reducedMotion, minimap: this.minimap.camera })
+        this.battlefield = battlefield
+        if (battlefield) sprites.onUnitPlaced = (id, x, y, visible) => battlefield.unitMoved(id, x, y, visible, this.time.now)
+      }
+      this.game.events.once(Phaser.Core.Events.POST_RENDER, startEffects)
+      // A match left before its first frame never starts them.
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.POST_RENDER, startEffects))
     }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.battlefield?.destroy()

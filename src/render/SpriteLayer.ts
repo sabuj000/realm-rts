@@ -23,6 +23,7 @@ import { statsOf, type Unit } from '../sim/units.ts'
 import type { World } from '../sim/world.ts'
 import { colorOf } from './colors.ts'
 import { TILE_PX } from './coords.ts'
+import { groundScaleOf } from './ground/source.ts'
 import { BANDIT_KINDS, buildingFrame, GRASS_VARIANTS, teamFrame, unitFrame } from './frames.ts'
 import { drawHealthBar } from './healthBar.ts'
 import { buildingStage, facingOf, footprintVisible, isBandit, poseFrame, resourceFrame, spriteVisible, stumpsAfter, unitPose } from './pose.ts'
@@ -211,7 +212,13 @@ export class SpriteLayer {
       }
     }
     rt.endDraw()
-    if (this.groundKey) rt.draw(this.groundKey, 0, 0)
+    if (this.groundKey) {
+      // Stretched over the whole map: a baked picture is already map-sized, a painting is half (PAINT_PX_PER_TILE).
+      const picture = this.scene.make.image({ key: this.groundKey, add: false }).setOrigin(0)
+      picture.setScale(groundScaleOf(picture.width, terrain.width))
+      rt.draw(picture, 0, 0)
+      picture.destroy()
+    }
   }
 
   /** Places each building's images, its bars and selection, rubble where one fell, and its minimap square. */

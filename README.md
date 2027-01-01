@@ -28,7 +28,7 @@ The game opens on its launch page. The first time, a short illustrated story set
 - `?level=3&difficulty=hard` opens a level directly, once it is open.
 - `?seed=2&difficulty=medium` opens free play on a generated map instead, once free play is unlocked.
 
-![Level 1: a town centre, workers gathering at the berry bushes, trees and rocks, with the build panel and minimap](assets/screenshot-play.png)
+![Level 1: real-lit rolling ground, workers at the berry bushes with a worn trail behind them from the town centre, trees and rocks, with the build panel and minimap](assets/screenshot-play.png)
 
 The map starts dark. Unexplored land is black, and land you have explored but can't see right now is greyed out; your units and buildings light up what is around them.
 
