@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import type { GameRecord } from '../../src/game/rewards.ts'
 import {
-  BACKUP_KEY, PROBE_KEY, SAVE_KEY, bestMedal, mergeProgress, emptyProgress, exportPlayer, exportProgress, importPlayer, importProgress, loadProgress, parseProgress, recordResult, saveProgress, starTotal,
+  BACKUP_KEY, PROBE_KEY, SAVE_KEY, bestMedal, mergeProgress, emptyProgress, exportPlayer, exportProgress, importPlayer, importProgress, loadProgress, markStorySeen, parseProgress, recordResult, saveProgress, starTotal,
   type Progress, type Store,
 } from '../../src/save/progress.ts'
 
@@ -195,5 +195,20 @@ describe('player files', () => {
     expect(back).toEqual({ progress: { ...emptyProgress(), levels: { 1: { medium: 1 } } }, game: null })
     expect('error' in importPlayer('{"kind":"realm-rts-player","progress":5}')).toBe(true)
     expect('error' in importPlayer('not json')).toBe(true)
+  })
+
+  it('keeps storySeen only when true, and an old save reads as not seen', () => {
+    const p = parseProgress(JSON.stringify({ ...emptyProgress(), storySeen: true }))
+    expect('error' in p ? null : p.storySeen).toBe(true)
+    const old = parseProgress(JSON.stringify(emptyProgress()))
+    expect('error' in old ? 'x' : old.storySeen).toBeUndefined()
+    const odd = parseProgress(JSON.stringify({ ...emptyProgress(), storySeen: 'yes' }))
+    expect('error' in odd ? 'x' : odd.storySeen).toBeUndefined()
+  })
+
+  it('merging keeps storySeen from either side', () => {
+    expect(mergeProgress(markStorySeen(emptyProgress()), emptyProgress()).storySeen).toBe(true)
+    expect(mergeProgress(emptyProgress(), markStorySeen(emptyProgress())).storySeen).toBe(true)
+    expect(mergeProgress(emptyProgress(), emptyProgress()).storySeen).toBeUndefined()
   })
 })

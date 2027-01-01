@@ -272,6 +272,22 @@ Each section below gives the milestone's goal, what it adds, where it lives, and
 - "Remove from this device" warns when the latest progress isn't online yet.
 - Export leaves the code out, because exported files get shared.
 
+### After 1.0: The launch page and the opening story
+
+**Goal:** the screens before play look like a finished game: a painted launch page, the same backdrop behind every menu, a short opening story, and a theme tune. Inspired by the drama of classic strategy games' openings, with nothing taken from any of them.
+
+- Five wide scenes of the valley (`art/scenes.ts`, new scenery in `art/models/props.ts`), rendered by `npm run scenes` with the same three.js studio as the sprites, and kept as WebP files in `assets/scenes/` (about 40–75 KB each).
+- The backdrop behind every menu, with a slow drift that stops for Simple graphics or reduced motion, and a dark gradient if a picture can't load (`src/ui/backdrop.ts`, `src/ui/theme.css`).
+- The launch page with large buttons, and the campaign list with each level's banner colour and a strip of its real map (`src/ui/levelMenu.ts`, `src/ui/levelLook.ts`, `levelTerrain` in `src/sim/level.ts`).
+- The story: five panels of two lines each (`src/data/story.json`, `src/ui/story.ts`). It plays once per player, and the flag (`storySeen`) is kept with progress, so it travels with the save code.
+- The theme: an original 16-bar tune in D minor turning to F major, written as note names in `src/data/theme.json` and played with Web Audio oscillators (`src/game/theme.ts`, `src/render/music.ts`).
+
+**Decisions made during the build** (the ones most worth knowing):
+- The story never plays by itself when `?level=` or `?seed=` picks the game, or when the browser can't save (it would replay on every visit).
+- The story hears every key first and stops it, so pressing 1 during the story can't start level 1.
+- Turning Sound off on the rewards screen stops the theme at once; it fades out when a level starts.
+- Splitting `levelTerrain` out of the level setup changed no rule, so the rules fingerprint was refreshed without raising the rules version, and saved games still continue.
+
 ## 6. Deploying
 
 ### The game (GitHub Pages)
@@ -329,5 +345,6 @@ These came first, before any feature, and they apply to every change:
 | `npm run check:build` | Confirm the built site's addresses start with `/realm-rts/` |
 | `npm run preview` | Serve the built site |
 | `npm run art` | Render the sprite sheets from the 3D models (a few minutes) |
+| `npm run scenes` | Render the menu and story backdrops from `art/scenes.ts` (about 10 seconds) |
 | `npm run fingerprint` | Update the rules fingerprint after a change to the game's rules |
 | `npm run saves:dev` | Run the save service locally, with saves kept in memory |

@@ -20,6 +20,8 @@ export type CloudSave = {
     readonly achievements: readonly string[]
     readonly banner: string
     readonly buildingStyle: string
+    /** True once the player has seen the opening story; left out until then. Older saves and the service don't need it. */
+    readonly storySeen?: true
   }
   /** The game in progress, gzipped and base64-encoded, or null. */
   readonly game: string | null
@@ -109,11 +111,11 @@ async function gunzip(data: string): Promise<string> {
 
 /** `player`'s save as the service keeps it: no id, code, Graphics or Sound. */
 export async function toCloud(player: Player): Promise<CloudSave> {
-  const { levels, achievements, settings } = player.progress
+  const { levels, achievements, settings, storySeen } = player.progress
   return {
     format: 1,
     name: player.name,
-    progress: { levels, achievements, banner: settings.banner, buildingStyle: settings.buildingStyle },
+    progress: { levels, achievements, banner: settings.banner, buildingStyle: settings.buildingStyle, ...(storySeen ? { storySeen } : {}) },
     game: player.game === null ? null : await gzip(player.game),
     savedAt: player.savedAt,
     gameSavedAt: player.game === null ? null : savedAtOf(player.game),
@@ -122,7 +124,7 @@ export async function toCloud(player: Player): Promise<CloudSave> {
 
 /** The player in an online `save` for `code`, as just received at `now`. Damaged progress counts as none. */
 export async function fromCloud(save: CloudSave, code: string, now: number): Promise<Player> {
-  const parsed = parseProgress(JSON.stringify({ version: 1, levels: save.progress.levels, achievements: save.progress.achievements, settings: { banner: save.progress.banner, buildingStyle: save.progress.buildingStyle } }))
+  const parsed = parseProgress(JSON.stringify({ version: 1, levels: save.progress.levels, achievements: save.progress.achievements, settings: { banner: save.progress.banner, buildingStyle: save.progress.buildingStyle }, storySeen: save.progress.storySeen }))
   const progress = 'error' in parsed ? parseProgress('{"version":1,"levels":{},"achievements":[]}') as Progress : parsed
   let game: string | null = null
   try {

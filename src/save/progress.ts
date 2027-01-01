@@ -49,6 +49,8 @@ export type Progress = {
   /** Ids of earned achievements, in the order they were earned. */
   readonly achievements: readonly string[]
   readonly settings: Settings
+  /** True once this player has seen the opening story; left out (not false) until then, so older saves read the same. */
+  readonly storySeen?: true
 }
 
 /** Just the two methods of `localStorage` this module uses, so tests can pass a fake. */
@@ -119,7 +121,13 @@ export function parseProgress(text: string): Progress | { error: string } {
       graphics: settings.graphics === 'simple' ? 'simple' : DEFAULT_SETTINGS.graphics,
       sound: settings.sound === 'off' ? 'off' : DEFAULT_SETTINGS.sound,
     },
+    ...(data.storySeen === true ? { storySeen: true as const } : {}),
   }
+}
+
+/** `progress` marked as having seen the opening story. */
+export function markStorySeen(progress: Progress): Progress {
+  return { ...progress, storySeen: true }
 }
 
 /**
@@ -170,7 +178,8 @@ export function saveProgress(store: Store | null, progress: Progress): boolean {
 
 /**
  * Both saves in one: the best stars per level and difficulty, every
- * achievement from either (`stored`'s first), and `mine`'s settings. Used
+ * achievement from either (`stored`'s first), `mine`'s settings, and the
+ * story as seen if either has seen it. Used
  * before a write, so a game finished in one tab doesn't erase what another
  * tab saved since this one loaded.
  */
@@ -182,7 +191,8 @@ export function mergeProgress(stored: Progress, mine: Progress): Progress {
     for (const [d, stars] of Object.entries(best) as [Difficulty, 1 | 2 | 3][]) merged[d] = Math.max(merged[d] ?? 0, stars) as 1 | 2 | 3
     levels[n] = merged
   }
-  return { version: 1, levels, achievements: [...new Set([...stored.achievements, ...mine.achievements])], settings: mine.settings }
+  const storySeen = stored.storySeen === true || mine.storySeen === true
+  return { version: 1, levels, achievements: [...new Set([...stored.achievements, ...mine.achievements])], settings: mine.settings, ...(storySeen ? { storySeen: true as const } : {}) }
 }
 
 /**
