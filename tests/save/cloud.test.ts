@@ -91,4 +91,14 @@ describe('final review fixes: cloud', () => {
     expect(await createCloud('https://s', net.fetch).get(old)).toBe('missing')
     expect(net.calls[0]!.url).toMatch(/\/api\/saves\/[0-9a-f]{64}$/)
   })
+
+  it('carries the story-seen flag online and back, and its absence too', async () => {
+    const seen: Player = { ...player, progress: { ...player.progress, storySeen: true } }
+    const there = await toCloud(seen)
+    expect(there.progress.storySeen).toBe(true)
+    expect((await fromCloud(there, code, 5)).progress.storySeen).toBe(true)
+    const unseen = await toCloud(player)
+    expect('storySeen' in unseen.progress).toBe(false)
+    expect((await fromCloud(unseen, code, 5)).progress.storySeen).toBeUndefined()
+  })
 })

@@ -1,0 +1,10 @@
+{
+  "tagline": "Raise the banners. Take back the valley.",
+  "panels": [
+    { "scene": "valley", "lines": ["Long ago, the valley of Larkvale kept its banners on the hill above the river.", "While they flew, the fields were full and the roads were safe."] },
+    { "scene": "burning", "lines": ["Then the Ashen Crown rode in from the east.", "Its raiders burned the hill, and the banners fell one by one into the smoke."] },
+    { "scene": "silence", "lines": ["The valley went quiet.", "Fields turned to weeds, and the last families hid deep in the forest, and waited."] },
+    { "scene": "return", "lines": ["Now the ice is breaking on the river.", "Five homesteaders have come down from the trees with seed, axes and one torn banner."] },
+    { "scene": "rising", "lines": ["Build a town. Raise an army.", "Take back the valley. The banners are waking."] }
+  ]
+}

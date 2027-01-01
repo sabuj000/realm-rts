@@ -49,6 +49,13 @@ describe('the save service', () => {
     expect((await handle(req('GET'), store, 0)).status).toBe(404)
   })
 
+  it('keeps the story-seen flag the game adds, unchanged, with no service update needed', async () => {
+    const store = memoryStore()
+    const seen = { ...save, progress: { ...save.progress, storySeen: true } }
+    expect((await handle(req('PUT', JSON.stringify(seen)), store, 0)).status).toBe(204)
+    expect(await (await handle(req('GET'), store, 0)).json()).toEqual(seen)
+  })
+
   it('rejects a malformed hash with 400', async () => {
     expect((await handle(req('GET', undefined, { hash: 'oak-river' }), memoryStore(), 0)).status).toBe(400)
     expect((await handle(req('GET', undefined, { hash: 'A'.repeat(64) }), memoryStore(), 0)).status).toBe(400)
