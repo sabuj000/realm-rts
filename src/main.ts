@@ -15,7 +15,7 @@ import Phaser from 'phaser'
 import { levelByNumber } from './levels/index.ts'
 import { MapScene, type GameSetup } from './render/MapScene.ts'
 import { freePlayAllowed, levelFromUrl, showBriefing, showLevelMenu, startLevel } from './ui/levelMenu.ts'
-import { exportPlayer, importPlayer, loadProgress, type Store } from './save/progress.ts'
+import { exportPlayer, importPlayer, loadProgress, markStorySeen, saveMerged, type Store } from './save/progress.ts'
 import { addPlayer, changeDevice, choosePlayer, currentPlayer, freshDevice, GAME_FULL_NOTE, loadDevice, playerStore, removePlayer, renamePlayer, saveDevice, setGame, updatePlayer, type Device, type Player } from './save/players.ts'
 import { decodeGame, GAME_DROPPED_NOTE, type SavedGame } from './save/game.ts'
 import type { SaveReason } from './game/autosave.ts'
@@ -27,6 +27,8 @@ import { lookOf } from './game/unlocks.ts'
 import { showRewards, type PlayerPanel } from './ui/rewards.ts'
 import { difficultyFromUrl, showStartMenu } from './ui/startMenu.ts'
 import { createBackdrop, shouldAnimate } from './ui/backdrop.ts'
+import { showStory } from './ui/story.ts'
+import { shouldPlayStory } from './game/story.ts'
 
 /**
  * The seed in the page address (`?seed=123`), if any: the same map again, for
@@ -194,6 +196,13 @@ function resumeSetup(game: SavedGame): GameSetup | null {
   return level ? { ...common, kind: 'level', level } : null
 }
 
+/** Plays the opening story, then puts the launch picture back behind the menus. */
+async function playStory(): Promise<void> {
+  await showStory(gameElement, backdrop, animate)
+  backdrop.show('rising')
+  backdrop.dim(true)
+}
+
 let setup: GameSetup | null = null
 if (seed !== null && freePlayAllowed(loaded.progress, !loaded.canSave)) {
   // A reload of the free play being saved carries it on; any other saved game is replaced only if the player agrees.
@@ -207,6 +216,14 @@ if (seed !== null && freePlayAllowed(loaded.progress, !loaded.canSave)) {
 if (!setup) {
   let level = levelByNumber(startLevel(loaded.progress, levelFromUrl(search), !loaded.canSave) ?? 0)
   if (level && !(await mayReplace(savedGame()))) level = undefined
+  // A new player sees the opening story once, before the launch page; not when the address picked the game.
+  if (!level && shouldPlayStory(loaded.progress, loaded.canSave, level !== undefined)) {
+    await playStory()
+    if (saveMerged(store, markStorySeen(loaded.progress))) {
+      loaded = loadProgress(store)
+      void sync.push(device.save.current!, 'progress')
+    }
+  }
   while (!level && !setup) {
     const game = savedGame()
     const menuLoaded = droppedNote ? { ...loaded, note: droppedNote } : loaded
@@ -223,7 +240,7 @@ if (!setup) {
         loaded = loadProgress(store)
       } else void sync.push(device.save.current!, 'progress')
     } else if (choice.kind === 'story') {
-      // Played in full by the story screen (next change); until then the menu simply shows again.
+      await playStory()
     } else if (choice.kind === 'continue') {
       setup = game && resumeSetup(game)
     } else if (await mayReplace(game)) {
