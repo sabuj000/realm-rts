@@ -1,7 +1,8 @@
 /**
  * Particles: dust kicked up at the feet of walking units (wet earth flecks
  * instead where the ground is mud), sparks where a blow lands, and fire,
- * embers, smoke and a ground glow on each badly damaged building.
+ * embers, smoke and a ground glow on each badly damaged building and on
+ * the fresh ruins of those that fell burning.
  *
  * The rules in `src/game/effects.ts` say where and whether the human may
  * see each one; this only draws them. `share` (0 to 1) scales how many are

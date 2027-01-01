@@ -25,8 +25,12 @@ const BURN_BELOW = 0.5
 const MUD_WETNESS = 0.4
 /** Frames the frame-rate guard judges over. */
 const GUARD_FRAMES = 120
-/** A median frame longer than this (under 40 frames a second) steps the effects down. */
-const SLOW_FRAME_MS = 25
+/**
+ * A median frame longer than this (under 25 frames a second) steps the
+ * effects down. Above a 30 fps frame (33 ms), so a display capped at 30 by
+ * a battery saver keeps its effects.
+ */
+const SLOW_FRAME_MS = 40
 
 /** True when something of `owner`'s at tile position (x, y) may be shown: the same answer as `spriteVisible`. */
 export function trailVisible(world: World, fog: Fog | undefined, owner: number, x: number, y: number): boolean {
@@ -35,10 +39,7 @@ export function trailVisible(world: World, fog: Fog | undefined, owner: number, 
 
 /** True when any tile of building `b` may be shown, as `footprintVisible` answers. */
 function buildingVisible(world: World, fog: Fog, b: Building): boolean {
-  if (world.teams[b.owner] === world.teams[0]) return true
-  const size = buildingStats(b.kind).size
-  for (let y = b.y; y < b.y + size; y++) for (let x = b.x; x < b.x + size; x++) if (canSee(fog, x + 0.5, y + 0.5)) return true
-  return false
+  return world.teams[b.owner] === world.teams[0] || footprintSeen(fog, b)
 }
 
 /** The centre of building `b`, in world pixels. */
@@ -63,11 +64,50 @@ export function hitsBetween(prev: World, next: World, fog: Fog): Hit[] {
   return hits
 }
 
+/** A fire: its building's id, the centre in world pixels, and the footprint's size in tiles. */
+export type Fire = { readonly id: number; readonly x: number; readonly y: number; readonly size: number }
+
+/** True when complete building `b` is below half its hp, so it burns. */
+function isBurning(b: Building): boolean {
+  return isComplete(b) && b.hp < buildingStats(b.kind).hp * BURN_BELOW
+}
+
+/** The fire on building `b`. */
+function fireOf(b: Building): Fire {
+  return { id: b.id, ...centreOf(b), size: buildingStats(b.kind).size }
+}
+
 /** Complete buildings the human can see now that are below half their hp: they smoke and burn. */
-export function burning(world: World, fog: Fog): { readonly id: number; readonly x: number; readonly y: number; readonly size: number }[] {
-  return world.buildings
-    .filter((b) => isComplete(b) && b.hp < buildingStats(b.kind).hp * BURN_BELOW && buildingVisible(world, fog, b))
-    .map((b) => ({ id: b.id, ...centreOf(b), size: buildingStats(b.kind).size }))
+export function burning(world: World, fog: Fog): Fire[] {
+  return world.buildings.filter((b) => isBurning(b) && buildingVisible(world, fog, b)).map(fireOf)
+}
+
+/** How long the ruin of a building that fell while burning keeps smouldering. */
+export const SMOULDER_MS = 20_000
+
+/** A fallen building still smouldering until `untilMs`; `building` is how it stood, for the fog rule. */
+export type Ruin = Fire & { readonly untilMs: number; readonly building: Building; readonly own: boolean }
+
+/** Buildings burning where the human could see them in `prev` that are gone in `next`: their ruins smoulder from `nowMs`. */
+export function fallen(prev: World, next: World, fog: Fog, nowMs: number): Ruin[] {
+  const standing = new Set(next.buildings.map((b) => b.id))
+  return prev.buildings
+    .filter((b) => !standing.has(b.id) && isBurning(b) && buildingVisible(prev, fog, b))
+    .map((b) => ({ ...fireOf(b), untilMs: nowMs + SMOULDER_MS, building: b, own: prev.teams[b.owner] === prev.teams[0] }))
+}
+
+/** The ruins still smouldering at `nowMs` that the human can see now (their own always). */
+export function smouldering(ruins: readonly Ruin[], fog: Fog, nowMs: number): Fire[] {
+  return ruins
+    .filter((r) => r.untilMs > nowMs && (r.own || footprintSeen(fog, r.building)))
+    .map((r) => ({ id: r.id, x: r.x, y: r.y, size: r.size }))
+}
+
+/** True when any tile of `b`'s footprint is in sight now. */
+function footprintSeen(fog: Fog, b: Building): boolean {
+  const size = buildingStats(b.kind).size
+  for (let y = b.y; y < b.y + size; y++) for (let x = b.x; x < b.x + size; x++) if (canSee(fog, x + 0.5, y + 0.5)) return true
+  return false
 }
 
 /**
@@ -80,6 +120,46 @@ export function trailPoints(from: { x: number; y: number }, to: { x: number; y: 
   const points: { x: number; y: number }[] = []
   for (let d = spacingPx; d <= length + 1e-9; d += spacingPx) points.push({ x: from.x + (dx * d) / length, y: from.y + (dy * d) / length })
   return points
+}
+
+/** Pixels between prints. */
+const PRINT_SPACING_PX = 4
+/** A jump longer than this in one step (unstacking, a unit seen again) leaves no trail. */
+const MAX_STEP_PX = 48
+
+/**
+ * Where each unit's trail pen rests, and where its next prints go. A unit
+ * the human can't see is forgotten, so it never draws a trail across ground
+ * it crossed unseen; a jump longer than 48 px starts the pen afresh.
+ */
+export class TrailPen {
+  private readonly last = new Map<number, { x: number; y: number }>()
+  /** Direction of the last move that printed, in degrees (for the prints' angle). */
+  angle = 0
+
+  /** Unit `id` is now at (x, y) in world pixels, seen or not: the print points it laid, 4 px apart. */
+  move(id: number, x: number, y: number, visible: boolean): { x: number; y: number }[] {
+    if (!visible) {
+      this.last.delete(id)
+      return []
+    }
+    const prev = this.last.get(id)
+    if (!prev || Math.hypot(x - prev.x, y - prev.y) > MAX_STEP_PX) {
+      this.last.set(id, { x, y })
+      return []
+    }
+    const points = trailPoints(prev, { x, y }, PRINT_SPACING_PX)
+    if (points.length === 0) return points
+    this.angle = (Math.atan2(y - prev.y, x - prev.x) * 180) / Math.PI
+    // Keep the leftover under a full step, so slow walkers still print.
+    this.last.set(id, points[points.length - 1]!)
+    return points
+  }
+
+  /** Forgets units that are gone. */
+  keepOnly(alive: ReadonlySet<number>): void {
+    for (const id of this.last.keys()) if (!alive.has(id)) this.last.delete(id)
+  }
 }
 
 /** True where the ground at world pixel (xPx, yPx) is wet enough to be mud. */
@@ -96,7 +176,7 @@ export type Tier = 0 | 1 | 2 | 3 | 4
 
 /**
  * The tier after looking at the recent frame times (ms): one step down when
- * the median of the last 120 frames is over 25 ms, otherwise unchanged. It
+ * the median of the last 120 frames is over 40 ms, otherwise unchanged. It
  * never steps back up within a match, so effects don't flicker on and off.
  */
 export function nextTier(tier: Tier, frameMs: readonly number[]): Tier {

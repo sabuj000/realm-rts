@@ -1,6 +1,6 @@
 // Tests for the battlefield effect rules: what happens, where, whether the human may see it, and what is on.
 import { describe, it, expect } from 'vitest'
-import { burning, effectsOn, hitsBetween, isMuddy, nextTier, trailPoints, trailVisible, type Tier } from '../../src/game/effects.ts'
+import { burning, effectsOn, fallen, hitsBetween, isMuddy, nextTier, SMOULDER_MS, smouldering, trailPoints, TrailPen, trailVisible, type Tier } from '../../src/game/effects.ts'
 import { createFog, type Fog } from '../../src/game/fog.ts'
 import { levelByNumber } from '../../src/levels/index.ts'
 import { createLevelWorld } from '../../src/sim/level.ts'
@@ -81,6 +81,41 @@ describe('burning', () => {
   })
 })
 
+describe('smouldering ruins', () => {
+  const without = (w: World, id: number): World => ({ ...w, buildings: w.buildings.filter((b) => b.id !== id) })
+
+  it('fallen lists a visible burning building that collapsed, to smoulder until now + SMOULDER_MS; not one that was not burning', () => {
+    const w = level3()
+    const fog = createFog(w)
+    const town = w.buildings.find((b) => b.kind === 'townCenter')!
+    const house = w.buildings.find((b) => b.kind === 'house')!
+    let before = buildingChanged(w, town.id, { hp: 10 })
+    before = buildingChanged(before, house.id, { hp: Math.floor(buildingStats(house.kind).hp * 0.6) })
+    const after = without(without(before, town.id), house.id)
+    const ruins = fallen(before, after, fog, 1000)
+    expect(ruins.map((r) => r.id)).toEqual([town.id])
+    expect(ruins[0]!.untilMs).toBe(1000 + SMOULDER_MS)
+    const size = buildingStats(town.kind).size
+    expect(smouldering(ruins, fog, 1000 + SMOULDER_MS - 1)).toEqual([{ id: town.id, x: (town.x + size / 2) * 32, y: (town.y + size / 2) * 32, size }])
+    expect(smouldering(ruins, fog, 1000 + SMOULDER_MS)).toEqual([])
+  })
+
+  it('an enemy building collapsing in the fog leaves no ruin fire, and a ruin whose place is fogged again stops showing', () => {
+    const w = level3()
+    const fog = createFog(w)
+    const camp = w.buildings.find((b) => b.owner === 1)!
+    const before = buildingChanged(w, camp.id, { hp: 1 })
+    expect(fallen(before, without(before, camp.id), fog, 0)).toEqual([])
+    // Seen when it fell, then the human's scouts left.
+    const size = buildingStats(camp.kind).size
+    for (let y = camp.y; y < camp.y + size; y++) for (let x = camp.x; x < camp.x + size; x++) fog.visible[y * fog.width + x] = 1
+    const ruins = fallen(before, without(before, camp.id), fog, 0)
+    expect(ruins).toHaveLength(1)
+    for (let y = camp.y; y < camp.y + size; y++) for (let x = camp.x; x < camp.x + size; x++) explore(fog, x, y)
+    expect(smouldering(ruins, fog, 10)).toEqual([])
+  })
+})
+
 describe('trails', () => {
   it('trailPoints spaces points 4 px apart and returns none for a move under 4 px', () => {
     expect(trailPoints({ x: 0, y: 0 }, { x: 3, y: 0 }, 4)).toEqual([])
@@ -98,6 +133,38 @@ describe('trails', () => {
   })
 })
 
+describe('TrailPen', () => {
+  it('prints 4 px apart along a walk and keeps the leftover, so a slow walker still prints', () => {
+    const pen = new TrailPen()
+    expect(pen.move(1, 0, 0, true)).toEqual([])
+    expect(pen.move(1, 10, 0, true)).toEqual([{ x: 4, y: 0 }, { x: 8, y: 0 }])
+    expect(pen.move(1, 11, 0, true)).toEqual([])
+    expect(pen.move(1, 12, 0, true)).toEqual([{ x: 12, y: 0 }])
+  })
+
+  it('a unit that goes out of sight and is seen again far away leaves no trail across the fog', () => {
+    const pen = new TrailPen()
+    pen.move(1, 0, 0, true)
+    expect(pen.move(1, 20, 0, false)).toEqual([])
+    expect(pen.move(1, 40, 0, true)).toEqual([]) // seen again: starts afresh
+    expect(pen.move(1, 44, 0, true)).toEqual([{ x: 44, y: 0 }])
+  })
+
+  it('a jump longer than 48 px in one step (unstacking, a teleport) leaves no trail', () => {
+    const pen = new TrailPen()
+    pen.move(1, 0, 0, true)
+    expect(pen.move(1, 49, 0, true)).toEqual([])
+    expect(pen.move(1, 53, 0, true)).toEqual([{ x: 53, y: 0 }])
+  })
+
+  it('keepOnly forgets units that are gone', () => {
+    const pen = new TrailPen()
+    pen.move(1, 0, 0, true)
+    pen.keepOnly(new Set([2]))
+    expect(pen.move(1, 8, 0, true)).toEqual([])
+  })
+})
+
 describe('isMuddy', () => {
   it('isMuddy is true beside water and false 5 tiles inland', () => {
     const tiles = new Uint8Array(16 * 16).fill(Tile.Grass)
@@ -112,13 +179,18 @@ describe('frame-rate tiers', () => {
   const frames = (n: number, ms: number): number[] => new Array<number>(n).fill(ms)
 
   it('nextTier steps down one on slow frames and never steps up on fast ones', () => {
-    expect(nextTier(0, frames(120, 40))).toBe(1)
-    expect(nextTier(3, frames(120, 40))).toBe(4)
-    expect(nextTier(4, frames(120, 40))).toBe(4)
+    expect(nextTier(0, frames(120, 50))).toBe(1)
+    expect(nextTier(3, frames(120, 50))).toBe(4)
+    expect(nextTier(4, frames(120, 50))).toBe(4)
     expect(nextTier(2, frames(120, 10))).toBe(2)
-    expect(nextTier(0, frames(120, 25))).toBe(0) // at the line is not above it
+    expect(nextTier(0, frames(120, 40))).toBe(0) // at the line is not above it
     // The median decides: a few spikes don't.
     expect(nextTier(0, [...frames(100, 16), ...frames(20, 200)])).toBe(0)
+  })
+
+  it('a display capped at 30 frames a second (battery saver) is not a slow machine: the effects stay on', () => {
+    expect(nextTier(0, frames(120, 1000 / 30))).toBe(0)
+    expect(nextTier(0, [...frames(60, 33), ...frames(60, 34)])).toBe(0)
   })
 
   it('nextTier waits for 120 frames before judging', () => {

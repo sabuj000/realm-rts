@@ -9,7 +9,7 @@
  * the match. Nothing here exists under Simple graphics.
  */
 import type Phaser from 'phaser'
-import { burning, effectsOn, hitsBetween, isMuddy, nextTier, type EffectsOn, type Tier } from '../../game/effects.ts'
+import { burning, effectsOn, fallen, hitsBetween, isMuddy, nextTier, smouldering, type EffectsOn, type Ruin, type Tier } from '../../game/effects.ts'
 import type { Fog } from '../../game/fog.ts'
 import type { Graphics } from '../../save/progress.ts'
 import type { World } from '../../sim/world.ts'
@@ -44,6 +44,8 @@ export class Effects {
   private readonly atmosphere: Atmosphere
   private readonly grading: Grading
   private readonly frames: number[] = []
+  /** Buildings that fell while burning, smouldering for a while. */
+  private ruins: Ruin[] = []
   private tier: Tier = 0
   private on: EffectsOn
 
@@ -88,12 +90,14 @@ export class Effects {
   /**
    * Called every frame with the world before and after any ticks this frame
    * (the same object when none ran): sparks where blows landed, fires on
-   * badly damaged buildings, drifting mist, fading tracks and the guard.
+   * badly damaged buildings and the fresh ruins of ones that fell burning, drifting mist, fading tracks and the guard.
    */
   frame(prev: World, next: World, fog: Fog | undefined, deltaMs: number, timeMs: number): void {
     if (prev !== next && fog) {
       this.particles.hits(hitsBetween(prev, next, fog))
-      this.particles.burning(burning(next, fog))
+      // A ruin keeps its building's id, so its fire carries on without a break, then dies down.
+      this.ruins = [...this.ruins.filter((r) => r.untilMs > timeMs), ...fallen(prev, next, fog, timeMs)]
+      this.particles.burning([...burning(next, fog), ...smouldering(this.ruins, fog, timeMs)])
       const alive = new Set(next.units.map((u) => u.id))
       this.tracks.keepOnly(alive)
       this.particles.frame(timeMs, alive)

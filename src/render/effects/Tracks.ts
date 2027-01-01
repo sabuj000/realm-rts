@@ -5,13 +5,9 @@
  * is gone in about a minute and long matches never grow black roads.
  */
 import type Phaser from 'phaser'
-import { trailPoints } from '../../game/effects.ts'
+import { TrailPen } from '../../game/effects.ts'
 import { FX } from './textures.ts'
 
-/** Pixels between prints. */
-const SPACING_PX = 4
-/** A jump longer than this in one frame (unstacking, a unit seen again) leaves no trail. */
-const MAX_STEP_PX = 48
 /** How often the trails fade, and by how much: an unwalked trail keeps about 14% after a minute. */
 const FADE_EVERY_MS = 5000
 const FADE_ALPHA = 0.15
@@ -27,7 +23,7 @@ export class Tracks {
   /** The map-sized texture the prints are pressed into. */
   readonly texture: Phaser.GameObjects.RenderTexture
   private readonly eraser: Phaser.GameObjects.Image
-  private readonly last = new Map<number, { x: number; y: number }>()
+  private readonly pen = new TrailPen()
   private lastFade: number | null = null
 
   /** Adds an empty trail texture of `width`×`height` world pixels to `scene`. */
@@ -43,32 +39,15 @@ export class Tracks {
    * it crossed unseen. Returns the print points laid this time.
    */
   moved(id: number, x: number, y: number, visible: boolean, muddy: (x: number, y: number) => boolean): readonly { x: number; y: number }[] {
-    if (!visible) {
-      this.last.delete(id)
-      return []
-    }
-    const prev = this.last.get(id)
-    if (!prev) {
-      this.last.set(id, { x, y })
-      return []
-    }
-    const step = Math.hypot(x - prev.x, y - prev.y)
-    if (step > MAX_STEP_PX) {
-      this.last.set(id, { x, y })
-      return []
-    }
-    const points = trailPoints(prev, { x, y }, SPACING_PX)
-    if (points.length === 0) return points
-    const angle = (Math.atan2(y - prev.y, x - prev.x) * 180) / Math.PI
+    const points = this.pen.move(id, x, y, visible)
+    const angle = this.pen.angle
     for (const p of points) this.texture.stamp(FX.soft, undefined, p.x, p.y, { ...(muddy(p.x, p.y) ? MUD_PRINT : PRINT), angle })
-    // Keep the leftover under a full step, so slow walkers still print.
-    this.last.set(id, points[points.length - 1]!)
     return points
   }
 
   /** Forgets units that are gone. */
   keepOnly(alive: ReadonlySet<number>): void {
-    for (const id of this.last.keys()) if (!alive.has(id)) this.last.delete(id)
+    this.pen.keepOnly(alive)
   }
 
   /**
