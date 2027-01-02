@@ -13,7 +13,7 @@
  * braces over pale plaster.
  */
 import * as THREE from 'three'
-import { mat, mesh, teamPart, TEAM_GREY, type Model } from '../scene.ts'
+import { mat, metal, mesh, teamPart, TEAM_GREY, type Model } from '../scene.ts'
 import { at, group, hashOf, seeded } from '../rig.ts'
 import type { BuildingKind } from '../../src/sim/buildings.ts'
 import type { BuildingStyle } from '../../src/game/unlocks.ts'
@@ -37,6 +37,8 @@ const CROP_RIPE = 0xc9a640
 const STRAW = 0xd9bf6a
 const ROCK = 0x7d7a74
 const DARK = 0x15110d
+/** Worked iron: the ram's head and the anvil. */
+const IRON = 0x6f767e
 
 /** A box `w`×`h`×`d` with its base centred at (`x`, `y`, `z`). */
 function box(w: number, h: number, d: number, color: number, x: number, y: number, z: number): THREE.Mesh {
@@ -313,9 +315,9 @@ function body(kind: BuildingKind, style: BuildingStyle, size: number, stage: str
         ...[-1, 1].flatMap((side) => [-1, 1].map((end) => at(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 14), mat(WOOD)).rotateZ(Math.PI / 2), 0.75 + side * 0.32, 0.2, z + 0.2 + end * 0.3))),
         box(0.56, 0.05, 0.8, WOOD_LIGHT, 0.75, 0.2, z + 0.2),
         at(mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.2, 8), mat(WOOD_LIGHT)).rotateX(Math.PI / 2), 0.75, 0.42, z + 0.35),
-        at(mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.18, 8), mat(STONE_DARK)).rotateX(Math.PI / 2), 0.75, 0.42, z + 1.0),
+        at(mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.18, 8), metal(IRON)).rotateX(Math.PI / 2), 0.75, 0.42, z + 1.0), // the iron head
         // An anvil and a stack of planks by the hall.
-        box(0.2, 0.12, 0.1, STONE_DARK, -0.4, 0, z + 0.55), box(0.28, 0.05, 0.12, DARK, -0.4, 0.12, z + 0.55),
+        box(0.2, 0.12, 0.1, STONE_DARK, -0.4, 0, z + 0.55), at(mesh(new THREE.BoxGeometry(0.28, 0.05, 0.12), metal(IRON)), -0.4, 0.145, z + 0.55), // the anvil's iron face
         box(0.5, 0.12, 0.25, WOOD_LIGHT, -1.05, 0, z + 0.5),
       )
     case 'raiderCamp': {

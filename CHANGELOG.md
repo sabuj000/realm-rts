@@ -4,6 +4,7 @@ Changes that players notice, newest first.
 
 ## Unreleased
 
+- Epic visuals: real-lit ground with hills, wet shores and shining water; tracks, dust, mud, sparks, fire and smoke; a thin mist with sun beams and a warm colour grade; glossy metal and soft contact shadows on units and buildings. Effects step down on slow machines and respect reduced motion. Simple graphics is unchanged.
 - A painted launch page and menus, an opening story, and a menu theme.
 - The game is now called **Bannerwake**. "Realm RTS" was its working title. Web addresses and saves are unchanged.
 - Several players on one device, autosave with Continue, and save codes that bring a player's game to another device. The saves are kept by a small service of the game's own on Vercel, under a fingerprint of the code; there are no accounts. See "Saves and privacy" in the README.

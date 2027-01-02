@@ -23,6 +23,7 @@ import { statsOf, type Unit } from '../sim/units.ts'
 import type { World } from '../sim/world.ts'
 import { colorOf } from './colors.ts'
 import { TILE_PX } from './coords.ts'
+import { groundScaleOf } from './ground/source.ts'
 import { BANDIT_KINDS, buildingFrame, GRASS_VARIANTS, teamFrame, unitFrame } from './frames.ts'
 import { drawHealthBar } from './healthBar.ts'
 import { buildingStage, facingOf, footprintVisible, isBandit, poseFrame, resourceFrame, spriteVisible, stumpsAfter, unitPose } from './pose.ts'
@@ -69,6 +70,11 @@ export class SpriteLayer {
   resourceRebuilds = 0
   /** Times the ground was drawn, as for the Simple ground. */
   groundDraws = 0
+  /**
+   * Told where each unit is drawn every frame (its feet, in world pixels), or that it is hidden
+   * (`visible` false): the battlefield effects press tracks from it. Null when nothing listens.
+   */
+  onUnitPlaced: ((id: number, x: number, y: number, visible: boolean) => void) | null = null
   /** The units and buildings drawn this frame, for clicks to pick from. */
   pickables: Pickable[] = []
   /** Everything that stands on the map, sorted by depth; the minimap camera ignores it. */
@@ -94,9 +100,16 @@ export class SpriteLayer {
   private readonly buildings = new Map<number, BuildingSprite>()
   private rubble: { readonly image: Phaser.GameObjects.Image; readonly since: number; readonly rect: { x: number; y: number; w: number; h: number }; readonly owner: number }[] = []
   private readonly unitFrames: Phaser.Textures.Texture
+  /** The whole map's ground texture, or null to stamp painted tiles. */
+  private readonly groundKey: string | null
 
-  /** Adds the layer to `scene`; `palette` colours each player and `style` is how the human's buildings look. */
-  constructor(scene: Phaser.Scene, palette: readonly number[], style: BuildingStyle) {
+  /**
+   * Adds the layer to `scene`; `palette` colours each player and `style` is how the human's buildings look.
+   * `groundKey` names a ready texture of the whole map's ground (see `ground/source.ts`); without one the
+   * ground is stamped from the painted tiles, as in 1.0.
+   */
+  constructor(scene: Phaser.Scene, palette: readonly number[], style: BuildingStyle, groundKey: string | null = null) {
+    this.groundKey = groundKey
     this.scene = scene
     this.palette = palette
     this.style = style
@@ -175,7 +188,10 @@ export class SpriteLayer {
     }
   }
 
-  /** Stamps every tile's ground into one texture, and the minimap's resource colours. */
+  /**
+   * Draws the ground into one texture, and the minimap's resource colours. With a ground texture it is
+   * drawn whole: it shows the starting land, and cleared forest keeps its floor under the stumps.
+   */
   private drawGround(terrain: Terrain): void {
     this.groundDraws++
     this.ground ??= this.scene.add.renderTexture(0, 0, terrain.width * TILE_PX, terrain.height * TILE_PX).setOrigin(0).setDepth(GROUND_DEPTH)
@@ -190,12 +206,19 @@ export class SpriteLayer {
         if (tile === Tile.Water) frame = `water/${Number(land(x, y - 1)) | (Number(land(x + 1, y)) << 1) | (Number(land(x, y + 1)) << 2) | (Number(land(x - 1, y)) << 3)}`
         else if (tile === Tile.Forest) frame = 'forest-floor'
         else frame = `grass/${(x * 7 + y * 13 + ((x * y) % 5)) % GRASS_VARIANTS}`
-        rt.batchDrawFrame('nature', frame, x * TILE_PX, y * TILE_PX)
+        if (!this.groundKey) rt.batchDrawFrame('nature', frame, x * TILE_PX, y * TILE_PX)
         const mark = MINIMAP_TILE[tile]
         if (mark !== undefined) g.fillStyle(mark).fillRect(x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX)
       }
     }
     rt.endDraw()
+    if (this.groundKey) {
+      // Stretched over the whole map: a baked picture is already map-sized, a painting is half (PAINT_PX_PER_TILE).
+      const picture = this.scene.make.image({ key: this.groundKey, add: false }).setOrigin(0)
+      picture.setScale(groundScaleOf(picture.width, terrain.width))
+      rt.draw(picture, 0, 0)
+      picture.destroy()
+    }
   }
 
   /** Places each building's images, its bars and selection, rubble where one fell, and its minimap square. */
@@ -330,6 +353,7 @@ export class SpriteLayer {
       if (visible.has(id)) continue
       sprite.base.setVisible(false)
       sprite.team.setVisible(false)
+      this.onUnitPlaced?.(id, 0, 0, false)
     }
     this.dying = this.dying.filter((d) => {
       const age = timeMs - d.since
@@ -393,5 +417,6 @@ export class SpriteLayer {
     }
     sprite.base.setPosition(x, y).setVisible(true).setDepth(y + (id % 997) * 1e-4)
     sprite.team.setPosition(x, y).setVisible(true).setDepth(sprite.base.depth + TEAM_OFFSET)
+    this.onUnitPlaced?.(id, x, y, true)
   }
 }

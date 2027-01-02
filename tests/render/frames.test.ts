@@ -73,8 +73,8 @@ describe('building sprites', () => {
       const size = buildingStats(name.split('/')[0] as BuildingKind).size * 32
       const w = frames.get(name)!.frame.w
       expect(w, name).toBeGreaterThanOrEqual(size - 6)
-      // A tall building on a small footprint (the tower) casts the widest shadow beyond its footprint.
-      expect(w, name).toBeLessThanOrEqual(size + 24)
+      // Tall parts (the tower, the workshop's shed) cast shadows beyond the footprint: at most a tile under the 48° sun.
+      expect(w, name).toBeLessThanOrEqual(size + 32)
     }
   })
 })

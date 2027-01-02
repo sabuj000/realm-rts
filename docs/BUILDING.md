@@ -288,6 +288,26 @@ Each section below gives the milestone's goal, what it adds, where it lives, and
 - Turning Sound off on the rewards screen stops the theme at once; it fades out when a level starts.
 - Splitting `levelTerrain` out of the level setup changed no rule, so the rules fingerprint was refreshed without raising the rules version, and saved games still continue.
 
+### After 1.0: Epic visuals
+
+**Goal:** a match looks as real as the launch page: land with hills, wet shores and shining water; tracks, dust, sparks, fire and smoke; a thin mist with sun beams; one colour grade; and units with glossy metal and soft contact shadows. The game stays 2D and fast; Simple graphics is unchanged.
+
+- One pure ground model (`src/render/ground/model.ts`) turns a map and its seed into height, colour and wetness, with one shared sun (`SUN`, 48° up). Two renderers use it:
+  - `npm run grounds` (`art/groundBake.ts`, `scripts/grounds.ts`) renders each campaign level's ground in real 3D: a mesh of the land, the physical sky as light, sun shadows, a roughness map so wet ground shines and dry ground stays matte, and a rippled, clear-coated water sheet. It writes `assets/grounds/level-NN.webp` at 32 px per tile, each under 450 KB.
+  - Free play has random maps, and three.js is not shipped in the game, so the same model is painted in plain JavaScript (`src/render/ground/paint.ts`) with the same sun, at 16 px per tile and stretched over the map. A level whose picture fails to load is painted too (`src/render/ground/source.ts`).
+- The effects (`src/render/effects/`) follow pure rules in `src/game/effects.ts`: where blows land, which buildings burn (complete ones below half hp, and for 20 s the ruins of those that fall), where the ground is mud, and whether the human side may see it. They use the fog rule the sprites and sounds use, so no effect gives away a hidden move.
+- Tracks are printed into one map-sized texture and fade over about a minute, so long matches never grow black roads.
+- A frame-rate guard watches the last 120 frames. When the median frame is slower than 40 ms (under 25 frames a second, so a display capped at 30 by a battery saver keeps everything), it turns off bloom, then mist and beams, then grading, then half the particles. It never turns them back on in the same match.
+- Reduced motion keeps only the still effects: grading, tracks and a steady fire glow.
+- The sprite studio (`art/scene.ts`) now uses physical materials lit by the same sky and sun as the ground, with `metal()` for helmets, blades, shield bosses and iron fittings, and a soft contact pool under every model.
+
+**Decisions made during the build** (the ones most worth knowing):
+- The sun moved from 40° to 48°: lower, and the sprites' shadows ran out of their frames. Shadows that still reach a frame's edge fade over its last 8 pixels.
+- The cast shadow was lightened so that, where it overlaps the contact pool, the two stay below the alpha at which a pixel can be clicked.
+- The tracks fade by the clock, not by adding up frame times: Phaser caps each frame's time, so on a slow machine summed frame times fall behind.
+- Motion blur was left out on purpose: it smears units in a game that is mostly panning.
+- A 64×64 free-play map must show its ground within 1.5 s of the match starting. Painting it at full size took 1.8–2.6 s in headless Chromium. Three changes brought it to about 0.6 s: painting at half resolution (it looks the same once smoothed), each noise layer remembering its last cell, and setting up the effects after the first frame.
+
 ## 6. Deploying
 
 ### The game (GitHub Pages)
@@ -346,5 +366,6 @@ These came first, before any feature, and they apply to every change:
 | `npm run preview` | Serve the built site |
 | `npm run art` | Render the sprite sheets from the 3D models (a few minutes) |
 | `npm run scenes` | Render the menu and story backdrops from `art/scenes.ts` (about 10 seconds) |
+| `npm run grounds` | Bake each campaign level's real-lit ground into `assets/grounds/` (about a minute; add level numbers to bake only those) |
 | `npm run fingerprint` | Update the rules fingerprint after a change to the game's rules |
 | `npm run saves:dev` | Run the save service locally, with saves kept in memory |
