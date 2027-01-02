@@ -225,7 +225,10 @@ export class Hud {
     this.panel = el('div', 'hud-panel')
     this.message = el('div', 'hud-message')
     this.message.setAttribute('role', 'status') // read out by screen readers
-    this.root.append(bar, this.panel, this.message)
+    // The bar, the goal and the message stack in one column, so each starts below the one above however many rows it wraps to.
+    const top = el('div', 'hud-top')
+    top.append(bar)
+    this.root.append(top, this.panel)
     this.goal = null
     if (goal) {
       const box = el('div', 'hud-goal')
@@ -239,9 +242,10 @@ export class Hud {
         box.append(button)
       }
       this.goal = { progress, hint, mode: goal.hints }
-      this.root.append(box)
+      top.append(box)
       this.showHint()
     }
+    top.append(this.message)
     parent.append(this.root)
   }
 
