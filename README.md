@@ -23,7 +23,7 @@ Then open the address Vite prints (usually http://localhost:5173/realm-rts/).
 
 The game opens on its launch page. The first time, a short illustrated story sets the scene: the valley of Larkvale lost its banners to the Ashen Crown, and five homesteaders have come back to raise them. Skip it with Esc, or watch it again later with **Watch the story** (S). The game also plays a short theme of its own on the menus, which follows the Sound setting.
 
-**Campaign** opens ten levels, each with a short story and one goal, from gathering your first resources to a final battle. Pick a level, then a difficulty (Beginner shows hints; Medium shows them when you press I; Hard shows none). Level 1 is open from the start, and winning a level opens the next.
+**Campaign** opens ten levels, each with a short story and one goal, from gathering your first resources to a final battle. Pick a level, then a difficulty (Beginner shows hints, and I hides them; Medium shows them when you press I; Hard shows none). Press O, or the − button, to fold the goal panel down to the goal and its progress. Level 1 is open from the start, and winning a level opens the next.
 
 - `?level=3&difficulty=hard` opens a level directly, once it is open.
 - `?seed=2&difficulty=medium` opens free play on a generated map instead, once free play is unlocked.

@@ -52,6 +52,7 @@ import { goalHeadline } from '../game/objectives.ts'
 import { settingsOf } from '../sim/difficulty.ts'
 import { fogFrom, type SavedGame } from '../save/game.ts'
 import { GAME_RULES_VERSION } from '../save/rules.ts'
+import { loadGoalFolded, saveGoalFolded } from '../save/hudPrefs.ts'
 import { createAutosave, type SaveReason } from '../game/autosave.ts'
 
 /** Map size in tiles for the prototype. */
@@ -274,7 +275,8 @@ export class MapScene extends Phaser.Scene {
         if (this.selectedBuilding !== null) this.session.issue({ type: 'cancelTrain', player: HUMAN, buildingId: this.selectedBuilding, index })
       },
       toggleSound: () => this.toggleSound(),
-    }, setup.kind === 'level' ? { headline: goalHeadline(setup.level.goal), hint: setup.level.hint, hints: settingsOf(setup.difficulty).hints } : null)
+      goalFolded: (folded) => saveGoalFolded(this.setup.store, folded),
+    }, setup.kind === 'level' ? { headline: goalHeadline(setup.level.goal), hint: setup.level.hint, hints: settingsOf(setup.difficulty).hints, folded: loadGoalFolded(setup.store) } : null)
     // Why progress won't be saved (blocked storage, or a newer version's save), said once at the start.
     if (setup.kind === 'level' && setup.loaded.note) this.hud.showMessage(setup.loaded.note)
     if (graphics !== chosen) this.hud.showMessage(this.canTint() ? FALLBACK_MESSAGE : NO_WEBGL_MESSAGE)
@@ -609,6 +611,10 @@ export class MapScene extends Phaser.Scene {
     const plain = !event.ctrlKey && !event.altKey && !event.metaKey
     if (event.code === 'KeyI' && plain) {
       this.hud.toggleHint()
+      return
+    }
+    if (event.code === 'KeyO' && plain) {
+      this.hud.toggleGoal()
       return
     }
     if (plain && this.selectedBuilding !== null) {

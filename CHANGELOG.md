@@ -4,6 +4,7 @@ Changes that players notice, newest first.
 
 ## Unreleased
 
+- The goal panel folds down to the goal and its progress: press O or its − button, and the game remembers your choice on this device. On Beginner, I now hides the hint too. A link to the game now shows a picture and a description when shared.
 - The HUD fits phones and tablets. The resource bar wraps onto a second row instead of running off the screen, the goal panel always sits below it, and messages appear under the goal. On a phone the Build panel sits above the minimap in rows, and when space runs out the goal panel scrolls instead of being covered.
 - Clearer goals and stars. The level 1 goal says "Gathered" and ticks off each resource, so it no longer looks like it disagrees with the stores. The result screen says which stars you earned and which you missed, and by how much. The hints for levels 3 and 7 to 10 now say which age a building or unit needs, and level 7's hint no longer suggests towers, which its bonus star rules out.
 - Epic visuals: real-lit ground with hills, wet shores and shining water; tracks, dust, mud, sparks, fire and smoke; a thin mist with sun beams and a warm colour grade; glossy metal and soft contact shadows on units and buildings. Effects step down on slow machines and respect reduced motion. Simple graphics is unchanged.

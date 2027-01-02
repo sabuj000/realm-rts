@@ -27,3 +27,5 @@ Every file in `assets/` must be listed here, with its author, where it came from
 | `grounds/level-08.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
 | `grounds/level-09.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
 | `grounds/level-10.webp` | Bannerwake contributors | rendered by `npm run grounds` from `art/groundBake.ts` | CC-BY-4.0 |
+
+Outside `assets/`: `public/social-card.jpg`, the picture a shared link shows, is a screenshot of this game's launch page by Bannerwake contributors, CC-BY-4.0.
