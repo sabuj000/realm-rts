@@ -6,7 +6,7 @@
     "The Thornback bandits have made camp in the far corner of the valley. Their raiders will come for Larkvale again and again.",
     "Keep your town standing through five raids. Towers shoot at raiders from behind your workers, and soldiers can meet them in the field."
   ],
-  "hint": "Build towers (T) near your town center, and keep training spearmen. Gather a group and press A to attack-move toward raiders.",
+  "hint": "Keep training spearmen and gather them into a group, then press A to attack-move toward raiders. Towers (T) need the Kingdom age: select the town center and press Z to advance.",
   "victory": "Five raids broken. The Thornbacks think twice before coming back.",
   "defeat": "The raiders burned Larkvale to the ground.",
   "seed": 303,

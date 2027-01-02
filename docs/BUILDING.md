@@ -86,7 +86,7 @@ These rules are in [`CLAUDE.md`](../CLAUDE.md) and [`CONTRIBUTING.md`](../CONTRI
 - **Tests come first.** Every feature starts with a test that fails. `npm run check` runs the typecheck, lint, tests and credits check, and it must pass before every pull request.
 - **Exact dependency versions,** with `package-lock.json` committed (and `server/package-lock.json` for the save service).
 - **Comments:** a header in every file, a doc comment on every export, and *why* comments only where a line isn't obvious.
-- **The rules fingerprint.** `npm run fingerprint` hashes every file the simulation plays by. A test fails when the rules change without a new rules version, so an old saved game is never resumed under new rules.
+- **The rules fingerprint.** `npm run fingerprint` hashes every file the simulation plays by. A test fails when the rules change without a new rules version, so an old saved game is never resumed under new rules. A level's wording (title, story, hint, victory and defeat text) is left out, since the simulation never reads it: rewording a hint keeps saved games playable.
 
 ## 4. The working method
 

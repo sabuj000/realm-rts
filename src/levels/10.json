@@ -6,7 +6,7 @@
     "The Ashen Crown's capital stands on the far side of the valley, behind towers and barracks.",
     "This is the last battle. Break through and destroy their town center."
   ],
-  "hint": "Siege rams from the workshop hit buildings hard but cannot fight soldiers. Send them in with an escort.",
+  "hint": "Siege rams from the workshop hit buildings hard but cannot fight soldiers. Send them in with an escort. The workshop needs the Empire age: advance again at the town center first.",
   "victory": "The Ashen capital has fallen. The valley is at peace, and Larkvale's name is known in every hall.",
   "defeat": "Larkvale has fallen.",
   "seed": 1010,

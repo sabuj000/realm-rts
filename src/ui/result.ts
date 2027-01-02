@@ -9,7 +9,7 @@ import type { Difficulty } from '../sim/difficulty.ts'
 import { LEVEL_COUNT, type Level } from '../sim/level.ts'
 import type { Mission } from '../sim/mission.ts'
 import type { Achievement } from '../game/achievements.ts'
-import { MEDALS, type GameRecord } from '../game/rewards.ts'
+import { MEDALS, meets, type GameRecord } from '../game/rewards.ts'
 import type { Unlock } from '../game/unlocks.ts'
 
 export { formatTime }
@@ -39,13 +39,27 @@ export function resultText(level: Level, mission: Mission, tickRate: number): { 
 /** What is new after a game: achievements earned and unlocks opened. */
 export type News = { readonly achievements: readonly Achievement[]; readonly unlocks: readonly Unlock[] }
 
-/** The result screen's rewards part: the stars to draw, and lines for the stats, stars, medal, anything new, and a failed save. */
-export function resultView(record: GameRecord, stars: 0 | 1 | 2 | 3, news: News, saveFailed = false): { stars: 0 | 1 | 2 | 3; lines: string[] } {
+/** One line per star of `level`: earned or missed, and for a missed one, how far off the record was. */
+function starLines(level: Level, record: GameRecord): string[] {
+  const { underTicks, bonus, bonusText } = level.stars
+  const fast = record.ticks < underTicks
+  const bonusMet = meets(record, bonus)
+  // The only bonus with a figure worth showing is a resource total; the others say what happened in the stats above.
+  const bonusNote = !bonusMet && bonus.gatheredAtLeast !== undefined ? ` (gathered ${record.gathered.toLocaleString('en-US')})` : ''
+  return [
+    'Earned: Win',
+    fast ? `Earned: Win within ${formatTime(underTicks)}` : `Missed: Win within ${formatTime(underTicks)} (took ${formatTime(record.ticks)})`,
+    `${bonusMet ? 'Earned' : 'Missed'}: ${bonusText}${bonusNote}`,
+  ]
+}
+
+/** The result screen's rewards part for a game of `level`: the stars to draw, and lines for the stats, stars (each earned or missed), medal, anything new, and a failed save. */
+export function resultView(level: Level, record: GameRecord, stars: 0 | 1 | 2 | 3, news: News, saveFailed = false): { stars: 0 | 1 | 2 | 3; lines: string[] } {
   const lines = [`Units trained: ${record.unitsTrained.toLocaleString('en-US')}`, `Resources gathered: ${record.gathered.toLocaleString('en-US')}`]
   if (record.cheated) return { stars: 0, lines: [...lines, 'Cheats were used, so this game earns no stars or rewards.'] }
   if (record.won) {
     const medal = MEDALS[record.difficulty]
-    lines.push(`${stars} of 3 stars`, `${medal[0]!.toUpperCase()}${medal.slice(1)} medal`)
+    lines.push(`${stars} of 3 stars`, ...starLines(level, record), `${medal[0]!.toUpperCase()}${medal.slice(1)} medal`)
   }
   for (const a of news.achievements) lines.push(`Achievement: ${a.name}`)
   for (const u of news.unlocks) lines.push(`Unlocked: ${u.name}`)

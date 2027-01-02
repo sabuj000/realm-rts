@@ -8,6 +8,10 @@ import type { Command } from '../../src/sim/commands.ts'
 import { placementProblem, populationCap, population, isComplete } from '../../src/sim/buildings.ts'
 import { Tile, type TilePoint } from '../../src/sim/terrain.ts'
 import { step, type World } from '../../src/sim/world.ts'
+import { BUILDING_NAMES } from '../../src/game/names.ts'
+import { AGE_NAMES } from '../../src/sim/research.ts'
+import { buildingStats } from '../../src/sim/buildings.ts'
+import { statsOf } from '../../src/sim/units.ts'
 
 /** A long test: these run thousands of ticks. */
 const LONG = 60_000
@@ -21,6 +25,22 @@ function run(w: World, n: number): World {
 }
 
 describe('levels', () => {
+  it('a hint that names a building or unit the player cannot have yet says which age it needs', () => {
+    const things: [string, number][] = [
+      ...Object.entries(BUILDING_NAMES).map(([kind, name]): [string, number] => [name.toLowerCase(), buildingStats(kind as keyof typeof BUILDING_NAMES).age]),
+      ['cavalry', statsOf('cavalry').age], ['swordsm', statsOf('swordsman').age], ['healer', statsOf('healer').age], ['siege ram', statsOf('siegeRam').age],
+    ]
+    const problems: string[] = []
+    for (const l of LEVELS) {
+      const start = l.players[0]!.age ?? 0
+      const hint = l.hint.toLowerCase()
+      for (const [word, age] of things) {
+        if (age > start && hint.includes(word) && !hint.includes(`${AGE_NAMES[age]!.toLowerCase()} age`)) problems.push(`level ${l.number}: '${word}' needs the ${AGE_NAMES[age]} age`)
+      }
+    }
+    expect(problems).toEqual([])
+  })
+
   it('there are ten levels in order', () => {
     expect(LEVELS.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     expect(LEVELS.map((l) => l.goal.type)).toEqual(['gather', 'train', 'survive', 'destroy', 'age', 'escort', 'hold', 'defeat', 'defeat', 'destroy'])

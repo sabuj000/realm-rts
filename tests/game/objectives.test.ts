@@ -24,9 +24,9 @@ describe('objectives', () => {
     expect(headline(10)).toBe('Destroy the enemy town center')
   })
 
-  it('gather progress caps at the amount', () => {
-    const w = mine(world(1), { gathered: { food: 120, wood: 250, gold: 40, stone: 0 } })
-    expect(goalProgress(w)).toBe('Food 120/200 · Wood 200/200 · Stone 0/200 · Gold 40/200')
+  it('gather progress counts what was gathered, not what is in store, and ticks off each resource at the amount', () => {
+    const w = mine(world(1), { gathered: { food: 120, wood: 250, gold: 200, stone: 0 } })
+    expect(goalProgress(w)).toBe('Gathered: Food\u00a0120/200 · Wood\u00a0250\u00a0✓ · Stone\u00a00/200 · Gold\u00a0200\u00a0✓')
   })
 
   it('train progress says whether the building stands', () => {

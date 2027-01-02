@@ -664,7 +664,7 @@ export class MapScene extends Phaser.Scene {
     this.loaded = done.loaded
     const parent = this.game.canvas.parentElement
     const nextOpen = levelOpen(done.loaded.progress, setup.level.number + 1, !done.loaded.canSave)
-    if (parent) showResult(parent, setup.level, setup.difficulty, mission, TICK_RATE, resultView(record, done.stars, done.news, saveFailed), nextOpen)
+    if (parent) showResult(parent, setup.level, setup.difficulty, mission, TICK_RATE, resultView(setup.level, record, done.stars, done.news, saveFailed), nextOpen)
   }
 
   /** The game as it stands, to carry on later. */
