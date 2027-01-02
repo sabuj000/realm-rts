@@ -62,7 +62,12 @@ export function goalProgress(world: World): string {
   const me = world.players[HUMAN]!
   switch (goal.type) {
     case 'gather':
-      return RESOURCE_KINDS.map((k) => `${k[0]!.toUpperCase()}${k.slice(1)} ${Math.min(me.gathered[k], goal.amount)}/${goal.amount}`).join(' · ')
+      // What workers have brought in since the start, not the stores, which also hold the starting stock and lose what is spent.
+      return `Gathered: ${RESOURCE_KINDS.map((k) => {
+        const n = me.gathered[k]
+        // Non-breaking spaces keep a resource and its count on one line when the panel wraps.
+        return `${k[0]!.toUpperCase()}${k.slice(1)}\u00a0${n >= goal.amount ? `${n}\u00a0✓` : `${n}/${goal.amount}`}`
+      }).join(' · ')}`
     case 'train': {
       const built = world.buildings.some((b) => b.owner === HUMAN && b.kind === goal.building && isComplete(b))
       const soldiers = Object.entries(me.trained).reduce((n, [kind, count]) => (kind === 'worker' ? n : n + (count ?? 0)), 0)

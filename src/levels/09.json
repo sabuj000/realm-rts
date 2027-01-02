@@ -6,7 +6,7 @@
     "Two Ashen Crown lords have joined against Larkvale, one to the east and one to the south-east.",
     "Defeat them both. They will help each other, so watch both roads."
   ],
-  "hint": "Build towers on the side you are not attacking. Mixed armies with healers last longer.",
+  "hint": "Towers on the side you are not attacking, and healers in a mixed army, both help you last. Both need the Kingdom age: select the town center and press Z to advance.",
   "victory": "Both lords have fled the valley.",
   "defeat": "Larkvale has fallen.",
   "seed": 909,

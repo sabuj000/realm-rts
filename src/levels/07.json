@@ -6,7 +6,7 @@
     "The Ashen Crown has sent colonists into the valley, and both realms claim the three hilltops between them.",
     "Raise your banner on all three hills and hold them for three minutes."
   ],
-  "hint": "A flag is yours when your units stand by it and no enemy does. Keep a group at each flag, and towers help hold them.",
+  "hint": "A flag is yours when your units stand by it and no enemy does. Keep a group at each flag, and send new soldiers to fill the gaps as the enemy wears them down.",
   "victory": "All three banners fly the colours of Larkvale.",
   "defeat": "Larkvale has fallen.",
   "seed": 707,
