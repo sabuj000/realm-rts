@@ -40,7 +40,8 @@ describe('paintGround', () => {
     }
   })
 
-  it('a 64×64 free-play map paints at PAINT_PX_PER_TILE in under 350 ms in Node (median of 3)', async () => {
+  // About 200 ms on a developer machine and twice that on a busy CI runner; 1000 ms still flags a slowdown well before the 1.5 s start budget.
+  it('a 64×64 free-play map paints at PAINT_PX_PER_TILE in under 1000 ms in Node (median of 3)', async () => {
     const { PAINT_PX_PER_TILE } = await import('../../../src/render/ground/source.ts')
     expect(PAINT_PX_PER_TILE).toBe(16)
     const f = groundField(map(64, 64, (x, y) => (x - 30) ** 2 + (y - 40) ** 2 < 30), 9)
@@ -49,7 +50,7 @@ describe('paintGround', () => {
       paintGround(f, PAINT_PX_PER_TILE)
       return performance.now() - started
     }).sort((a, b) => a - b)
-    expect(times[1]).toBeLessThan(350)
+    expect(times[1]).toBeLessThan(1000)
   })
 
   it('paints a free-play map exactly as before the sampling was sped up', async () => {
