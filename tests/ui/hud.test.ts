@@ -31,8 +31,9 @@ describe('hud', () => {
     expect(ageMessages(w, w)).toEqual([])
   })
 
-  it('hints show always on beginner, on request on medium, never on hard', () => {
-    expect(hintState('always', false)).toEqual({ button: false, shown: true })
+  it('hints start shown on beginner and hidden on medium, the button toggles both, and hard has none', () => {
+    expect(hintState('always', false)).toEqual({ button: true, shown: true })
+    expect(hintState('always', true)).toEqual({ button: true, shown: false })
     expect(hintState('onRequest', false)).toEqual({ button: true, shown: false })
     expect(hintState('onRequest', true)).toEqual({ button: true, shown: true })
     expect(hintState('never', true)).toEqual({ button: false, shown: false })

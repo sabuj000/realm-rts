@@ -116,12 +116,17 @@ export type HudView = {
 /** When a level's hint is shown, from the difficulty's settings. */
 export type HintMode = 'always' | 'onRequest' | 'never'
 
-/** The goal panel's fixed parts: the goal's headline, its hint and when the hint shows. Null in free play. */
-export type HudGoal = { readonly headline: string; readonly hint: string; readonly hints: HintMode } | null
+/** The goal panel's fixed parts: the goal's headline, its hint, when the hint shows, and whether the panel starts folded. Null in free play. */
+export type HudGoal = { readonly headline: string; readonly hint: string; readonly hints: HintMode; readonly folded: boolean } | null
 
-/** Whether the goal panel has a hint button, and whether the hint shows, given whether the player opened it. */
-export function hintState(hints: HintMode, opened: boolean): { button: boolean; shown: boolean } {
-  return { button: hints === 'onRequest', shown: hints === 'always' || (hints === 'onRequest' && opened) }
+/**
+ * Whether the goal panel has a hint button, and whether the hint shows, given
+ * whether the player pressed it: a beginner's hint starts shown and a
+ * medium player's starts hidden, and the button turns either the other way.
+ */
+export function hintState(hints: HintMode, toggled: boolean): { button: boolean; shown: boolean } {
+  const shown = hints === 'always' ? !toggled : hints === 'onRequest' && toggled
+  return { button: hints !== 'never', shown }
 }
 
 /** What the HUD's buttons do; the scene supplies these. */
@@ -132,6 +137,8 @@ export type HudActions = {
   cancelTrain(index: number): void
   /** The Sound button was pressed. */
   toggleSound(): void
+  /** The goal panel was folded (true) or opened (false), to remember for the next match. */
+  goalFolded(folded: boolean): void
 }
 
 /** A cost as text, e.g. "30 wood" or "300 wood, 200 stone". */
@@ -180,8 +187,9 @@ export class Hud {
   private readonly panel: HTMLDivElement
   private readonly message: HTMLDivElement
   /** The goal panel's progress line and hint, in a level; null in free play. */
-  private readonly goal: { readonly progress: HTMLElement; readonly hint: HTMLElement; readonly mode: HintMode } | null
-  private hintOpened = false
+  private readonly goal: { readonly box: HTMLElement; readonly fold: HTMLButtonElement; readonly progress: HTMLElement; readonly hint: HTMLElement; readonly mode: HintMode } | null
+  private hintToggled = false
+  private goalFoldedNow = false
   private readonly actions: HudActions
   /** Describes what the panel was built for; it is rebuilt only when this changes. */
   private panelKey = ''
@@ -234,30 +242,64 @@ export class Hud {
       const box = el('div', 'hud-goal')
       const progress = el('div', 'hud-goal-progress')
       const hint = el('div', 'hud-goal-hint', goal.hint)
-      box.append(el('div', 'hud-goal-title', goal.headline), progress, hint)
+      // The title row carries the fold button, so a folded panel keeps just the goal and its progress.
+      const head = el('div', 'hud-goal-head')
+      const fold = el('button', 'hud-fold-button')
+      fold.type = 'button'
+      fold.addEventListener('click', () => this.toggleGoal())
+      head.append(el('div', 'hud-goal-title', goal.headline), fold)
+      box.append(head, progress, hint)
       if (hintState(goal.hints, false).button) {
         const button = el('button', 'hud-hint-button', 'Hint (I)')
         button.type = 'button'
         button.addEventListener('click', () => this.toggleHint())
         box.append(button)
       }
-      this.goal = { progress, hint, mode: goal.hints }
+      this.goal = { box, fold, progress, hint, mode: goal.hints }
       top.append(box)
       this.showHint()
+      this.showFold(goal.folded)
     }
     top.append(this.message)
     parent.append(this.root)
   }
 
-  /** Opens or closes the hint, where the difficulty shows hints on request. */
+  /** Shows or hides the hint, where the difficulty has hints; opens a folded panel to show it. */
   toggleHint(): void {
-    this.hintOpened = !this.hintOpened
+    if (!this.goal || !hintState(this.goal.mode, false).button) return
+    // On a folded panel the hint is out of sight, so I always brings it back: open the panel with the hint shown.
+    if (this.goalFoldedNow) {
+      if (!hintState(this.goal.mode, this.hintToggled).shown) this.hintToggled = !this.hintToggled
+      this.showHint()
+      this.toggleGoal()
+      return
+    }
+    this.hintToggled = !this.hintToggled
     this.showHint()
+  }
+
+  /** Folds the goal panel to its goal and progress, or opens it again, and remembers the choice. */
+  toggleGoal(): void {
+    if (!this.goal) return
+    this.showFold(!this.goalFoldedNow)
+    this.actions.goalFolded(this.goalFoldedNow)
   }
 
   /** Shows or hides the hint line by the hint rules. */
   private showHint(): void {
-    if (this.goal) this.goal.hint.hidden = !hintState(this.goal.mode, this.hintOpened).shown
+    if (this.goal) this.goal.hint.hidden = !hintState(this.goal.mode, this.hintToggled).shown
+  }
+
+  /** Draws the goal panel folded or open. */
+  private showFold(folded: boolean): void {
+    if (!this.goal) return
+    this.goalFoldedNow = folded
+    this.goal.box.classList.toggle('folded', folded)
+    this.goal.fold.textContent = folded ? '+' : '−'
+    const label = folded ? 'Open the goal panel (O)' : 'Fold the goal panel (O)'
+    this.goal.fold.title = label
+    this.goal.fold.setAttribute('aria-label', label)
+    this.goal.fold.setAttribute('aria-expanded', String(!folded))
   }
 
   /** Redraws the HUD for `view`. Cheap when little has changed. */

@@ -169,8 +169,28 @@
   box-sizing: border-box;
   padding: 6px 12px;
 }
+.hud-goal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
 .hud-goal-title {
+  flex: 1;
   font-weight: 600;
+}
+.hud .hud-fold-button {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  background: rgb(255 255 255 / 10%);
+}
+/* Folded: just the goal and its whole progress line; the hint and its button wait until the panel opens. */
+.hud-goal.folded .hud-goal-hint,
+.hud-goal.folded .hud-hint-button {
+  display: none;
 }
 .hud-goal-progress {
   font-variant-numeric: tabular-nums;
